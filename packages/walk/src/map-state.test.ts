@@ -18,6 +18,10 @@ import { groupedStory } from '../../engine/src/story/testing/grouped-story'
 
 type Listener = (event: { target: unknown }) => void
 
+/** The attribute names in a selector such as `details[data-fold]` or `[data-select-stop]`. */
+const attrNames = (selector: string) =>
+    Array.from(selector.matchAll(/\[([\w-]+)\]/g), (match) => match[1] ?? '')
+
 /** A fake element: attributes, `open` for folds, and the calls the script makes. */
 const fakeElement = ({ attrs }: { attrs: Record<string, string> }) => {
     const element = {
@@ -30,10 +34,13 @@ const fakeElement = ({ attrs }: { attrs: Record<string, string> }) => {
         },
         toggleAttribute: () => undefined,
         classList: { toggle: () => undefined },
-        closest: (selector: string) =>
-            selector === 'details[data-fold]' && 'data-fold' in element.attrs
+        closest: (selector: string) => {
+            const names = attrNames(selector)
+            return names.length > 0 &&
+                names.every((name) => name in element.attrs)
                 ? element
-                : null,
+                : null
+        },
         getBoundingClientRect: () => ({
             left: 0,
             top: 0,
@@ -55,6 +62,29 @@ const runScript = ({ saved }: { saved: unknown }) => {
     const frames: (() => void)[] = []
     const scrolled: [number, number][] = []
     const observed: unknown[] = []
+    /** What the script did to the page's scroll, in order: CSS variables set and cards scrolled into view. */
+    const page_calls: string[] = []
+    const bar_size = { height: 48 }
+    const action_bar = {
+        getBoundingClientRect: () => ({
+            left: 0,
+            top: 0,
+            width: 600,
+            height: bar_size.height,
+        }),
+    }
+    const cardFor = ({ stop_id }: { stop_id: string }) =>
+        Object.assign(
+            fakeElement({
+                attrs: { 'data-stop-id': stop_id, 'data-state': 'left' },
+            }),
+            {
+                scrollIntoView: () => {
+                    page_calls.push(`scrollIntoView ${stop_id}`)
+                },
+            }
+        )
+    const cards = [cardFor({ stop_id: 's2' }), cardFor({ stop_id: 's3' })]
     let state = saved
     const vscode = {
         getState: () => state,
@@ -64,10 +94,25 @@ const runScript = ({ saved }: { saved: unknown }) => {
         postMessage: () => undefined,
     }
     const document = {
+        documentElement: {
+            style: {
+                setProperty: (name: string, value: string) => {
+                    page_calls.push(`${name}: ${value}`)
+                },
+            },
+        },
         querySelectorAll: (selector: string) =>
-            selector === 'details[data-fold]' ? folds : [],
+            selector === 'details[data-fold]'
+                ? folds
+                : selector === '[data-stop-id][data-state]'
+                  ? cards
+                  : [],
         querySelector: (selector: string) =>
-            selector === '.canvas-stage' ? stage : null,
+            selector === '.canvas-stage'
+                ? stage
+                : selector === '[data-action-bar]'
+                  ? action_bar
+                  : null,
         addEventListener: (type: string, listener: Listener) => {
             doc_listeners[type] = listener
         },
@@ -112,6 +157,8 @@ const runScript = ({ saved }: { saved: unknown }) => {
         win_listeners,
         scrolled,
         observed,
+        page_calls,
+        bar_size,
         flush,
         state: () => state,
     }
@@ -188,5 +235,35 @@ describe('the map keeps its place across redraws', () => {
         })
         expect(text).toContain('All 3 stops walked')
         expect(text).toContain('3 of 3 stops done')
+    })
+})
+
+describe('a card scrolled into view lands below the sticky action bar', () => {
+    test('after the first frame and on a resize, the script sets --action-bar-height to the data-action-bar header height', () => {
+        const run = runScript({ saved: {} })
+        run.flush()
+        expect(run.page_calls).toEqual(['--action-bar-height: 48px'])
+        run.bar_size.height = 60
+        run.win_listeners.resize?.({ target: run.window })
+        expect(run.page_calls).toEqual([
+            '--action-bar-height: 48px',
+            '--action-bar-height: 60px',
+        ])
+    })
+
+    test('a strip segment click sets the header height it has now before scrolling the matching card into view', () => {
+        const run = runScript({ saved: {} })
+        run.flush()
+        run.bar_size.height = 72
+        const segment = fakeElement({
+            attrs: { 'data-strip-stop': 's3', 'data-select-stop': 's3' },
+        })
+        run.doc_listeners.click?.({ target: segment })
+        expect(run.page_calls).toEqual([
+            '--action-bar-height: 48px',
+            '--action-bar-height: 72px',
+            'scrollIntoView s3',
+        ])
+        expect(run.state()).toEqual({ selected_stop_id: 's3' })
     })
 })

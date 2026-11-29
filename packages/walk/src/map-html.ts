@@ -31,7 +31,7 @@ export type MapHtmlInput = {
 }
 
 const STYLE = `<style>
-:root { color-scheme: light dark; }
+:root { color-scheme: light dark; scroll-padding-top: calc(var(--action-bar-height, 0px) + 12px); }
 body { margin: 0; padding: 12px; font-family: var(--vscode-font-family, sans-serif); font-size: var(--vscode-font-size, 13px); color: var(--vscode-foreground); background: var(--vscode-editor-background); }
 .map-header { position: sticky; top: 0; z-index: 5; border: 1px solid var(--vscode-panel-border, #666); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); }
 .action-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
