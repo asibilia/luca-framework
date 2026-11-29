@@ -1,5 +1,11 @@
 # luca-walk
 
+## 0.2.0-alpha.2
+
+### Patch Changes
+
+- 92a5e78: Spec: Luca Walk's actions where you look: an action bar, stop states, and a toolbar on the diff ([#807](https://github.com/asibilia/luca-framework/issues/807))
+
 ## 0.2.0-alpha.1
 
 ### Minor Changes
