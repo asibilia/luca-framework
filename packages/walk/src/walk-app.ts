@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { createBrowseSession } from './browse-session'
 import { prepareCheckout } from './checkout'
+import { diffToolbarOf, sameToolbar } from './diff-toolbar'
 import type { Feedback } from './feedback'
 import {
     loadPullRequest,
@@ -30,7 +31,7 @@ import {
     StopActionMessageSchema,
 } from './stop-actions'
 import { summaryHtml } from './summary-html'
-import type { WalkGit, WalkHost } from './walk-host'
+import type { WalkDiffToolbar, WalkGit, WalkHost } from './walk-host'
 import type { WalkSession } from './walk-session'
 import { readBaseUri } from './walk-uris'
 
@@ -56,6 +57,7 @@ export const WALK_COMMANDS = [
     'lucaWalk.backToWalk',
     'lucaWalk.suggestChange',
     'lucaWalk.commentOnFile',
+    'lucaWalk.commentOnLines',
     'lucaWalk.commentOnPullRequest',
     'lucaWalk.toggleLooksGood',
     'lucaWalk.markStopLooksGood',
@@ -78,6 +80,7 @@ const PanelMessageSchema = z.discriminatedUnion('type', [
 const FEEDBACK_STEPS: Record<string, (feedback: Feedback) => Promise<void>> = {
     'lucaWalk.suggestChange': (feedback) => feedback.suggestChange(),
     'lucaWalk.commentOnFile': (feedback) => feedback.commentOnFile(),
+    'lucaWalk.commentOnLines': (feedback) => feedback.commentOnLines(),
     'lucaWalk.commentOnPullRequest': (feedback) =>
         feedback.commentOnPullRequest(),
     'lucaWalk.toggleLooksGood': (feedback) => feedback.toggleLooksGood(),
@@ -117,8 +120,25 @@ export const createWalkApp = ({
     remote_url: (where: { repo: string }) => string
 }) => {
     let shown: Shown | null = null
+    let toolbar: WalkDiffToolbar | null = null
 
     const error = (text: string) => host.showMessage({ kind: 'error', text })
+
+    /** Redraws the diff toolbar, only when it changed (#807, section 5). */
+    const editorChanged = async () => {
+        const next =
+            shown === null
+                ? null
+                : diffToolbarOf({
+                      walk: shown.walk,
+                      checkout: shown.checkout,
+                      editor: await host.activeEditor(),
+                      approved_files: shown.feedback.approvedFiles(),
+                  })
+        if (sameToolbar({ a: next, b: toolbar })) return
+        toolbar = next
+        await host.showDiffToolbar(next)
+    }
 
     /**
      * The command shown instead of `Write the story`, and why; null on the
@@ -167,6 +187,7 @@ export const createWalkApp = ({
             approved_files: shown.feedback.approvedFiles(),
             drafts_count: shown.feedback.comments().length,
         })
+        await editorChanged()
     }
 
     const load = async (ref: PullRequestRef) => {
@@ -423,6 +444,9 @@ export const createWalkApp = ({
 
     return {
         run,
+
+        /** The active editor or its selection changed: redraws the diff toolbar. */
+        editorChanged,
 
         /** A comment typed in VS Code's comment box. */
         draftCommentAdded: async (added: {

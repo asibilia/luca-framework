@@ -4,8 +4,16 @@
  * host is `vscode-host.ts`, and tests use `testing/fake-host.ts`.
  */
 
-/** The open editor's document and its selected lines (1-based). */
-export type WalkEditor = { uri: string; start_line: number; end_line: number }
+/**
+ * The open editor's document and its selected lines (1-based);
+ * `has_selection` is false when the selection is only the cursor.
+ */
+export type WalkEditor = {
+    uri: string
+    start_line: number
+    end_line: number
+    has_selection: boolean
+}
 
 /** One item of the Stops view. */
 export type WalkStopItem = {
@@ -36,6 +44,16 @@ export type WalkStatusAction = {
     text: string
     tooltip: string
     command: string
+}
+
+/**
+ * The toolbar on the current stop's diff (#807, section 5): CodeLens
+ * items, all on `line` (1-based) of the document `uri`.
+ */
+export type WalkDiffToolbar = {
+    uri: string
+    line: number
+    items: WalkStatusAction[]
 }
 
 export type WalkThread = {
@@ -88,6 +106,8 @@ export type WalkHost = {
     showStatusActions: (actions: { items: WalkStatusAction[] }) => Promise<void>
     /** Puts `text` on the clipboard (#766). */
     copyText: (copy: { text: string }) => Promise<void>
+    /** Shows the diff toolbar, or takes it away when null (#807, section 5). */
+    showDiffToolbar: (toolbar: WalkDiffToolbar | null) => Promise<void>
 }
 
 /** One `git` call in `cwd`. Never throws: a failure answers `ok` false. */

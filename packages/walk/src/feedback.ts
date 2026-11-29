@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { linesText, orderedLines } from './diff-toolbar'
 import {
     readDraftsFile,
     updateDrafts,
@@ -315,6 +316,33 @@ export const createFeedback = async ({
                 side: null,
                 start_line: null,
                 end_line: null,
+                body,
+            })
+        },
+
+        /**
+         * A line draft on the selected lines, or on the cursor's line with
+         * no selection, asked in an input box; on either side of the diff.
+         */
+        commentOnLines: async () => {
+            const open = await openFile()
+            if (open === null) return
+            const { start_line, end_line } = open.editor.has_selection
+                ? orderedLines({ editor: open.editor })
+                : {
+                      start_line: open.editor.start_line,
+                      end_line: open.editor.start_line,
+                  }
+            const body = await ask(
+                `Comment on ${linesText({ start_line, end_line })} of ${open.path}`
+            )
+            if (body === null) return
+            await keep({
+                kind: 'line',
+                path: open.path,
+                side: open.side,
+                start_line,
+                end_line,
                 body,
             })
         },
