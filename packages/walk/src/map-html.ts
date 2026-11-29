@@ -33,7 +33,21 @@ export type MapHtmlInput = {
 const STYLE = `<style>
 :root { color-scheme: light dark; }
 body { margin: 0; padding: 12px; font-family: var(--vscode-font-family, sans-serif); font-size: var(--vscode-font-size, 13px); color: var(--vscode-foreground); background: var(--vscode-editor-background); }
-.map-header { border: 1px solid var(--vscode-panel-border, #666); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: var(--vscode-sideBar-background, transparent); }
+.map-header { position: sticky; top: 0; z-index: 5; border: 1px solid var(--vscode-panel-border, #666); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); }
+.action-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.bar-label { font-weight: 600; margin: 0 4px; }
+.bar-primary { border: 1px solid var(--vscode-focusBorder, #3794ff); color: var(--vscode-focusBorder, #3794ff); background: transparent; }
+.bar-send { margin-left: auto; background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #fff); border: none; }
+.drafts-pill { border-radius: 8px; padding: 0 6px; margin-left: 4px; background: var(--vscode-charts-purple, #b392f0); color: var(--vscode-editor-background, #1e1e1e); font-size: 0.85em; }
+.progress-strip { display: flex; gap: 2px; margin-bottom: 4px; }
+.strip-seg { flex: 1; height: 6px; padding: 0; border: none; border-radius: 2px; cursor: pointer; background: var(--vscode-panel-border, #444); }
+.strip-seg[data-strip-state="looks_good"] { background: var(--vscode-testing-iconPassed, #3fb950); }
+.strip-seg[data-strip-state="current"] { background: var(--vscode-focusBorder, #3794ff); }
+.strip-seg[data-strip-state="has_drafts"] { background: var(--vscode-charts-purple, #b392f0); }
+.strip-seg[data-strip-state="walked"] { background: var(--vscode-disabledForeground, #888); }
+.strip-seg[data-strip-state="unchanged"] { opacity: 0.4; }
+.strip-seg[data-here="true"] { outline: 1px solid var(--vscode-focusBorder, #3794ff); outline-offset: 1px; }
+.strip-legend { font-size: 0.85em; opacity: 0.85; margin-bottom: 6px; }
 .status-line { font-weight: 600; font-size: 1.05em; }
 .progress-line { opacity: 0.85; margin-top: 4px; }
 .where-to-look { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
@@ -98,6 +112,7 @@ export const mapHtml = ({
     const header = mapHeaderHtml({
         story,
         model,
+        state,
         approved_files,
         drafts,
         github_threads,

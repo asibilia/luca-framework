@@ -122,6 +122,35 @@ export const isAllWalked = ({ state }: { state: MapWalkState }): boolean => {
     return state.to_walk_stop_ids.every((id) => done.has(id))
 }
 
+/**
+ * The walk's progress label, shared by the status bar and the map's action
+ * bar. `All M stops walked` counts the stops to walk; `Stop N of M` and
+ * `Walk: M stops` count every stop in `stop_ids`.
+ *
+ * @example
+ * progressText({ state, stop_ids }) // 'Stop 3 of 24'
+ */
+export const progressText = ({
+    state,
+    stop_ids,
+}: {
+    state: MapWalkState
+    stop_ids: string[]
+}): string => {
+    const stopsText = ({ count }: { count: number }) =>
+        `${count} ${plural({ count, one: 'stop', many: 'stops' })}`
+    if (state.to_walk_stop_ids.length === 0) return 'Nothing new to walk'
+    if (isAllWalked({ state })) {
+        return `All ${stopsText({ count: state.to_walk_stop_ids.length })} walked`
+    }
+    const at =
+        state.current_stop_id === null
+            ? -1
+            : stop_ids.indexOf(state.current_stop_id)
+    if (at !== -1) return `Stop ${at + 1} of ${stop_ids.length}`
+    return `Walk: ${stopsText({ count: stop_ids.length })}`
+}
+
 const computeStopStates = ({
     story,
     state,

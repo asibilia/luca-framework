@@ -1,4 +1,4 @@
-import { isAllWalked, plural } from './map-model'
+import { countText, progressText } from './map-model'
 import { stopLooksGood } from './stop-actions'
 import type { WalkHost, WalkStatusAction } from './walk-host'
 import type { WalkState } from './walk-place'
@@ -9,28 +9,6 @@ import type { WalkSession } from './walk-session'
  * actions while a walk or plain-diff browse session is active, hidden when
  * no session is active.
  */
-
-const stopsText = ({ count }: { count: number }): string =>
-    `${count} ${plural({ count, one: 'stop', many: 'stops' })}`
-
-/**
- * The progress item's text. `All M stops walked` counts the stops to
- * walk, as the Map header does; `Stop N of M` and `Walk: M stops` count
- * every stop.
- */
-const progressText = ({ state }: { state: WalkState }): string => {
-    const total = state.stop_ids.length
-    if (state.to_walk_stop_ids.length === 0) return 'Nothing new to walk'
-    if (isAllWalked({ state })) {
-        return `All ${stopsText({ count: state.to_walk_stop_ids.length })} walked`
-    }
-    const at =
-        state.current_stop_id === null
-            ? -1
-            : state.stop_ids.indexOf(state.current_stop_id)
-    if (at !== -1) return `Stop ${at + 1} of ${total}`
-    return `Walk: ${stopsText({ count: total })}`
-}
 
 /** The looks-good item: it flips when the current stop looks good. */
 const looksGoodAction = ({
@@ -53,23 +31,32 @@ const looksGoodAction = ({
           }
 
 /**
- * Builds the 4 status bar quick actions for an active walk or browse
- * session. `looks_good` says whether the current stop looks good.
+ * Builds the 5 status bar quick actions for an active walk or browse
+ * session. `looks_good` says whether the current stop looks good, and
+ * `drafts_count` how many drafts are waiting to be sent.
  */
 export const statusBarActions = ({
     state,
     has_story,
     looks_good = false,
+    drafts_count = 0,
 }: {
     state: WalkState
     has_story: boolean
     looks_good?: boolean
+    drafts_count?: number
 }): WalkStatusAction[] => [
     {
         id: 'progress',
-        text: progressText({ state }),
+        text: progressText({ state, stop_ids: state.stop_ids }),
         tooltip: has_story ? 'Show the map' : 'Back to the walk',
         command: has_story ? 'lucaWalk.showMap' : 'lucaWalk.backToWalk',
+    },
+    {
+        id: 'previous_stop',
+        text: '$(arrow-left) Prev',
+        tooltip: 'Go to the previous stop',
+        command: 'lucaWalk.previousStop',
     },
     {
         id: 'next_stop',
@@ -82,7 +69,10 @@ export const statusBarActions = ({
     }),
     {
         id: 'send_review',
-        text: '$(comment-discussion) Send the review',
+        text:
+            drafts_count > 0
+                ? `$(comment-discussion) Send the review · ${countText({ count: drafts_count, one: 'draft', many: 'drafts' })}`
+                : '$(comment-discussion) Send the review',
         tooltip: 'Send your review to GitHub',
         command: 'lucaWalk.sendReview',
     },
@@ -106,16 +96,19 @@ const currentLooksGood = ({
 
 /**
  * Updates the host's status bar quick actions for `walk` (hides them when
- * null). `approved_files` are the files marked as looking good.
+ * null). `approved_files` are the files marked as looking good, and
+ * `drafts_count` the unsent drafts.
  */
 export const showStatusBar = async ({
     host,
     walk,
     approved_files = [],
+    drafts_count = 0,
 }: {
     host: WalkHost
     walk: WalkSession | null
     approved_files?: string[]
+    drafts_count?: number
 }): Promise<void> => {
     const items =
         walk === null
@@ -124,6 +117,7 @@ export const showStatusBar = async ({
                   state: walk.state(),
                   has_story: walk.story !== null,
                   looks_good: currentLooksGood({ walk, approved_files }),
+                  drafts_count,
               })
     await host.showStatusActions({ items })
 }

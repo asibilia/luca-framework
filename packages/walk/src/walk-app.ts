@@ -11,6 +11,7 @@ import {
     type PullView,
     type Shown,
 } from './load-pull-request'
+import { ACTION_BAR_COMMANDS } from './map-action-bar'
 import { refreshMapPanel, showMapPanel } from './map-panel'
 import { notYourRepoBadge, storyCommand, storyPlace } from './not-your-repo'
 import {
@@ -164,6 +165,7 @@ export const createWalkApp = ({
             host,
             walk: shown.walk,
             approved_files: shown.feedback.approvedFiles(),
+            drafts_count: shown.feedback.comments().length,
         })
     }
 
@@ -363,6 +365,7 @@ export const createWalkApp = ({
             host,
             walk: now.walk,
             approved_files: now.feedback.approvedFiles(),
+            drafts_count: now.feedback.comments().length,
         })
     }
 
@@ -385,39 +388,41 @@ export const createWalkApp = ({
         })
     }
 
+    /** Runs one of `WALK_COMMANDS`. */
+    const run = async ({
+        command,
+        args,
+    }: {
+        command: string
+        args: unknown[]
+    }) => {
+        if (command === 'lucaWalk.openPullRequest') {
+            const ref = await askForPullRequest()
+            if (ref !== null) await openPullRequest(ref)
+            return
+        }
+        if (command === 'lucaWalk.openFromList') return openFromList()
+        const now = shown
+        if (now === null) {
+            await error('Open a pull request first.')
+            return
+        }
+        if (command === 'lucaWalk.showSummary') return showSummary(now)
+        if (command === 'lucaWalk.showMap') return showMap(now)
+        if (command === 'lucaWalk.writeStory') return writeStory(now)
+        if (command === 'lucaWalk.reloadStory') return load(now.ref)
+        if (command === 'lucaWalk.sendReview') return send(now)
+        if (command === 'lucaWalk.markStopLooksGood') {
+            return markStopLooksGood({ host, now, args })
+        }
+        const step = WALK_STEPS[command]
+        if (step !== undefined) return walkStep({ now, step })
+        const feedbackStep = FEEDBACK_STEPS[command]
+        if (feedbackStep !== undefined) return feedbackStep(now.feedback)
+    }
+
     return {
-        /** Runs one of `WALK_COMMANDS`. */
-        run: async ({
-            command,
-            args,
-        }: {
-            command: string
-            args: unknown[]
-        }) => {
-            if (command === 'lucaWalk.openPullRequest') {
-                const ref = await askForPullRequest()
-                if (ref !== null) await openPullRequest(ref)
-                return
-            }
-            if (command === 'lucaWalk.openFromList') return openFromList()
-            const now = shown
-            if (now === null) {
-                await error('Open a pull request first.')
-                return
-            }
-            if (command === 'lucaWalk.showSummary') return showSummary(now)
-            if (command === 'lucaWalk.showMap') return showMap(now)
-            if (command === 'lucaWalk.writeStory') return writeStory(now)
-            if (command === 'lucaWalk.reloadStory') return load(now.ref)
-            if (command === 'lucaWalk.sendReview') return send(now)
-            if (command === 'lucaWalk.markStopLooksGood') {
-                return markStopLooksGood({ host, now, args })
-            }
-            const step = WALK_STEPS[command]
-            if (step !== undefined) return walkStep({ now, step })
-            const feedbackStep = FEEDBACK_STEPS[command]
-            if (feedbackStep !== undefined) return feedbackStep(now.feedback)
-        },
+        run,
 
         /** A comment typed in VS Code's comment box. */
         draftCommentAdded: async (added: {
@@ -481,6 +486,8 @@ export const createWalkApp = ({
                 })
             }
             const { id } = parsed.data
+            const command = ACTION_BAR_COMMANDS[id]
+            if (command !== undefined) return run({ command, args: [] })
             if (id === 'write_story' || id === 'copy_story_command') {
                 return writeStory(now)
             }

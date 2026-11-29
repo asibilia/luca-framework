@@ -1,25 +1,34 @@
 import type { DraftComment } from './drafts-file'
 import type { GitHubThread } from './github-conversation'
-import { countText, formatNumber, type MapModel } from './map-model'
+import { mapActionBarHtml } from './map-action-bar'
+import {
+    countText,
+    formatNumber,
+    type MapModel,
+    type MapWalkState,
+} from './map-model'
 import { escapeHtml } from './webview-html'
 
 import type { Story } from '../../engine/src/story/story-schema'
 
 /**
  * The "you are here" header and where-to-look strip for the flow Map
- * panel (#776, section 4, from mockup C).
+ * panel (#776, section 4, from mockup C), with the sticky action bar
+ * (#809) at its top.
  */
 
 /** Renders the Map panel's header and where-to-look callout. */
 export const mapHeaderHtml = ({
     story,
     model,
+    state,
     approved_files,
     drafts,
     github_threads,
 }: {
     story: Story
     model: MapModel
+    state: MapWalkState
     approved_files: string[]
     drafts: DraftComment[]
     github_threads: GitHubThread[]
@@ -115,8 +124,8 @@ export const mapHeaderHtml = ({
     }
 
     const { feedback_wanted } = story.summary
-    const source_badge =
-        feedback_wanted.source === 'author' ? 'Author' : 'Guessed'
+    const asked = feedback_wanted.source === 'author'
+    const source_badge = asked ? 'Author asks' : 'Guessed'
     const pinned_stop_id = feedback_wanted.stop_id ?? null
     const pinned_index =
         pinned_stop_id === null
@@ -129,14 +138,20 @@ export const mapHeaderHtml = ({
             : '<span class="muted">Not tied to a stop.</span>'
 
     return [
-        '<header class="map-header">',
+        '<header class="map-header" data-action-bar>',
+        mapActionBarHtml({ story, model, state, approved_files, drafts }),
         `<div class="status-line">${escapeHtml({ text: status_line })}</div>`,
         `<div class="progress-line">${escapeHtml({ text: progress_parts.join(' · ') })}</div>`,
         '<div class="where-to-look">',
         `<span class="badge badge-source">${source_badge}</span>`,
         `<span class="ask-text">${escapeHtml({ text: feedback_wanted.text })}</span>`,
+        asked
+            ? '<button type="button" class="link-btn" data-id="comment_on_pull_request">Answer on the PR ›</button>'
+            : '',
         pin_html,
         '</div>',
         '</header>',
-    ].join('\n')
+    ]
+        .filter((part) => part !== '')
+        .join('\n')
 }
