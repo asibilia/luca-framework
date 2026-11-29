@@ -107,13 +107,15 @@ Tests:
 
 Comments on lines (either side of the diff), suggested changes, file comments, pull request comments and "this file looks good" marks are shown as `Draft` threads and kept at once in the pull request's drafts file, so a new window finds them again. A draft can be edited or deleted before it is sent. Each draft keeps the head it was written or last edited at. A drafts file that can't be read is moved aside as `pr-<number>.corrupt-<time>.json`, never written over, and the owner is told where.
 
-Reached by: the comment controller's comment box, `Luca Walk: Suggest a change`, `Comment on this file`, `Comment on the pull request`, `This file looks good` and `This stop looks good`. `This stop looks good` is a toggle: it marks every file of the stop, or, when the stop already looks good, clears them (the map's `Undo` too), with no message either way; the status bar's item flips to `Looks good`.
+Reached by: the comment controller's comment box, `Luca Walk: Suggest a change`, `Comment on the selected lines`, `Comment on this file`, `Comment on the pull request`, `This file looks good` and `This stop looks good`. `This stop looks good` is a toggle: it marks every file of the stop, or, when the stop already looks good, clears them (the map's `Undo` too), with no message either way; the status bar's item flips to `Looks good`. On the head side of the current stop's files, a diff toolbar (VS Code CodeLens above the change the cursor is in, with `diffEditor.codeLens` turned on) holds previous and next stop, `Looks good`, `Comment on lines 5–6` (`Comment on a line` with nothing selected), `Suggest a change` (only with a selection) and `Comment on file`; the same actions are icons in the diff editor's title bar while `lucaWalk.onCurrentStop` is set. `Comment on the selected lines` asks in an input box and keeps a line draft on the selected lines, on either side of the diff.
 
 Tests:
 
 - `packages/walk/src/draft-feedback.test.ts`
 - `packages/walk/src/stop-actions.test.ts`
 - `packages/walk/src/stop-looks-good.test.ts`
+- `packages/walk/src/diff-toolbar.test.ts`
+- `packages/walk/src/comment-on-lines.test.ts`
 
 ## Sending one review
 

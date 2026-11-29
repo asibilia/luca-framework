@@ -41,6 +41,7 @@ const COMMANDS: [string, string][] = [
     ['lucaWalk.backToWalk', 'Back to the walk'],
     ['lucaWalk.suggestChange', 'Suggest a change'],
     ['lucaWalk.commentOnFile', 'Comment on this file'],
+    ['lucaWalk.commentOnLines', 'Comment on the selected lines'],
     ['lucaWalk.commentOnPullRequest', 'Comment on the pull request'],
     ['lucaWalk.toggleLooksGood', 'This file looks good'],
     ['lucaWalk.markStopLooksGood', 'This stop looks good'],
@@ -111,7 +112,7 @@ describe('the @luca/walk package (#753)', () => {
         expect(importing.toSorted()).toEqual(WIRING.toSorted())
     })
 
-    test('the manifest contributes the 18 commands, the Stops and Context views, and onStartupFinished', async () => {
+    test('the manifest contributes the 19 commands, the Stops and Context views, and onStartupFinished', async () => {
         const manifest = await readManifest()
         const declared = manifest.contributes.commands
         const hidden = new Set(
@@ -142,12 +143,20 @@ describe('the @luca/walk package (#753)', () => {
             expect.objectContaining({ id: 'lucaWalk.context', type: 'webview' })
         )
         expect(manifest.activationEvents).toContain('onStartupFinished')
+        expect(declared).toContainEqual(
+            expect.objectContaining({
+                command: 'lucaWalk.commentOnLines',
+                title: 'Comment on the selected lines',
+                icon: '$(comment)',
+            })
+        )
     })
 
-    test('the manifest sets configurationDefaults for single-file full-file inline diffs', async () => {
+    test('the manifest sets configurationDefaults for single-file full-file inline diffs with CodeLens', async () => {
         const manifest = await readManifest()
 
         expect(manifest.contributes.configurationDefaults).toEqual({
+            'diffEditor.codeLens': true,
             'diffEditor.renderSideBySide': false,
             'diffEditor.hideUnchangedRegions.enabled': false,
         })
@@ -191,6 +200,50 @@ describe('the @luca/walk package (#753)', () => {
             when: 'view == lucaWalk.stops && viewItem == stop',
         })
         expect(vscode_host).toMatch(/\.contextValue\s*=\s*['"]stop['"]/)
+    })
+
+    test('the manifest contributes the four editor/title icons of the diff toolbar (#810)', async () => {
+        const manifest = await readManifest()
+        const iconOf = (id: string) =>
+            manifest.contributes.commands.find(({ command }) => command === id)
+                ?.icon
+
+        expect(manifest.contributes.menus['editor/title']).toEqual([
+            {
+                command: 'lucaWalk.markStopLooksGood',
+                group: 'navigation@1',
+                when: 'lucaWalk.onCurrentStop',
+            },
+            {
+                command: 'lucaWalk.commentOnLines',
+                group: 'navigation@2',
+                when: 'lucaWalk.onCurrentStop',
+            },
+            {
+                command: 'lucaWalk.suggestChange',
+                group: 'navigation@3',
+                when: 'lucaWalk.onCurrentStop && editorHasSelection',
+            },
+            {
+                command: 'lucaWalk.commentOnFile',
+                group: 'navigation@4',
+                when: 'lucaWalk.onCurrentStop',
+            },
+        ])
+        expect(iconOf('lucaWalk.suggestChange')).toBe('$(diff)')
+        expect(iconOf('lucaWalk.commentOnFile')).toBe('$(file)')
+    })
+
+    test('vscode-host registers a CodeLens provider, sets lucaWalk.onCurrentStop and reads the selection with editorLines (#810)', async () => {
+        const vscode_host = await readFile(
+            join(PACKAGE, 'src/vscode-host.ts'),
+            'utf8'
+        )
+
+        expect(vscode_host).toMatch(/\.registerCodeLensProvider\(/)
+        expect(vscode_host).toMatch(/['"]setContext['"]/)
+        expect(vscode_host).toMatch(/['"]lucaWalk\.onCurrentStop['"]/)
+        expect(vscode_host).toMatch(/\beditorLines\(/)
     })
 
     test('the glossary has a Luca Walk entry', async () => {
