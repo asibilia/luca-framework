@@ -3,11 +3,10 @@ import {
     countText,
     formatNumber,
     progressText,
-    stopFilesOf,
+    stopStatusOf,
     type MapModel,
     type MapWalkState,
 } from './map-model'
-import { stopLooksGood } from './stop-actions'
 import { escapeHtml } from './webview-html'
 
 import type { Story } from '../../engine/src/story/story-schema'
@@ -42,58 +41,37 @@ const STRIP_LABELS: Record<StripState, string> = {
     not_started: 'Not started',
 }
 
-type StopFlags = {
-    looks_good: boolean
-    has_drafts: boolean
-    done: boolean
-    strip_state: StripState
-}
-
-/** Each stop's looks-good, drafts and strip state, in `story.stops` order. */
-const flagsOf = ({
-    story,
+/** A strip segment's state, in the spec's order (#807, section 3). */
+const stripStateOf = ({
     model,
-    approved_files,
-    drafts,
+    stop_id,
 }: {
-    story: Story
     model: MapModel
-    approved_files: string[]
-    drafts: DraftComment[]
-}): StopFlags[] =>
-    story.stops.map((stop) => {
-        const looks_good = stopLooksGood({
-            paths: stopFilesOf({ stop }),
-            approved_files,
-        })
-        const has_drafts = drafts.some(
-            (draft) =>
-                draft.path !== null &&
-                model.first_stop_by_path.get(draft.path) === stop.id
-        )
-        const state = model.stop_states.get(stop.id) ?? 'left'
-        let strip_state: StripState = 'not_started'
-        if (looks_good) strip_state = 'looks_good'
-        else if (state === 'current') strip_state = 'current'
-        else if (has_drafts) strip_state = 'has_drafts'
-        else if (state === 'done') strip_state = 'walked'
-        else if (state === 'unchanged') strip_state = 'unchanged'
-        return { looks_good, has_drafts, done: state === 'done', strip_state }
-    })
+    stop_id: string
+}): StripState => {
+    const { looks_good, draft_count } = stopStatusOf({ model, stop_id })
+    const state = model.stop_states.get(stop_id) ?? 'left'
+    if (looks_good) return 'looks_good'
+    if (state === 'current') return 'current'
+    if (draft_count > 0) return 'has_drafts'
+    if (state === 'done') return 'walked'
+    if (state === 'unchanged') return 'unchanged'
+    return 'not_started'
+}
 
 const toggleHtml = ({
     story,
+    model,
     state,
-    approved_files,
 }: {
     story: Story
+    model: MapModel
     state: MapWalkState
-    approved_files: string[]
 }): string => {
     const stop = story.stops.find(({ id }) => id === state.current_stop_id)
     if (stop === undefined) return ''
     const sid = escapeHtml({ text: stop.id })
-    return stopLooksGood({ paths: stopFilesOf({ stop }), approved_files })
+    return stopStatusOf({ model, stop_id: stop.id }).looks_good
         ? [
               `<button type="button" class="looks-good-on" data-stop-action="undo_looks_good" data-stop-id="${sid}">✓ Looks good</button>`,
               `<button type="button" data-stop-action="undo_looks_good" data-stop-id="${sid}">Undo</button>`,
@@ -101,12 +79,21 @@ const toggleHtml = ({
         : `<button type="button" class="bar-primary" data-stop-action="mark_looks_good" data-stop-id="${sid}">This stop looks good</button>`
 }
 
-const legendHtml = ({ flags }: { flags: StopFlags[] }): string => {
-    const good = flags.filter((flag) => flag.looks_good).length
-    const with_drafts = flags.filter((flag) => flag.has_drafts).length
-    const walked = flags.filter(
-        (flag) => flag.done && !flag.looks_good && !flag.has_drafts
+const legendHtml = ({
+    story,
+    model,
+}: {
+    story: Story
+    model: MapModel
+}): string => {
+    const statuses = story.stops.map((stop) =>
+        stopStatusOf({ model, stop_id: stop.id })
+    )
+    const good = statuses.filter((status) => status.looks_good).length
+    const with_drafts = statuses.filter(
+        (status) => status.draft_count > 0
     ).length
+    const walked = statuses.filter((status) => status.walked).length
     const parts = [
         good === 0
             ? ''
@@ -125,13 +112,11 @@ export const mapActionBarHtml = ({
     story,
     model,
     state,
-    approved_files,
     drafts,
 }: {
     story: Story
     model: MapModel
     state: MapWalkState
-    approved_files: string[]
     drafts: DraftComment[]
 }): string => {
     const label = progressText({
@@ -142,9 +127,8 @@ export const mapActionBarHtml = ({
         drafts.length === 0
             ? ''
             : ` <span class="drafts-pill" data-drafts-pill>${countText({ count: drafts.length, one: 'draft', many: 'drafts' })}</span>`
-    const flags = flagsOf({ story, model, approved_files, drafts })
     const segments = story.stops.map((stop, index) => {
-        const strip_state = flags[index]?.strip_state ?? 'not_started'
+        const strip_state = stripStateOf({ model, stop_id: stop.id })
         const title = escapeHtml({
             text: `Stop ${formatNumber({ value: index + 1 })}: ${stop.title} · ${STRIP_LABELS[strip_state]}`,
         })
@@ -158,12 +142,12 @@ export const mapActionBarHtml = ({
         '<button type="button" title="Previous stop" data-id="previous_stop">‹</button>',
         `<span class="bar-label">${escapeHtml({ text: label })}</span>`,
         '<button type="button" data-id="next_stop">Next stop ›</button>',
-        toggleHtml({ story, state, approved_files }),
+        toggleHtml({ story, model, state }),
         '<button type="button" data-id="comment_on_pull_request">Comment on PR</button>',
         `<button type="button" class="bar-send" data-id="send_review">Send the review${pill}</button>`,
         '</div>',
         `<div class="progress-strip">${segments.join('')}</div>`,
-        legendHtml({ flags }),
+        legendHtml({ story, model }),
     ]
         .filter((part) => part !== '')
         .join('\n')

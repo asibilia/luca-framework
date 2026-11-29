@@ -108,7 +108,13 @@ export const mapHtml = ({
     drafts,
     github_threads,
 }: MapHtmlInput): string => {
-    const model = buildMapModel({ story, line_counts, state })
+    const model = buildMapModel({
+        story,
+        line_counts,
+        state,
+        approved_files,
+        drafts,
+    })
     const header = mapHeaderHtml({
         story,
         model,
@@ -121,13 +127,11 @@ export const mapHtml = ({
         story,
         model,
         line_counts,
-        approved_files,
-        drafts,
         github_threads,
     })
     const svg = mapSvgHtml({ story, model })
     const off_canvas = mapOffCanvasHtml({ model })
-    const panels = mapPanelsHtml({ story, model, approved_files })
+    const panels = mapPanelsHtml({ story, model })
 
     return page({
         title: `Map of #${story.pr_number}`,

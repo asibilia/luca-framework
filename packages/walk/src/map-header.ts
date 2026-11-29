@@ -139,7 +139,7 @@ export const mapHeaderHtml = ({
 
     return [
         '<header class="map-header" data-action-bar>',
-        mapActionBarHtml({ story, model, state, approved_files, drafts }),
+        mapActionBarHtml({ story, model, state, drafts }),
         `<div class="status-line">${escapeHtml({ text: status_line })}</div>`,
         `<div class="progress-line">${escapeHtml({ text: progress_parts.join(' · ') })}</div>`,
         '<div class="where-to-look">',

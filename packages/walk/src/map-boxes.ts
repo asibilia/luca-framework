@@ -1,4 +1,3 @@
-import type { DraftComment } from './drafts-file'
 import type { GitHubThread } from './github-conversation'
 import type { LineCounts } from './load-pull-request'
 import {
@@ -6,9 +5,9 @@ import {
     formatNumber,
     linkLine,
     stopFilesOf,
+    stopStatusOf,
     type MapModel,
 } from './map-model'
-import { stopLooksGood } from './stop-actions'
 import { escapeHtml } from './webview-html'
 
 import type {
@@ -28,8 +27,6 @@ const renderBox = ({
     story,
     model,
     line_counts,
-    approved_files,
-    drafts,
     github_threads,
 }: {
     stop: StoryStop
@@ -37,8 +34,6 @@ const renderBox = ({
     story: Story
     model: MapModel
     line_counts: LineCounts | null
-    approved_files: string[]
-    drafts: DraftComment[]
     github_threads: GitHubThread[]
 }): string => {
     const stop_state = model.stop_states.get(stop.id) ?? 'left'
@@ -57,13 +52,13 @@ const renderBox = ({
     const first_files = new Set(
         files.filter((path) => model.first_stop_by_path.get(path) === stop.id)
     )
-    const draft_count = drafts.filter(
-        (draft) => draft.path !== null && first_files.has(draft.path)
-    ).length
     const thread_count = github_threads.filter((thread) =>
         first_files.has(thread.path)
     ).length
-    const looks_good = stopLooksGood({ paths: files, approved_files })
+    const { looks_good, draft_count, walked } = stopStatusOf({
+        model,
+        stop_id: stop.id,
+    })
     const has_drafts = draft_count > 0
 
     const pills: string[] = []
@@ -87,7 +82,7 @@ const renderBox = ({
             `<span class="badge badge-drafts" data-pill="drafts">${countText({ count: draft_count, one: 'draft', many: 'drafts' })}</span>`
         )
     }
-    if (stop_state === 'done' && !looks_good && !has_drafts) {
+    if (walked) {
         pills.push(
             '<span class="badge badge-walked" data-pill="walked">Walked</span>'
         )
@@ -212,15 +207,11 @@ export const mapLanesHtml = ({
     story,
     model,
     line_counts,
-    approved_files,
-    drafts,
     github_threads,
 }: {
     story: Story
     model: MapModel
     line_counts: LineCounts | null
-    approved_files: string[]
-    drafts: DraftComment[]
     github_threads: GitHubThread[]
 }): string => {
     type LaneSpec = {
@@ -276,8 +267,6 @@ export const mapLanesHtml = ({
                         story,
                         model,
                         line_counts,
-                        approved_files,
-                        drafts,
                         github_threads,
                     })
                 ),
@@ -371,11 +360,9 @@ const reachedFromHtml = ({
 export const mapPanelsHtml = ({
     story,
     model,
-    approved_files,
 }: {
     story: Story
     model: MapModel
-    approved_files: string[]
 }): string => {
     const panels = story.stops.map((stop, index) => {
         const lit = model.resolved_links.filter((resolved) =>
@@ -415,7 +402,7 @@ export const mapPanelsHtml = ({
             changes_html,
             '<div class="panel-actions">',
             `<button type="button" data-stop-action="open" data-stop-id="${sid}">Open in diff</button>`,
-            ...(stopLooksGood({ paths: stopFilesOf({ stop }), approved_files })
+            ...(stopStatusOf({ model, stop_id: stop.id }).looks_good
                 ? [
                       `<button type="button" class="looks-good-on" data-stop-action="undo_looks_good" data-stop-id="${sid}">✓ Looks good</button>`,
                       `<button type="button" data-stop-action="undo_looks_good" data-stop-id="${sid}">Undo</button>`,
