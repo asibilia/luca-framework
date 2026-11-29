@@ -419,8 +419,10 @@ describe('the diff toolbar (#810)', () => {
 
     test('after All 24 stops walked the toolbar still shows on a head-side file of s24', async () => {
         const { app, host, run } = await openGrouped()
-        await app.stopPicked({ stop_id: 's24' })
-        await run('lucaWalk.nextStop')
+        await run('lucaWalk.startWalk')
+        for (let step = 0; step < 24; step += 1) {
+            await run('lucaWalk.nextStop')
+        }
         expect(
             host.status_actions.find(({ id }) => id === 'progress')?.text
         ).toBe('All 24 stops walked')
