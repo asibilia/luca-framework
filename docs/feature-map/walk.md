@@ -91,6 +91,7 @@ Tests:
 - `packages/walk/src/map-state.test.ts`
 - `packages/walk/src/map-card-states.test.ts`
 - `packages/walk/src/map-action-bar.test.ts`
+- `packages/walk/src/map-bar-click.test.ts`
 - `packages/walk/src/action-bar-messages.test.ts`
 
 ## Review threads and /luca-pr-address's replies

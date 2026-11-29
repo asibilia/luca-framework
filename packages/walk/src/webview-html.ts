@@ -79,7 +79,10 @@ export const page = ({
     script?: string
 }) => {
     const nonce = randomBytes(16).toString('base64')
-    const full_script = script === undefined ? SCRIPT : `${SCRIPT}\n${script}`
+    // The `;` ends the shared script's last statement: without it, a
+    // `script` that starts with `(` is read as a call on that statement's
+    // result, and the whole page script throws before it runs (PR #811).
+    const full_script = script === undefined ? SCRIPT : `${SCRIPT};\n${script}`
     return [
         '<!DOCTYPE html>',
         '<html lang="en">',
