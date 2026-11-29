@@ -371,6 +371,30 @@ export const createFeedback = async ({
             await onApprovedChanged()
             return { changed: true }
         },
+
+        /**
+         * Clears the "looks good" mark of every file in `paths`, the mirror
+         * of `markLooksGood`. Saves and calls `onApprovedChanged` once only
+         * when at least one path was marked.
+         */
+        clearLooksGood: async ({
+            paths,
+        }: {
+            paths: string[]
+        }): Promise<{ changed: boolean }> => {
+            const marked = new Set(
+                paths.filter((path) => drafts.approved_files.includes(path))
+            )
+            if (marked.size === 0) return { changed: false }
+            await update((now) => ({
+                ...now,
+                approved_files: now.approved_files.filter(
+                    (path) => !marked.has(path)
+                ),
+            }))
+            await onApprovedChanged()
+            return { changed: true }
+        },
     }
 }
 

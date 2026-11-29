@@ -160,7 +160,11 @@ export const createWalkApp = ({
     const onMapChanged = async () => {
         if (shown === null) return
         await refreshMapPanel({ host, now: shown })
-        await showStatusBar({ host, walk: shown.walk })
+        await showStatusBar({
+            host,
+            walk: shown.walk,
+            approved_files: shown.feedback.approvedFiles(),
+        })
     }
 
     const load = async (ref: PullRequestRef) => {
@@ -355,7 +359,11 @@ export const createWalkApp = ({
         now.walk = browse
         await browse.showStops()
         await browse.backToWalk()
-        await showStatusBar({ host, walk: now.walk })
+        await showStatusBar({
+            host,
+            walk: now.walk,
+            approved_files: now.feedback.approvedFiles(),
+        })
     }
 
     const showMap = (now: Shown) => showMapPanel({ host, now })
@@ -467,7 +475,6 @@ export const createWalkApp = ({
             }
             if (parsed.data.type === 'stop_action') {
                 return handleStopAction({
-                    host,
                     now,
                     action: parsed.data.action,
                     stop_id: parsed.data.stop_id,

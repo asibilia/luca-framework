@@ -50,9 +50,20 @@ body { margin: 0; padding: 12px; font-family: var(--vscode-font-family, sans-ser
 .lane-note { position: relative; z-index: 2; margin: 0 0 8px; opacity: 0.8; font-size: 0.9em; }
 .lane-boxes { display: flex; flex-direction: column; gap: 8px; }
 .stop-box { position: relative; z-index: 2; border: 1px solid var(--vscode-panel-border, #666); border-radius: 5px; padding: 8px; cursor: pointer; background: var(--vscode-editor-background); }
-.stop-box[data-state="current"] { border-color: var(--vscode-focusBorder, #007acc); box-shadow: 0 0 0 1px var(--vscode-focusBorder, #007acc); }
-.stop-box[data-state="done"] { opacity: 0.8; }
+.stop-box[data-state="left"] { opacity: 0.7; }
+.stop-box[data-state="left"] .bar-fill { background: transparent; }
+.stop-box[data-state="current"] { border-color: var(--vscode-focusBorder, #3794ff); box-shadow: 0 0 0 1px var(--vscode-focusBorder, #3794ff); }
+.stop-box[data-state="done"] { border-left: 3px solid var(--vscode-disabledForeground, #888); }
+.stop-box[data-state="done"] .bar-fill { width: 100% !important; background: var(--vscode-disabledForeground, #888); }
 .stop-box[data-state="unchanged"] { opacity: 0.55; }
+.stop-box[data-has-drafts="true"]:not([data-looks-good="true"]) { border-left: 3px solid var(--vscode-charts-purple, #b392f0); }
+.stop-box[data-looks-good="true"] { border-left: 3px solid var(--vscode-testing-iconPassed, #3fb950); background: color-mix(in srgb, var(--vscode-testing-iconPassed, #3fb950) 10%, var(--vscode-editor-background)); }
+.stop-box[data-looks-good="true"] .bar-fill { width: 100% !important; background: var(--vscode-testing-iconPassed, #3fb950); }
+.badge-current { border-color: var(--vscode-focusBorder, #3794ff); color: var(--vscode-focusBorder, #3794ff); }
+.badge-good { border-color: var(--vscode-testing-iconPassed, #3fb950); color: var(--vscode-testing-iconPassed, #3fb950); }
+.badge-drafts { border-color: var(--vscode-charts-purple, #b392f0); color: var(--vscode-charts-purple, #b392f0); }
+.badge-walked { border-color: var(--vscode-disabledForeground, #888); color: var(--vscode-disabledForeground, #888); }
+.looks-good-on { color: var(--vscode-testing-iconPassed, #3fb950); }
 .stop-box[data-selected] { outline: 2px solid var(--vscode-textLink-foreground, #3794ff); }
 .box-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .badge { display: inline-block; border: 1px solid var(--vscode-panel-border, #666); border-radius: 3px; padding: 1px 5px; font-size: 0.8em; }
@@ -95,12 +106,13 @@ export const mapHtml = ({
         story,
         model,
         line_counts,
+        approved_files,
         drafts,
         github_threads,
     })
     const svg = mapSvgHtml({ story, model })
     const off_canvas = mapOffCanvasHtml({ model })
-    const panels = mapPanelsHtml({ story, model })
+    const panels = mapPanelsHtml({ story, model, approved_files })
 
     return page({
         title: `Map of #${story.pr_number}`,

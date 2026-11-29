@@ -8,6 +8,7 @@ import {
     stopFilesOf,
     type MapModel,
 } from './map-model'
+import { stopLooksGood } from './stop-actions'
 import { escapeHtml } from './webview-html'
 
 import type {
@@ -27,6 +28,7 @@ const renderBox = ({
     story,
     model,
     line_counts,
+    approved_files,
     drafts,
     github_threads,
 }: {
@@ -35,6 +37,7 @@ const renderBox = ({
     story: Story
     model: MapModel
     line_counts: LineCounts | null
+    approved_files: string[]
     drafts: DraftComment[]
     github_threads: GitHubThread[]
 }): string => {
@@ -60,13 +63,34 @@ const renderBox = ({
     const thread_count = github_threads.filter((thread) =>
         first_files.has(thread.path)
     ).length
+    const looks_good = stopLooksGood({ paths: files, approved_files })
+    const has_drafts = draft_count > 0
 
-    const badges: string[] = []
+    const pills: string[] = []
     if (stop_state === 'current') {
-        badges.push('<span class="badge badge-current">You are here</span>')
+        pills.push(
+            '<span class="badge badge-current" data-pill="here">You are here</span>'
+        )
     }
     if (look_here) {
-        badges.push('<span class="badge badge-look">Look here</span>')
+        pills.push(
+            '<span class="badge badge-look" data-pill="look">Look here</span>'
+        )
+    }
+    if (looks_good) {
+        pills.push(
+            '<span class="badge badge-good" data-pill="looks_good">✓ Looks good</span>'
+        )
+    }
+    if (has_drafts) {
+        pills.push(
+            `<span class="badge badge-drafts" data-pill="drafts">${countText({ count: draft_count, one: 'draft', many: 'drafts' })}</span>`
+        )
+    }
+    if (stop_state === 'done' && !looks_good && !has_drafts) {
+        pills.push(
+            '<span class="badge badge-walked" data-pill="walked">Walked</span>'
+        )
     }
 
     const metrics: string[] = []
@@ -86,11 +110,6 @@ const renderBox = ({
     if (flag_count > 0) {
         metrics.push(
             `<span class="metric metric-flag">${countText({ count: flag_count, one: 'flag', many: 'flags' })}</span>`
-        )
-    }
-    if (draft_count > 0) {
-        metrics.push(
-            `<span class="metric">${countText({ count: draft_count, one: 'draft', many: 'drafts' })}</span>`
         )
     }
     if (thread_count > 0) {
@@ -165,12 +184,16 @@ const renderBox = ({
         loose_html = `${normal_list}${noise_list}`
     }
 
-    const look_attr = look_here ? ' data-look-here="true"' : ''
+    const state_attrs = [
+        look_here ? ' data-look-here="true"' : '',
+        looks_good ? ' data-looks-good="true"' : '',
+        has_drafts ? ' data-has-drafts="true"' : '',
+    ].join('')
     return [
-        `<article class="stop-box" data-stop-id="${escapeHtml({ text: stop.id })}" data-group-id="${escapeHtml({ text: group_id })}" data-state="${stop_state}"${look_attr}>`,
-        badges.length === 0
+        `<article class="stop-box" data-stop-id="${escapeHtml({ text: stop.id })}" data-group-id="${escapeHtml({ text: group_id })}" data-state="${stop_state}"${state_attrs}>`,
+        pills.length === 0
             ? ''
-            : `<div class="box-badges">${badges.join(' ')}</div>`,
+            : `<div class="box-badges">${pills.join(' ')}</div>`,
         `<div class="box-title">${escapeHtml({ text: stop.title })}</div>`,
         `<div class="box-file">${escapeHtml({ text: subtitle })}</div>`,
         metrics.length === 0
@@ -189,12 +212,14 @@ export const mapLanesHtml = ({
     story,
     model,
     line_counts,
+    approved_files,
     drafts,
     github_threads,
 }: {
     story: Story
     model: MapModel
     line_counts: LineCounts | null
+    approved_files: string[]
     drafts: DraftComment[]
     github_threads: GitHubThread[]
 }): string => {
@@ -251,6 +276,7 @@ export const mapLanesHtml = ({
                         story,
                         model,
                         line_counts,
+                        approved_files,
                         drafts,
                         github_threads,
                     })
@@ -345,9 +371,11 @@ const reachedFromHtml = ({
 export const mapPanelsHtml = ({
     story,
     model,
+    approved_files,
 }: {
     story: Story
     model: MapModel
+    approved_files: string[]
 }): string => {
     const panels = story.stops.map((stop, index) => {
         const lit = model.resolved_links.filter((resolved) =>
@@ -387,7 +415,14 @@ export const mapPanelsHtml = ({
             changes_html,
             '<div class="panel-actions">',
             `<button type="button" data-stop-action="open" data-stop-id="${sid}">Open in diff</button>`,
-            `<button type="button" data-stop-action="mark_looks_good" data-stop-id="${sid}">This stop looks good</button>`,
+            ...(stopLooksGood({ paths: stopFilesOf({ stop }), approved_files })
+                ? [
+                      `<button type="button" class="looks-good-on" data-stop-action="undo_looks_good" data-stop-id="${sid}">✓ Looks good</button>`,
+                      `<button type="button" data-stop-action="undo_looks_good" data-stop-id="${sid}">Undo</button>`,
+                  ]
+                : [
+                      `<button type="button" data-stop-action="mark_looks_good" data-stop-id="${sid}">This stop looks good</button>`,
+                  ]),
             `<button type="button" data-stop-action="walk_next" data-stop-id="${sid}">Walk to the next stop</button>`,
             '</div>',
             '</section>',
