@@ -16,6 +16,8 @@ The VS Code extension the owner reviews a pull request in (spec #752). It reads 
 
 Luca Walk defaults to single-file, full-file inline diffs (`diffEditor.renderSideBySide: false` and `diffEditor.hideUnchangedRegions.enabled: false`). If your Default profile explicitly sets `diffEditor.renderSideBySide: true`, set both of those settings to `false` in the `Luca Walk` profile.
 
+Luca Walk also turns on `diffEditor.codeLens` (`true`), which VS Code leaves off by default: the toolbar on the current stop's diff (previous and next stop, `Looks good`, `Comment on lines …`, `Suggest a change`, `Comment on file`) is drawn with CodeLens. If your Default profile sets `diffEditor.codeLens` to `false`, set it to `true` in the `Luca Walk` profile.
+
 Every command is under `Luca Walk:` in the command palette. There are no default key bindings: bind your own in the `Luca Walk` profile.
 
 ## Workspace Trust

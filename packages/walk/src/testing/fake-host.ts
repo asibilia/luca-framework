@@ -10,7 +10,21 @@
  * label of its button, and `null` (or an empty queue) is a cancel.
  */
 
-export type FakeEditor = { uri: string; start_line: number; end_line: number }
+/** The open editor a test sets; `has_selection` is false when left out. */
+export type FakeEditor = {
+    uri: string
+    start_line: number
+    end_line: number
+    has_selection?: boolean
+}
+
+/** The open editor as the app reads it. */
+export type FakeActiveEditor = {
+    uri: string
+    start_line: number
+    end_line: number
+    has_selection: boolean
+}
 
 export type FakePanel = { title: string; html: string }
 
@@ -50,6 +64,12 @@ export type FakeStatusAction = {
     command: string
 }
 
+export type FakeDiffToolbar = {
+    uri: string
+    line: number
+    items: FakeStatusAction[]
+}
+
 export type FakeHost = {
     /** The window's workspace folder; the test sets it. */
     workspace_folder: string | null
@@ -84,9 +104,13 @@ export type FakeHost = {
     status_actions: FakeStatusAction[]
     /** What the app last put on the clipboard. */
     clipboard: string
+    /** The diff toolbar the app last showed, or null (#810). */
+    diff_toolbar: FakeDiffToolbar | null
+    /** How many times the app called `showDiffToolbar`. */
+    diff_toolbar_calls: number
 
     workspaceFolder: () => Promise<string | null>
-    activeEditor: () => Promise<FakeEditor | null>
+    activeEditor: () => Promise<FakeActiveEditor | null>
     /** An input box. */
     askText: (ask: { prompt: string }) => Promise<string | null>
     /** A quick pick: the item whose label is the next answer, or null. */
@@ -113,6 +137,7 @@ export type FakeHost = {
     showBadge: (badge: FakeBadge | null) => Promise<void>
     showStatusActions: (actions: { items: FakeStatusAction[] }) => Promise<void>
     copyText: (copy: { text: string }) => Promise<void>
+    showDiffToolbar: (toolbar: FakeDiffToolbar | null) => Promise<void>
 }
 
 /**
@@ -152,9 +177,14 @@ export const createFakeHost = ({
         badge: null,
         status_actions: [],
         clipboard: '',
+        diff_toolbar: null,
+        diff_toolbar_calls: 0,
 
         workspaceFolder: async () => host.workspace_folder,
-        activeEditor: async () => host.active_editor,
+        activeEditor: async () =>
+            host.active_editor === null
+                ? null
+                : { has_selection: false, ...host.active_editor },
         askText: async ({ prompt }) => {
             host.prompts.push(prompt)
             return next()
@@ -218,6 +248,16 @@ export const createFakeHost = ({
         },
         copyText: async ({ text }) => {
             host.clipboard = text
+        },
+        showDiffToolbar: async (toolbar) => {
+            host.diff_toolbar_calls += 1
+            host.diff_toolbar =
+                toolbar === null
+                    ? null
+                    : {
+                          ...toolbar,
+                          items: toolbar.items.map((item) => ({ ...item })),
+                      }
         },
     }
     return host

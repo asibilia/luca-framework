@@ -24,6 +24,7 @@
     },
     "contributes": {
         "configurationDefaults": {
+            "diffEditor.codeLens": true,
             "diffEditor.renderSideBySide": false,
             "diffEditor.hideUnchangedRegions.enabled": false
         },
@@ -38,8 +39,9 @@
             { "command": "lucaWalk.nextChange", "title": "Next change in this file", "category": "Luca Walk" },
             { "command": "lucaWalk.previousChange", "title": "Previous change in this file", "category": "Luca Walk" },
             { "command": "lucaWalk.backToWalk", "title": "Back to the walk", "category": "Luca Walk" },
-            { "command": "lucaWalk.suggestChange", "title": "Suggest a change", "category": "Luca Walk" },
-            { "command": "lucaWalk.commentOnFile", "title": "Comment on this file", "category": "Luca Walk" },
+            { "command": "lucaWalk.suggestChange", "title": "Suggest a change", "category": "Luca Walk", "icon": "$(diff)" },
+            { "command": "lucaWalk.commentOnFile", "title": "Comment on this file", "category": "Luca Walk", "icon": "$(file)" },
+            { "command": "lucaWalk.commentOnLines", "title": "Comment on the selected lines", "category": "Luca Walk", "icon": "$(comment)" },
             { "command": "lucaWalk.commentOnPullRequest", "title": "Comment on the pull request", "category": "Luca Walk" },
             { "command": "lucaWalk.toggleLooksGood", "title": "This file looks good", "category": "Luca Walk" },
             { "command": "lucaWalk.markStopLooksGood", "title": "This stop looks good", "category": "Luca Walk", "icon": "$(check)" },
@@ -65,6 +67,12 @@
         "menus": {
             "view/item/context": [
                 { "command": "lucaWalk.markStopLooksGood", "group": "inline", "when": "view == lucaWalk.stops && viewItem == stop" }
+            ],
+            "editor/title": [
+                { "command": "lucaWalk.markStopLooksGood", "group": "navigation@1", "when": "lucaWalk.onCurrentStop" },
+                { "command": "lucaWalk.commentOnLines", "group": "navigation@2", "when": "lucaWalk.onCurrentStop" },
+                { "command": "lucaWalk.suggestChange", "group": "navigation@3", "when": "lucaWalk.onCurrentStop && editorHasSelection" },
+                { "command": "lucaWalk.commentOnFile", "group": "navigation@4", "when": "lucaWalk.onCurrentStop" }
             ],
             "commandPalette": [
                 { "command": "lucaWalk.saveDraft", "when": "false" },

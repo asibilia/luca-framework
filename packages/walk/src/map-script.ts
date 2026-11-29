@@ -7,6 +7,11 @@
  * set in `vscode.setState`: the picked stop, the scroll position, and
  * which `<details>` folds (by `data-fold`) are open. It re-measures the
  * lines whenever the canvas changes size (a fold opening, a resize).
+ *
+ * The `data-action-bar` header is sticky, so the script keeps its height
+ * in the `--action-bar-height` CSS variable, which the page's
+ * `scroll-padding-top` reads: a card scrolled into view (a strip segment,
+ * `Reached from`, the where-to-look pin) lands below the bar, not under it.
  */
 
 export const MAP_SCRIPT = `
@@ -76,6 +81,14 @@ export const MAP_SCRIPT = `
         }
     }
 
+    const measureActionBar = () => {
+        const bar = document.querySelector('[data-action-bar]')
+        const root = document.documentElement
+        if (!bar || !root || !root.style) return
+        const height = Math.ceil(bar.getBoundingClientRect().height)
+        root.style.setProperty('--action-bar-height', height + 'px')
+    }
+
     document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null
         if (!target) return
@@ -97,6 +110,7 @@ export const MAP_SCRIPT = `
                     (item) => item.getAttribute('data-stop-id') === stopId
                 )
                 if (box && typeof box.scrollIntoView === 'function') {
+                    measureActionBar()
                     box.scrollIntoView({ block: 'nearest', inline: 'nearest' })
                 }
             }
@@ -141,6 +155,7 @@ export const MAP_SCRIPT = `
     }
     requestAnimationFrame(() => {
         layoutLines()
+        measureActionBar()
         if (typeof saved.scroll_x === 'number' && typeof saved.scroll_y === 'number') {
             window.scrollTo(saved.scroll_x, saved.scroll_y)
         }
@@ -149,6 +164,9 @@ export const MAP_SCRIPT = `
     if (stage && typeof ResizeObserver === 'function') {
         new ResizeObserver(() => layoutLines()).observe(stage)
     }
-    window.addEventListener('resize', layoutLines)
+    window.addEventListener('resize', () => {
+        layoutLines()
+        measureActionBar()
+    })
 })()
 `

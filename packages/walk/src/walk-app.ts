@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { createBrowseSession } from './browse-session'
 import { prepareCheckout } from './checkout'
+import { diffToolbarOf, sameToolbar } from './diff-toolbar'
 import type { Feedback } from './feedback'
 import {
     loadPullRequest,
@@ -11,6 +12,7 @@ import {
     type PullView,
     type Shown,
 } from './load-pull-request'
+import { ACTION_BAR_COMMANDS } from './map-action-bar'
 import { refreshMapPanel, showMapPanel } from './map-panel'
 import { notYourRepoBadge, storyCommand, storyPlace } from './not-your-repo'
 import {
@@ -29,7 +31,7 @@ import {
     StopActionMessageSchema,
 } from './stop-actions'
 import { summaryHtml } from './summary-html'
-import type { WalkGit, WalkHost } from './walk-host'
+import type { WalkDiffToolbar, WalkGit, WalkHost } from './walk-host'
 import type { WalkSession } from './walk-session'
 import { readBaseUri } from './walk-uris'
 
@@ -55,6 +57,7 @@ export const WALK_COMMANDS = [
     'lucaWalk.backToWalk',
     'lucaWalk.suggestChange',
     'lucaWalk.commentOnFile',
+    'lucaWalk.commentOnLines',
     'lucaWalk.commentOnPullRequest',
     'lucaWalk.toggleLooksGood',
     'lucaWalk.markStopLooksGood',
@@ -77,6 +80,7 @@ const PanelMessageSchema = z.discriminatedUnion('type', [
 const FEEDBACK_STEPS: Record<string, (feedback: Feedback) => Promise<void>> = {
     'lucaWalk.suggestChange': (feedback) => feedback.suggestChange(),
     'lucaWalk.commentOnFile': (feedback) => feedback.commentOnFile(),
+    'lucaWalk.commentOnLines': (feedback) => feedback.commentOnLines(),
     'lucaWalk.commentOnPullRequest': (feedback) =>
         feedback.commentOnPullRequest(),
     'lucaWalk.toggleLooksGood': (feedback) => feedback.toggleLooksGood(),
@@ -116,8 +120,25 @@ export const createWalkApp = ({
     remote_url: (where: { repo: string }) => string
 }) => {
     let shown: Shown | null = null
+    let toolbar: WalkDiffToolbar | null = null
 
     const error = (text: string) => host.showMessage({ kind: 'error', text })
+
+    /** Redraws the diff toolbar, only when it changed (#807, section 5). */
+    const editorChanged = async () => {
+        const next =
+            shown === null
+                ? null
+                : diffToolbarOf({
+                      walk: shown.walk,
+                      checkout: shown.checkout,
+                      editor: await host.activeEditor(),
+                      approved_files: shown.feedback.approvedFiles(),
+                  })
+        if (sameToolbar({ a: next, b: toolbar })) return
+        toolbar = next
+        await host.showDiffToolbar(next)
+    }
 
     /**
      * The command shown instead of `Write the story`, and why; null on the
@@ -160,7 +181,13 @@ export const createWalkApp = ({
     const onMapChanged = async () => {
         if (shown === null) return
         await refreshMapPanel({ host, now: shown })
-        await showStatusBar({ host, walk: shown.walk })
+        await showStatusBar({
+            host,
+            walk: shown.walk,
+            approved_files: shown.feedback.approvedFiles(),
+            drafts_count: shown.feedback.comments().length,
+        })
+        await editorChanged()
     }
 
     const load = async (ref: PullRequestRef) => {
@@ -355,7 +382,12 @@ export const createWalkApp = ({
         now.walk = browse
         await browse.showStops()
         await browse.backToWalk()
-        await showStatusBar({ host, walk: now.walk })
+        await showStatusBar({
+            host,
+            walk: now.walk,
+            approved_files: now.feedback.approvedFiles(),
+            drafts_count: now.feedback.comments().length,
+        })
     }
 
     const showMap = (now: Shown) => showMapPanel({ host, now })
@@ -377,39 +409,44 @@ export const createWalkApp = ({
         })
     }
 
+    /** Runs one of `WALK_COMMANDS`. */
+    const run = async ({
+        command,
+        args,
+    }: {
+        command: string
+        args: unknown[]
+    }) => {
+        if (command === 'lucaWalk.openPullRequest') {
+            const ref = await askForPullRequest()
+            if (ref !== null) await openPullRequest(ref)
+            return
+        }
+        if (command === 'lucaWalk.openFromList') return openFromList()
+        const now = shown
+        if (now === null) {
+            await error('Open a pull request first.')
+            return
+        }
+        if (command === 'lucaWalk.showSummary') return showSummary(now)
+        if (command === 'lucaWalk.showMap') return showMap(now)
+        if (command === 'lucaWalk.writeStory') return writeStory(now)
+        if (command === 'lucaWalk.reloadStory') return load(now.ref)
+        if (command === 'lucaWalk.sendReview') return send(now)
+        if (command === 'lucaWalk.markStopLooksGood') {
+            return markStopLooksGood({ host, now, args })
+        }
+        const step = WALK_STEPS[command]
+        if (step !== undefined) return walkStep({ now, step })
+        const feedbackStep = FEEDBACK_STEPS[command]
+        if (feedbackStep !== undefined) return feedbackStep(now.feedback)
+    }
+
     return {
-        /** Runs one of `WALK_COMMANDS`. */
-        run: async ({
-            command,
-            args,
-        }: {
-            command: string
-            args: unknown[]
-        }) => {
-            if (command === 'lucaWalk.openPullRequest') {
-                const ref = await askForPullRequest()
-                if (ref !== null) await openPullRequest(ref)
-                return
-            }
-            if (command === 'lucaWalk.openFromList') return openFromList()
-            const now = shown
-            if (now === null) {
-                await error('Open a pull request first.')
-                return
-            }
-            if (command === 'lucaWalk.showSummary') return showSummary(now)
-            if (command === 'lucaWalk.showMap') return showMap(now)
-            if (command === 'lucaWalk.writeStory') return writeStory(now)
-            if (command === 'lucaWalk.reloadStory') return load(now.ref)
-            if (command === 'lucaWalk.sendReview') return send(now)
-            if (command === 'lucaWalk.markStopLooksGood') {
-                return markStopLooksGood({ host, now, args })
-            }
-            const step = WALK_STEPS[command]
-            if (step !== undefined) return walkStep({ now, step })
-            const feedbackStep = FEEDBACK_STEPS[command]
-            if (feedbackStep !== undefined) return feedbackStep(now.feedback)
-        },
+        run,
+
+        /** The active editor or its selection changed: redraws the diff toolbar. */
+        editorChanged,
 
         /** A comment typed in VS Code's comment box. */
         draftCommentAdded: async (added: {
@@ -467,13 +504,14 @@ export const createWalkApp = ({
             }
             if (parsed.data.type === 'stop_action') {
                 return handleStopAction({
-                    host,
                     now,
                     action: parsed.data.action,
                     stop_id: parsed.data.stop_id,
                 })
             }
             const { id } = parsed.data
+            const command = ACTION_BAR_COMMANDS[id]
+            if (command !== undefined) return run({ command, args: [] })
             if (id === 'write_story' || id === 'copy_story_command') {
                 return writeStory(now)
             }

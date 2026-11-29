@@ -58,7 +58,7 @@ Tests:
 
 ## The walk
 
-`Start the walk` goes to the first stop and lists every stop in the Stops view (`current`, `done`, with an inline `This stop looks good` button); each stop opens the whole file in VS Code's diff editor (the base side from the `luca-walk-base` documents) at its first change. Next and Back move through stops and through a stop's changes, `Back to the walk` returns to the change the owner was last on, and the place in the walk is kept in the pull request's drafts file. While a walk or plain-diff browse is active, the status bar shows live progress (`Walk: M stops`, `Stop N of M`, `All M stops walked` where M counts the stops to walk, or `Nothing new to walk`) plus quick actions for `Next stop`, `This stop looks good`, and `Send the review`, and hides them when no session is active. A stop whose path leaves the checkout (a `..` part, an absolute path, or a symlink out) is refused, never opened.
+`Start the walk` goes to the first stop and lists every stop in the Stops view (`current`, `done`, with an inline `This stop looks good` button); each stop opens the whole file in VS Code's diff editor (the base side from the `luca-walk-base` documents) at its first change. Next and Back move through stops and through a stop's changes, `Back to the walk` returns to the change the owner was last on, and the place in the walk is kept in the pull request's drafts file. While a walk or plain-diff browse is active, the status bar shows live progress (`Walk: M stops`, `Stop N of M`, `All M stops walked` where M counts the stops to walk, or `Nothing new to walk`) plus quick actions, 5 items in all: the progress, `$(arrow-left) Prev`, `Next stop`, `This stop looks good`, and `Send the review` (with ` · 1 draft` / ` · 3 drafts` when drafts are waiting), and hides them when no session is active. A stop whose path leaves the checkout (a `..` part, an absolute path, or a symlink out) is refused, never opened.
 
 Reached by: `Luca Walk: Start the walk` (and the Summary panel's button), `Next stop`, `Previous stop`, `Next change in this file`, `Previous change in this file`, `Back to the walk`, the Stops view, and the status bar quick actions.
 
@@ -79,7 +79,7 @@ Tests:
 
 ## The map
 
-`Show the map` opens the Map panel as a flow: a "you are here" header (stops walked, stops and minutes left, progress counts, and the pinned "where to look" callout), lanes per story group (or `Changed files` when ungrouped) plus `Loose ends`, stop boxes with line counts from `git diff --numstat`, size bars, blast radius, untested/flag/draft/thread counts, folded noise files, a solid/dotted walk line, lit links with off-canvas links in a closed details list, and a per-stop side panel with `Reached from`, `Connections`, changes, and stop action buttons. While the map is open, it redraws in place via `refreshPanel` on walk moves, "looks good" changes, draft changes, and pull request loads. A redraw keeps the picked stop, the scroll position and the open folds (`vscode.setState`), and the lines are re-measured whenever the canvas changes size.
+`Show the map` opens the Map panel as a flow: a sticky action bar (the one `header` with `data-action-bar`: `‹` previous stop, the stop label shared with the status bar, `Next stop ›`, the current stop's looks-good toggle, `Comment on PR`, and `Send the review` with a `3 drafts` pill; its buttons are the map's only `data-id` elements and run the same commands as the palette), a progress strip with one segment per stop coloured by state (`looks_good`, `current`, `has_drafts`, `walked`, `unchanged`, `not_started`; a click picks the stop's card and scrolls it into view below the sticky bar) and a legend (`1 looks good · 2 with drafts · 3 walked`), then a "you are here" header (stops walked, stops and minutes left, progress counts, and the pinned "where to look" callout), lanes per story group (or `Changed files` when ungrouped) plus `Loose ends`, stop boxes with line counts from `git diff --numstat`, size bars, blast radius, untested/flag/draft/thread counts, folded noise files, a solid/dotted walk line, lit links with off-canvas links in a closed details list, and a per-stop side panel with `Reached from`, `Connections`, changes, and stop action buttons (`This stop looks good`, or `✓ Looks good` and `Undo` when the stop looks good). Each card shows its state in words and colour: not started (dimmed), `You are here`, `Walked`, `✓ Looks good` (`data-looks-good`) and `1 draft` / `2 drafts` (`data-has-drafts`), as a `data-pill` row beside `Look here`. While the map is open, it redraws in place via `refreshPanel` on walk moves, "looks good" changes, draft changes, and pull request loads. A redraw keeps the picked stop, the scroll position and the open folds (`vscode.setState`), and the lines are re-measured whenever the canvas changes size.
 
 Reached by: `Luca Walk: Show the map`, and the Summary panel's `Show the map` button.
 
@@ -89,6 +89,10 @@ Tests:
 - `packages/walk/src/map-flow.test.ts`
 - `packages/walk/src/map-redraw.test.ts`
 - `packages/walk/src/map-state.test.ts`
+- `packages/walk/src/map-card-states.test.ts`
+- `packages/walk/src/map-action-bar.test.ts`
+- `packages/walk/src/map-bar-click.test.ts`
+- `packages/walk/src/action-bar-messages.test.ts`
 
 ## Review threads and /luca-pr-address's replies
 
@@ -104,12 +108,15 @@ Tests:
 
 Comments on lines (either side of the diff), suggested changes, file comments, pull request comments and "this file looks good" marks are shown as `Draft` threads and kept at once in the pull request's drafts file, so a new window finds them again. A draft can be edited or deleted before it is sent. Each draft keeps the head it was written or last edited at. A drafts file that can't be read is moved aside as `pr-<number>.corrupt-<time>.json`, never written over, and the owner is told where.
 
-Reached by: the comment controller's comment box, `Luca Walk: Suggest a change`, `Comment on this file`, `Comment on the pull request`, `This file looks good` and `This stop looks good`.
+Reached by: the comment controller's comment box, `Luca Walk: Suggest a change`, `Comment on the selected lines`, `Comment on this file`, `Comment on the pull request`, `This file looks good` and `This stop looks good`. `This stop looks good` is a toggle: it marks every file of the stop, or, when the stop already looks good, clears them (the map's `Undo` too), with no message either way; the status bar's item flips to `Looks good`. On the head side of the current stop's files, a diff toolbar (VS Code CodeLens above the change the cursor is in, with `diffEditor.codeLens` turned on) holds previous and next stop, `Looks good`, `Comment on lines 5–6` (`Comment on a line` with nothing selected), `Suggest a change` (only with a selection) and `Comment on file`; the same actions are icons in the diff editor's title bar while `lucaWalk.onCurrentStop` is set. `Comment on the selected lines` asks in an input box and keeps a line draft on the selected lines, on either side of the diff.
 
 Tests:
 
 - `packages/walk/src/draft-feedback.test.ts`
 - `packages/walk/src/stop-actions.test.ts`
+- `packages/walk/src/stop-looks-good.test.ts`
+- `packages/walk/src/diff-toolbar.test.ts`
+- `packages/walk/src/comment-on-lines.test.ts`
 
 ## Sending one review
 

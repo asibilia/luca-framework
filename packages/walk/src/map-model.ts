@@ -1,4 +1,6 @@
+import type { DraftComment } from './drafts-file'
 import type { LineCounts } from './load-pull-request'
+import { stopLooksGood } from './stop-actions'
 import type { WalkState } from './walk-place'
 
 import type {
@@ -25,6 +27,19 @@ export type ResolvedLink = {
     on_canvas: boolean
 }
 
+/**
+ * A stop's looks-good, drafts and Walked status (#807, section 2): the one
+ * rule the cards, side panels, action bar, strip and legend read.
+ */
+export type StopStatus = {
+    /** The stop has a file, and every one of its files looks good. */
+    looks_good: boolean
+    /** Line and file drafts on files whose first stop this is. */
+    draft_count: number
+    /** Done, and neither looks good nor has drafts: the `Walked` pill. */
+    walked: boolean
+}
+
 export type MapModel = {
     has_line_counts: boolean
     all_walked: boolean
@@ -39,6 +54,13 @@ export type MapModel = {
     noise_by_path: Map<string, StoryNoiseKind | null>
     stop_by_change_id: Map<string, { stop: StoryStop; index: number }>
     resolved_links: ResolvedLink[]
+    stop_status: Map<string, StopStatus>
+}
+
+const NO_STATUS: StopStatus = {
+    looks_good: false,
+    draft_count: 0,
+    walked: false,
 }
 
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US')
@@ -122,6 +144,35 @@ export const isAllWalked = ({ state }: { state: MapWalkState }): boolean => {
     return state.to_walk_stop_ids.every((id) => done.has(id))
 }
 
+/**
+ * The walk's progress label, shared by the status bar and the map's action
+ * bar. `All M stops walked` counts the stops to walk; `Stop N of M` and
+ * `Walk: M stops` count every stop in `stop_ids`.
+ *
+ * @example
+ * progressText({ state, stop_ids }) // 'Stop 3 of 24'
+ */
+export const progressText = ({
+    state,
+    stop_ids,
+}: {
+    state: MapWalkState
+    stop_ids: string[]
+}): string => {
+    const stopsText = ({ count }: { count: number }) =>
+        `${count} ${plural({ count, one: 'stop', many: 'stops' })}`
+    if (state.to_walk_stop_ids.length === 0) return 'Nothing new to walk'
+    if (isAllWalked({ state })) {
+        return `All ${stopsText({ count: state.to_walk_stop_ids.length })} walked`
+    }
+    const at =
+        state.current_stop_id === null
+            ? -1
+            : stop_ids.indexOf(state.current_stop_id)
+    if (at !== -1) return `Stop ${at + 1} of ${stop_ids.length}`
+    return `Walk: ${stopsText({ count: stop_ids.length })}`
+}
+
 const computeStopStates = ({
     story,
     state,
@@ -149,15 +200,63 @@ const computeStopStates = ({
     return states
 }
 
-/** Precomputes walk progress, line counts, states, noise kinds, and link endpoints for `story`. */
+const computeStopStatus = ({
+    story,
+    stop_states,
+    first_stop_by_path,
+    approved_files,
+    drafts,
+}: {
+    story: Story
+    stop_states: Map<string, MapStopState>
+    first_stop_by_path: Map<string, string>
+    approved_files: string[]
+    drafts: DraftComment[]
+}): Map<string, StopStatus> => {
+    const statuses = new Map<string, StopStatus>()
+    for (const stop of story.stops) {
+        const files = stopFilesOf({ stop })
+        const first_files = new Set(
+            files.filter((path) => first_stop_by_path.get(path) === stop.id)
+        )
+        const draft_count = drafts.filter(
+            (draft) => draft.path !== null && first_files.has(draft.path)
+        ).length
+        const looks_good = stopLooksGood({ paths: files, approved_files })
+        statuses.set(stop.id, {
+            looks_good,
+            draft_count,
+            walked:
+                stop_states.get(stop.id) === 'done' &&
+                !looks_good &&
+                draft_count === 0,
+        })
+    }
+    return statuses
+}
+
+/** The status of the stop `stop_id` in `model`: nothing set for a stop not in the story. */
+export const stopStatusOf = ({
+    model,
+    stop_id,
+}: {
+    model: MapModel
+    stop_id: string
+}): StopStatus => model.stop_status.get(stop_id) ?? NO_STATUS
+
+/** Precomputes walk progress, line counts, states, stop statuses, noise kinds, and link endpoints for `story`. */
 export const buildMapModel = ({
     story,
     line_counts,
     state,
+    approved_files,
+    drafts,
 }: {
     story: Story
     line_counts: LineCounts | null
     state: MapWalkState
+    approved_files: string[]
+    drafts: DraftComment[]
 }): MapModel => {
     const all_walked = isAllWalked({ state })
     const to_walk = new Set(state.to_walk_stop_ids)
@@ -249,5 +348,12 @@ export const buildMapModel = ({
         noise_by_path,
         stop_by_change_id,
         resolved_links,
+        stop_status: computeStopStatus({
+            story,
+            stop_states,
+            first_stop_by_path,
+            approved_files,
+            drafts,
+        }),
     }
 }

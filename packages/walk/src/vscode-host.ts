@@ -1,6 +1,8 @@
 import * as vscode from 'vscode'
 
+import { editorLines } from './diff-toolbar'
 import type {
+    WalkDiffToolbar,
     WalkHost,
     WalkStatusAction,
     WalkStopItem,
@@ -188,6 +190,47 @@ const commentThreads = ({
     return { show }
 }
 
+/** The context key the diff title bar's icons show on (#807, section 5). */
+const ON_CURRENT_STOP = 'lucaWalk.onCurrentStop'
+
+/** The diff toolbar as CodeLens: one lens per item, all on its line. */
+const diffToolbarLenses = ({
+    context,
+}: {
+    context: vscode.ExtensionContext
+}) => {
+    let shown: WalkDiffToolbar | null = null
+    const changed = new vscode.EventEmitter<void>()
+    const provider: vscode.CodeLensProvider = {
+        onDidChangeCodeLenses: changed.event,
+        provideCodeLenses: (document) => {
+            if (shown === null || document.uri.toString() !== shown.uri) {
+                return []
+            }
+            const line = Math.max(shown.line - 1, 0)
+            const range = new vscode.Range(line, 0, line, 0)
+            return shown.items.map(
+                (item) =>
+                    new vscode.CodeLens(range, {
+                        title: item.text,
+                        tooltip: item.tooltip,
+                        command: item.command,
+                    })
+            )
+        },
+    }
+    context.subscriptions.push(
+        changed,
+        vscode.languages.registerCodeLensProvider({ scheme: 'file' }, provider)
+    )
+    return {
+        show: (next: WalkDiffToolbar | null) => {
+            shown = next
+            changed.fire()
+        },
+    }
+}
+
 /**
  * The real host, registering its views on `context`.
  *
@@ -208,6 +251,7 @@ export const createVscodeHost = ({
     const stops = stopsView()
     const contextBox = contextView({ onPanelMessage })
     const threads = commentThreads({ events: draft_events, context })
+    const diffToolbar = diffToolbarLenses({ context })
     const stopsTree = vscode.window.createTreeView('lucaWalk.stops', {
         treeDataProvider: stops.provider,
     })
@@ -277,10 +321,10 @@ export const createVscodeHost = ({
         activeEditor: async () => {
             const editor = vscode.window.activeTextEditor
             if (editor === undefined) return null
+            const { start, end, isEmpty } = editor.selection
             return {
                 uri: editor.document.uri.toString(),
-                start_line: editor.selection.start.line + 1,
-                end_line: editor.selection.end.line + 1,
+                ...editorLines({ start, end, is_empty: isEmpty }),
             }
         },
         askText: async ({ prompt }) =>
@@ -386,6 +430,14 @@ export const createVscodeHost = ({
         },
         copyText: async ({ text }) => {
             await vscode.env.clipboard.writeText(text)
+        },
+        showDiffToolbar: async (toolbar) => {
+            diffToolbar.show(toolbar)
+            await vscode.commands.executeCommand(
+                'setContext',
+                ON_CURRENT_STOP,
+                toolbar !== null
+            )
         },
     }
 }

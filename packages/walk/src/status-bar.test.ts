@@ -157,7 +157,7 @@ const openApp = async ({
 describe('status bar quick actions (#803)', () => {
     test('with no story and browse not started, host.status_actions is empty', async () => {
         const { app, host, stories_dir } = await openApp({ mode: 'one_stop' })
-        expect(host.status_actions).toHaveLength(4)
+        expect(host.status_actions).toHaveLength(5)
 
         await rm(privateStoryPath({ stories_dir, repo: REPO, pr_number: 12 }))
         await app.run({ command: 'lucaWalk.reloadStory', args: [] })
@@ -165,7 +165,7 @@ describe('status bar quick actions (#803)', () => {
         expect(host.status_actions).toEqual([])
     })
 
-    test('loading groupedStory before the walk starts shows 4 status bar actions with Walk: 24 stops', async () => {
+    test('loading groupedStory before the walk starts shows 5 status bar actions with Walk: 24 stops', async () => {
         const { host } = await openApp({ mode: 'grouped' })
 
         expect(host.status_actions).toEqual([
@@ -174,6 +174,12 @@ describe('status bar quick actions (#803)', () => {
                 text: 'Walk: 24 stops',
                 tooltip: 'Show the map',
                 command: 'lucaWalk.showMap',
+            },
+            {
+                id: 'previous_stop',
+                text: '$(arrow-left) Prev',
+                tooltip: 'Go to the previous stop',
+                command: 'lucaWalk.previousStop',
             },
             {
                 id: 'next_stop',
@@ -194,6 +200,50 @@ describe('status bar quick actions (#803)', () => {
                 command: 'lucaWalk.sendReview',
             },
         ])
+    })
+
+    test('with the walk on s3, the status bar shows 5 items progress, previous_stop, next_stop, looks_good, send_review with Prev going to the previous stop (#809)', async () => {
+        const { app, host } = await openApp({ mode: 'grouped' })
+
+        await app.stopPicked({ stop_id: 's3' })
+
+        expect(host.status_actions.map(({ id }) => id)).toEqual([
+            'progress',
+            'previous_stop',
+            'next_stop',
+            'looks_good',
+            'send_review',
+        ])
+        expect(host.status_actions[1]).toEqual({
+            id: 'previous_stop',
+            text: '$(arrow-left) Prev',
+            tooltip: 'Go to the previous stop',
+            command: 'lucaWalk.previousStop',
+        })
+    })
+
+    test('the send_review item reads Send the review with no drafts, then · 1 draft and · 3 drafts as pull request drafts are added (#809)', async () => {
+        const { app, host } = await openApp({ mode: 'grouped' })
+        const sendText = () =>
+            host.status_actions.find(({ id }) => id === 'send_review')?.text
+        const addDraft = async () => {
+            host.answers.push('A note.')
+            await app.run({
+                command: 'lucaWalk.commentOnPullRequest',
+                args: [],
+            })
+        }
+
+        expect(sendText()).toBe('$(comment-discussion) Send the review')
+        await addDraft()
+        expect(sendText()).toBe(
+            '$(comment-discussion) Send the review · 1 draft'
+        )
+        await addDraft()
+        await addDraft()
+        expect(sendText()).toBe(
+            '$(comment-discussion) Send the review · 3 drafts'
+        )
     })
 
     test('moving to stop s6 updates progress to Stop 6 of 24', async () => {

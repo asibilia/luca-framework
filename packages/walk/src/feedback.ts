@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { linesText, orderedLines } from './diff-toolbar'
 import {
     readDraftsFile,
     updateDrafts,
@@ -319,6 +320,33 @@ export const createFeedback = async ({
             })
         },
 
+        /**
+         * A line draft on the selected lines, or on the cursor's line with
+         * no selection, asked in an input box; on either side of the diff.
+         */
+        commentOnLines: async () => {
+            const open = await openFile()
+            if (open === null) return
+            const { start_line, end_line } = open.editor.has_selection
+                ? orderedLines({ editor: open.editor })
+                : {
+                      start_line: open.editor.start_line,
+                      end_line: open.editor.start_line,
+                  }
+            const body = await ask(
+                `Comment on ${linesText({ start_line, end_line })} of ${open.path}`
+            )
+            if (body === null) return
+            await keep({
+                kind: 'line',
+                path: open.path,
+                side: open.side,
+                start_line,
+                end_line,
+                body,
+            })
+        },
+
         commentOnPullRequest: async () => {
             const body = await ask(`Comment on #${ref.number}`)
             if (body === null) return
@@ -367,6 +395,30 @@ export const createFeedback = async ({
                         (path) => !now.approved_files.includes(path)
                     ),
                 ],
+            }))
+            await onApprovedChanged()
+            return { changed: true }
+        },
+
+        /**
+         * Clears the "looks good" mark of every file in `paths`, the mirror
+         * of `markLooksGood`. Saves and calls `onApprovedChanged` once only
+         * when at least one path was marked.
+         */
+        clearLooksGood: async ({
+            paths,
+        }: {
+            paths: string[]
+        }): Promise<{ changed: boolean }> => {
+            const marked = new Set(
+                paths.filter((path) => drafts.approved_files.includes(path))
+            )
+            if (marked.size === 0) return { changed: false }
+            await update((now) => ({
+                ...now,
+                approved_files: now.approved_files.filter(
+                    (path) => !marked.has(path)
+                ),
             }))
             await onApprovedChanged()
             return { changed: true }

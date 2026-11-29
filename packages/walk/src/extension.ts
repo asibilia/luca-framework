@@ -68,8 +68,12 @@ export const activate = (context: vscode.ExtensionContext): void => {
                     uri: textEditor.document.uri.toString(),
                     line: selection.active.line + 1,
                 })
+                void made.editorChanged()
             }
-        )
+        ),
+        vscode.window.onDidChangeActiveTextEditor(() => {
+            void made.editorChanged()
+        })
     )
     void made.activated()
 }
