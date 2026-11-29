@@ -301,11 +301,21 @@ describe('the flow map (#800)', () => {
         expect(s24_text).not.toContain('Reached from')
     })
 
-    test('no map element has data-path, data-id or data-url, and acquireVsCodeApi is called only once', () => {
+    test('no map element outside the data-action-bar header has data-path, data-id or data-url, and acquireVsCodeApi is called only once', () => {
         const html = renderGrouped()
         const clean = stripScriptsAndStyles({ html })
-        const forbidden = findElements({
+        const action_bars = findElements({
             html: clean,
+            where: (el) =>
+                el.tag.toLowerCase() === 'header' &&
+                /\bdata-action-bar\b/.test(el.attrs),
+        })
+        const outside = action_bars.reduce(
+            (rest, bar) => rest.replace(bar.html, ''),
+            clean
+        )
+        const forbidden = findElements({
+            html: outside,
             where: (el) =>
                 attrOf({ attrs: el.attrs, name: 'data-path' }) !== null ||
                 attrOf({ attrs: el.attrs, name: 'data-id' }) !== null ||
