@@ -36,8 +36,14 @@ body { margin: 0; padding: 12px; font-family: var(--vscode-font-family, sans-ser
 .map-header { position: sticky; top: 0; z-index: 5; border: 1px solid var(--vscode-panel-border, #666); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); }
 .action-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .bar-label { font-weight: 600; margin: 0 4px; }
-.bar-primary { border: 1px solid var(--vscode-focusBorder, #3794ff); color: var(--vscode-focusBorder, #3794ff); background: transparent; }
-.bar-send { margin-left: auto; background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #fff); border: none; }
+.action-row button { font: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer; border: 1px solid var(--vscode-button-border, transparent); background: var(--vscode-button-secondaryBackground, #3a3d41); color: var(--vscode-button-secondaryForeground, #fff); }
+.action-row button:hover { background: var(--vscode-button-secondaryHoverBackground, #45494e); }
+.action-row button:focus-visible { outline: 2px solid var(--vscode-focusBorder, #3794ff); outline-offset: 2px; }
+.action-row .bar-primary, .action-row .bar-send { background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #fff); font-weight: 600; }
+.action-row .bar-primary:hover, .action-row .bar-send:hover { background: var(--vscode-button-hoverBackground, #026ec1); }
+.action-row .looks-good-on { background: var(--vscode-testing-iconPassed, #3fb950); color: var(--vscode-editor-background, #1e1e1e); font-weight: 600; }
+.action-row .looks-good-on:hover { background: color-mix(in srgb, var(--vscode-testing-iconPassed, #3fb950) 85%, #000); }
+.bar-send { margin-left: auto; }
 .drafts-pill { border-radius: 8px; padding: 0 6px; margin-left: 4px; background: var(--vscode-charts-purple, #b392f0); color: var(--vscode-editor-background, #1e1e1e); font-size: 0.85em; }
 .progress-strip { display: flex; gap: 2px; margin-bottom: 4px; }
 .strip-seg { flex: 1; height: 6px; padding: 0; border: none; border-radius: 2px; cursor: pointer; background: var(--vscode-panel-border, #444); }
