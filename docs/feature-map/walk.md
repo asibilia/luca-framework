@@ -79,7 +79,7 @@ Tests:
 
 ## The map
 
-`Show the map` opens the Map panel as a flow: a "you are here" header (stops walked, stops and minutes left, progress counts, and the pinned "where to look" callout), lanes per story group (or `Changed files` when ungrouped) plus `Loose ends`, stop boxes with line counts from `git diff --numstat`, size bars, blast radius, untested/flag/draft/thread counts, folded noise files, a solid/dotted walk line, lit links with off-canvas links in a closed details list, and a per-stop side panel with `Reached from`, `Connections`, changes, and stop action buttons. While the map is open, it redraws in place via `refreshPanel` on walk moves, "looks good" changes, draft changes, and pull request loads. A redraw keeps the picked stop, the scroll position and the open folds (`vscode.setState`), and the lines are re-measured whenever the canvas changes size.
+`Show the map` opens the Map panel as a flow: a "you are here" header (stops walked, stops and minutes left, progress counts, and the pinned "where to look" callout), lanes per story group (or `Changed files` when ungrouped) plus `Loose ends`, stop boxes with line counts from `git diff --numstat`, size bars, blast radius, untested/flag/draft/thread counts, folded noise files, a solid/dotted walk line, lit links with off-canvas links in a closed details list, and a per-stop side panel with `Reached from`, `Connections`, changes, and stop action buttons (`This stop looks good`, or `✓ Looks good` and `Undo` when the stop looks good). Each card shows its state in words and colour: not started (dimmed), `You are here`, `Walked`, `✓ Looks good` (`data-looks-good`) and `1 draft` / `2 drafts` (`data-has-drafts`), as a `data-pill` row beside `Look here`. While the map is open, it redraws in place via `refreshPanel` on walk moves, "looks good" changes, draft changes, and pull request loads. A redraw keeps the picked stop, the scroll position and the open folds (`vscode.setState`), and the lines are re-measured whenever the canvas changes size.
 
 Reached by: `Luca Walk: Show the map`, and the Summary panel's `Show the map` button.
 
@@ -89,6 +89,7 @@ Tests:
 - `packages/walk/src/map-flow.test.ts`
 - `packages/walk/src/map-redraw.test.ts`
 - `packages/walk/src/map-state.test.ts`
+- `packages/walk/src/map-card-states.test.ts`
 
 ## Review threads and /luca-pr-address's replies
 
@@ -104,12 +105,13 @@ Tests:
 
 Comments on lines (either side of the diff), suggested changes, file comments, pull request comments and "this file looks good" marks are shown as `Draft` threads and kept at once in the pull request's drafts file, so a new window finds them again. A draft can be edited or deleted before it is sent. Each draft keeps the head it was written or last edited at. A drafts file that can't be read is moved aside as `pr-<number>.corrupt-<time>.json`, never written over, and the owner is told where.
 
-Reached by: the comment controller's comment box, `Luca Walk: Suggest a change`, `Comment on this file`, `Comment on the pull request`, `This file looks good` and `This stop looks good`.
+Reached by: the comment controller's comment box, `Luca Walk: Suggest a change`, `Comment on this file`, `Comment on the pull request`, `This file looks good` and `This stop looks good`. `This stop looks good` is a toggle: it marks every file of the stop, or, when the stop already looks good, clears them (the map's `Undo` too), with no message either way; the status bar's item flips to `Looks good`.
 
 Tests:
 
 - `packages/walk/src/draft-feedback.test.ts`
 - `packages/walk/src/stop-actions.test.ts`
+- `packages/walk/src/stop-looks-good.test.ts`
 
 ## Sending one review
 

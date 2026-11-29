@@ -4,8 +4,6 @@ import {
     readFile,
     realpath,
     rm,
-    stat,
-    utimes,
     writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -169,15 +167,13 @@ describe('This stop looks good (#799)', () => {
         expect(host.messages).toEqual([])
     })
 
-    test('a second press on s24 shows the already-good info message, saves nothing, and does not call onApprovedChanged', async () => {
+    test('a second press on s24 clears all 24 files and calls onApprovedChanged once', async () => {
         const { app, host, stopsShown, resetStopsShown } = await openApp()
         await app.run({
             command: 'lucaWalk.markStopLooksGood',
             args: [{ stop_id: 's24' }],
         })
-        const past = new Date(Date.now() - 60_000)
-        await utimes(draftsFile(), past, past)
-        const before_mtime = (await stat(draftsFile())).mtimeMs
+        expect((await readSaved()).approved_files).toHaveLength(24)
         resetStopsShown()
 
         await app.run({
@@ -185,14 +181,9 @@ describe('This stop looks good (#799)', () => {
             args: [{ stop_id: 's24' }],
         })
 
-        expect(host.messages).toEqual([
-            {
-                kind: 'info',
-                text: 'Every file in this stop already looks good.',
-            },
-        ])
-        expect((await stat(draftsFile())).mtimeMs).toBe(before_mtime)
-        expect(stopsShown()).toBe(0)
+        expect((await readSaved()).approved_files).toEqual([])
+        expect(stopsShown()).toBe(1)
+        expect(host.messages).toEqual([])
     })
 
     test('with the walk on s3 and no argument, marks src/g1/s3.ts', async () => {
