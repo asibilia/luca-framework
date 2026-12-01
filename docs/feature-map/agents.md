@@ -39,6 +39,16 @@ Tests:
 - `packages/engine/src/jev/jev-shadow-findings.e2e.test.ts`
 - `packages/board/server/decision-model-panel.test.ts`
 
+## CI triage POC (#814)
+
+A proof of concept that races two ways of answering "CI is red on PR #N: why, and rerun or fix?": one LLM with every tool, against Clef picking tools, Clairic filling their inputs and reading the logs, and one LLM call. Both read the same trimmed job log.
+
+Reached by: `bun scripts/ci-triage-bench.ts`, with credentials in `~/.config/luca/.env`.
+
+Tests:
+
+- `packages/engine/src/ci-triage/log-trim.test.ts`
+
 ## Model routing and its score
 
 Each role has a model floor: the decision model's model pick takes effect for a role whose floor is below Opus, when it is sure enough, and every other agent, reviewers and lenses always, runs Opus. `luca models` reads this repo's run journals and scores each routed role per model and effort from the ticket review's findings, beside fix rounds, stuck tickets and tokens, against the tickets where the decision model picked that model in shadow mode, comparing only tickets whose ticket review ran at the same effort (an agent with no effort, from before #659, counts as `high`). Its "Clef's effort picks (shadow mode)" section, per writer role, compares the tickets where the decision model's first `agent_effort` answer with a confidence, at any confidence, wanted more effort than the agent ran at against the rest, with a verdict of "Clef spots hard tickets", "no sign yet" or "not enough data", then the same two sides by Clef's confidence: below 0.3, 0.3 to 0.5, and 0.5 and up. A role whose every counted ticket that has a model reason ran Opus because of its floor shows only its Opus lines, and says no cheaper model was ever tried and that `models.floors` would let it.

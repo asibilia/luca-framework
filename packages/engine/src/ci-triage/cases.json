@@ -1,0 +1,68 @@
+[
+    {
+        "id": "luca-795",
+        "repo": "asibilia/luca-framework",
+        "pr": 795,
+        "sha": "bcce2f2c167eac118b6182377dc9bec98d02732e",
+        "run_id": 46031402177,
+        "truth": {
+            "verdict": "fix_code",
+            "cause": "lint file-size check: packages/engine/docs/modules-other.md is 5,008 tokens, limit 5,000"
+        }
+    },
+    {
+        "id": "luca-784",
+        "repo": "asibilia/luca-framework",
+        "pr": 784,
+        "sha": "e8efcf57133cb041a1b05ab5e839b0464150c82c",
+        "run_id": 44917823565,
+        "truth": {
+            "verdict": "fix_code",
+            "cause": "feature-map test: a new test file is not listed under a feature in docs/feature-map (lint private-paths check also failed)"
+        }
+    },
+    {
+        "id": "joes-526",
+        "repo": "asibilia/joes-book--next",
+        "pr": 526,
+        "sha": "0fbe56dbc90ca9add6d3a666cb860ef633bec2d9",
+        "run_id": 45655318466,
+        "truth": {
+            "verdict": "fix_setup",
+            "cause": "Mac runner has Bun 1.3.14, .bun-version wants 1.4.3"
+        }
+    },
+    {
+        "id": "joes-521",
+        "repo": "asibilia/joes-book--next",
+        "pr": 521,
+        "sha": "6781d76d9976645c829d4dfd7ea918a9b067f75b",
+        "run_id": 43312873984,
+        "truth": {
+            "verdict": "rerun",
+            "cause": "flaky clock-dependent test refreshSetTrending backfill; PR only changed .luca/config.json (test later pinned in #522)"
+        }
+    },
+    {
+        "id": "film-308",
+        "repo": "asibilia/film-rank",
+        "pr": 308,
+        "sha": "d910fa2d4c9be79921e5fd4eeab75d0874703f6d",
+        "run_id": 45653888042,
+        "truth": {
+            "verdict": "fix_setup",
+            "cause": "Mac runner has Bun 1.3.14, .bun-version pins 1.4.3"
+        }
+    },
+    {
+        "id": "ramora-67",
+        "repo": "asibilia/ramora",
+        "pr": 67,
+        "sha": "b357787e222c0cb4a8e19fc4e40d19cbf2ad72a3",
+        "run_id": 39847046908,
+        "truth": {
+            "verdict": "fix_code",
+            "cause": "the changeset .changeset/remove-old-luca-leftovers.md is missing its db-reset token (<!-- db-reset: true/false -->)"
+        }
+    }
+]
