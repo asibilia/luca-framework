@@ -41,13 +41,15 @@ Tests:
 
 ## CI triage POC (#814)
 
-A proof of concept that races two ways of answering "CI is red on PR #N: why, and rerun or fix?": one LLM with every tool, against Clef picking tools, Clairic filling their inputs and reading the logs, and one LLM call. Both read the same trimmed job log.
+A proof of concept that races three ways of answering "CI is red on PR #N: why, and rerun or fix?": one LLM with every tool; Clef picking tools, Clairic filling their inputs and reading the logs, and one LLM call; and v2, which always gathers the same evidence in code, adds plain-code signals (does the failure touch the change, setup and transient log lines, history) and answers with one JSON-mode LLM call. All read the same trimmed job log.
 
-Reached by: `bun scripts/ci-triage-bench.ts`, with credentials in `~/.config/luca/.env`.
+Reached by: `bun scripts/ci-triage-bench.ts`, and `luca ci-triage <pr-url | owner/repo#N>` (v2), with credentials in `~/.config/luca/.env`.
 
 Tests:
 
 - `packages/engine/src/ci-triage/log-trim.test.ts`
+- `packages/engine/src/ci-triage/failure-signals.test.ts`
+- `packages/engine/src/cli/ci-triage-command.test.ts`
 
 ## Model routing and its score
 

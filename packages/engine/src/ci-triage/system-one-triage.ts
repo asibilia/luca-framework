@@ -23,7 +23,7 @@ const MAX_PICKS = 10
 const TIMEOUT_MS = 120_000
 
 /** Tool inputs Clairic fills from the question. */
-const INPUT_FIELDS: Record<string, ClairicField> = {
+export const INPUT_FIELDS: Record<string, ClairicField> = {
     repo: { type: 'text', instructions: 'the repository, as owner/name' },
     pr: { type: 'number', instructions: 'the pull request number' },
     sha: { type: 'text', instructions: 'the full commit SHA' },
@@ -118,6 +118,14 @@ export const runSystemOne = async ({
     const meter = createMeter({ chat_model: CHAT_MODEL })
     const question = triageQuestion({ kase })
     const trace: Record<string, unknown> = {}
+    const timing_ms: Record<string, number> = {}
+    let lap = performance.now()
+    /** Ends a step: its wall time since the last one ended. */
+    const step = (name: string): void => {
+        const now = performance.now()
+        timing_ms[name] = Math.round(now - lap)
+        lap = now
+    }
     const finish = (
         answer: TriageAnswer | null,
         error: string | null
@@ -128,7 +136,7 @@ export const runSystemOne = async ({
         ...meter.totals(),
         answer,
         error,
-        trace: { ...trace, tokens_by_model: meter.byModel() },
+        trace: { ...trace, timing_ms, tokens_by_model: meter.byModel() },
     })
     try {
         // 1. Clef picks the tools.
@@ -172,6 +180,7 @@ export const runSystemOne = async ({
             .slice(0, MAX_PICKS)
             .map(({ tool }) => tool)
         trace.picked = picked.map((tool) => tool.name)
+        step('clef_pick')
         const real = picked.filter((tool) => tool.real)
 
         // 2. Clairic fills the picked tools' inputs.
@@ -200,6 +209,10 @@ export const runSystemOne = async ({
             inputs = filled.answers
         }
         trace.clairic_inputs = inputs
+        // The case's attempt, hidden from the models (see ci-tools.ts).
+        inputs = { ...inputs, attempt: kase.attempt }
+
+        step('clairic_args')
 
         // 3. Run the picked tools: first wave in parallel.
         const outputs: Record<string, string> = {}
@@ -212,6 +225,8 @@ export const runSystemOne = async ({
                         : DECOY_RESULT
                 })
         )
+
+        step('tools')
 
         // 4. Second wave: each failed job's log, read by Clairic.
         const job_fields: Record<string, Record<string, unknown>> = {}
@@ -244,6 +259,7 @@ export const runSystemOne = async ({
             )
         }
         trace.job_fields = job_fields
+        step('logs_and_clairic_logs')
         const historyTool = real.find(
             (tool) => tool.name === 'get_test_history'
         )
@@ -261,6 +277,7 @@ export const runSystemOne = async ({
                 test_name,
             })
         }
+        step('test_history')
         trace.tool_outputs_chars = Object.fromEntries(
             Object.entries(outputs).map(([name, text]) => [name, text.length])
         )
@@ -282,6 +299,7 @@ export const runSystemOne = async ({
             ],
             signal: AbortSignal.timeout(TIMEOUT_MS),
         })
+        step('final_llm')
         if (!reply.ok) return finish(null, `chat: ${reply.error}`)
         meter.add({
             model: CHAT_MODEL,

@@ -105,7 +105,11 @@ export const runAllLlm = async ({
                     const tool = findTool(call.name)
                     return tool === undefined
                         ? `unknown tool ${call.name}`
-                        : tool.run(call.arguments)
+                        : // The case's attempt, hidden from the model (see ci-tools.ts).
+                          tool.run({
+                              ...call.arguments,
+                              attempt: kase.attempt,
+                          })
                 })
             )
             calls.forEach((call, i) =>

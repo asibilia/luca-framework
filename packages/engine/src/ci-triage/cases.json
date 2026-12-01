@@ -5,6 +5,8 @@
         "pr": 795,
         "sha": "bcce2f2c167eac118b6182377dc9bec98d02732e",
         "run_id": 46031402177,
+        "attempt": 1,
+        "event": "pull_request",
         "truth": {
             "verdict": "fix_code",
             "cause": "lint file-size check: packages/engine/docs/modules-other.md is 5,008 tokens, limit 5,000"
@@ -16,6 +18,8 @@
         "pr": 784,
         "sha": "e8efcf57133cb041a1b05ab5e839b0464150c82c",
         "run_id": 44917823565,
+        "attempt": 1,
+        "event": "pull_request",
         "truth": {
             "verdict": "fix_code",
             "cause": "feature-map test: a new test file is not listed under a feature in docs/feature-map (lint private-paths check also failed)"
@@ -27,6 +31,8 @@
         "pr": 526,
         "sha": "0fbe56dbc90ca9add6d3a666cb860ef633bec2d9",
         "run_id": 45655318466,
+        "attempt": 1,
+        "event": "pull_request",
         "truth": {
             "verdict": "fix_setup",
             "cause": "Mac runner has Bun 1.3.14, .bun-version wants 1.4.3"
@@ -38,6 +44,8 @@
         "pr": 521,
         "sha": "6781d76d9976645c829d4dfd7ea918a9b067f75b",
         "run_id": 43312873984,
+        "attempt": 1,
+        "event": "pull_request",
         "truth": {
             "verdict": "rerun",
             "cause": "flaky clock-dependent test refreshSetTrending backfill; PR only changed .luca/config.json (test later pinned in #522)"
@@ -49,6 +57,8 @@
         "pr": 308,
         "sha": "d910fa2d4c9be79921e5fd4eeab75d0874703f6d",
         "run_id": 45653888042,
+        "attempt": 1,
+        "event": "pull_request",
         "truth": {
             "verdict": "fix_setup",
             "cause": "Mac runner has Bun 1.3.14, .bun-version pins 1.4.3"
@@ -60,9 +70,128 @@
         "pr": 67,
         "sha": "b357787e222c0cb4a8e19fc4e40d19cbf2ad72a3",
         "run_id": 39847046908,
+        "attempt": 1,
+        "event": "pull_request",
         "truth": {
             "verdict": "fix_code",
             "cause": "the changeset .changeset/remove-old-luca-leftovers.md is missing its db-reset token (<!-- db-reset: true/false -->)"
+        }
+    },
+    {
+        "id": "luca-505",
+        "repo": "asibilia/luca-framework",
+        "pr": 505,
+        "sha": "2992f176cd0ca6d24c60b378b616cf3a936f3b29",
+        "run_id": 36516225845,
+        "attempt": 1,
+        "event": "pull_request",
+        "truth": {
+            "verdict": "rerun",
+            "cause": "end-to-end test \"a test that still passes after 3 fix rounds leaves the ticket stuck\" timed out after 60s on the self-hosted runner; passed on rerun of the same commit"
+        }
+    },
+    {
+        "id": "heartgold-549",
+        "repo": "asibilia/heartgold-plus",
+        "pr": 549,
+        "sha": "a6a3d3e173093ef223654cbaee1b72f162f8f970",
+        "run_id": 39371460628,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "rerun",
+            "cause": "Cloudflare API returned HTTP 504 (PUT /accounts/***/access/apps/<id>) while setting up Access for the admin page; transient"
+        }
+    },
+    {
+        "id": "luca-535",
+        "repo": "asibilia/luca-framework",
+        "pr": 535,
+        "sha": "58fbb722eb3bf11ae8b088f1c53e1ef59f59a0d9",
+        "run_id": 37829037541,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "rerun",
+            "cause": "changesets Version PR step hit a network error \"HttpError: other side closed\"; transient"
+        }
+    },
+    {
+        "id": "luca-174",
+        "repo": "asibilia/luca-framework",
+        "pr": 174,
+        "sha": "31ddcb3f2d97fe3ec4d80d22397737da9455dff7",
+        "run_id": 25008851151,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "rerun",
+            "cause": "npm publish \"Failed to save packument\": the registry was still processing a previous publish; transient"
+        }
+    },
+    {
+        "id": "joes-245",
+        "repo": "asibilia/joes-book--next",
+        "pr": 245,
+        "sha": "10e157cecf5257019e389ce37d16345ecf52cc9e",
+        "run_id": 25006852522,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "rerun",
+            "cause": "GitHub GraphQL \"Something went wrong while executing your query\" while changesets generated changelog entries; transient"
+        }
+    },
+    {
+        "id": "heartgold-588",
+        "repo": "asibilia/heartgold-plus",
+        "pr": 588,
+        "sha": "da80cf3073d244e190240609f3e806624a6e06e1",
+        "run_id": 39673607303,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "fix_setup",
+            "cause": "release can't sign the app: ANDROID_SIGNING_KEYSTORE, ANDROID_SIGNING_KEYSTORE_PASSWORD, ANDROID_SIGNING_KEY_ALIAS, ANDROID_SIGNING_KEY_PASSWORD are not set (the release script wants them in the runner's main checkout .env.local)"
+        }
+    },
+    {
+        "id": "film-1",
+        "repo": "asibilia/film-rank",
+        "pr": 1,
+        "sha": "1e317341574776445c3aecf78e23243f05205c55",
+        "run_id": 29770096420,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "fix_setup",
+            "cause": "TestFlight deploy: missing p12 certificate secret (\"At least one of p12-filepath or p12-file-base64 must be provided\")"
+        }
+    },
+    {
+        "id": "tmnb-191",
+        "repo": "asibilia/tmnb",
+        "pr": 191,
+        "sha": "2a16b344a99a1241b940c66740d9b3c47fd12462",
+        "run_id": 45656775237,
+        "attempt": 1,
+        "event": "pull_request",
+        "truth": {
+            "verdict": "fix_setup",
+            "cause": "Mac runner has Bun 1.3.14, .bun-version wants 1.4.3"
+        }
+    },
+    {
+        "id": "turbo-66",
+        "repo": "asibilia/turbo",
+        "pr": 66,
+        "sha": "a2a30b04a09dfa98aa11b136a681a6f49747dd74",
+        "run_id": 43621662209,
+        "attempt": 1,
+        "event": "push",
+        "truth": {
+            "verdict": "fix_setup",
+            "cause": "repo setting: \"GitHub Actions is not permitted to create or approve pull requests\" for the Changesets Version PR"
         }
     }
 ]

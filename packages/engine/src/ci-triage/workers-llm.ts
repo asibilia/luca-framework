@@ -129,6 +129,7 @@ export const chat = async ({
     messages,
     tools,
     max_tokens = DEFAULT_MAX_TOKENS,
+    response_format,
     signal,
 }: {
     credentials: ClefCredentials
@@ -137,15 +138,23 @@ export const chat = async ({
     tools?: ChatTool[]
     /** Output cap; gpt-oss spends some on reasoning first. */
     max_tokens?: number
+    /**
+     * OpenAI-style `response_format`, such as `{ type: 'json_schema', … }`;
+     * gpt-oss-120b on Workers AI takes `json_object` and `json_schema`
+     * (probed 2026-12-01). Left out, none is sent.
+     */
+    response_format?: unknown
     signal: AbortSignal
 }): Promise<ChatReply> => {
     const reply = await callWorkersAi({
         credentials,
         model,
-        body:
-            tools === undefined
-                ? { messages, max_tokens }
-                : { messages, tools, max_tokens },
+        body: {
+            messages,
+            max_tokens,
+            ...(tools === undefined ? {} : { tools }),
+            ...(response_format === undefined ? {} : { response_format }),
+        },
         signal,
     })
     if (!reply.ok) return reply

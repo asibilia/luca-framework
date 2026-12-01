@@ -187,6 +187,22 @@ describe('luca subcommands', () => {
     }, 30_000)
 })
 
+describe('luca ci-triage', () => {
+    test('luca --help lists ci-triage', async () => {
+        const end = await luca({ args: ['--help'] })
+
+        expect(end.exit_code).toBe(0)
+        expect(`${end.stdout}\n${end.stderr}`).toMatch(/^\s+ci-triage\b/m)
+    }, 30_000)
+
+    test('luca ci-triage is reached through luca, and a bad argument prints its usage and exits 2', async () => {
+        const end = await luca({ args: ['ci-triage', '--no-such-flag'] })
+
+        expect(end.exit_code).toBe(2)
+        expect(`${end.stdout}\n${end.stderr}`).toContain('luca ci-triage')
+    }, 30_000)
+})
+
 describe('luca models', () => {
     /** A run on `repo` of one joined ticket, its test-writer on `model`. */
     const modelRun = ({
