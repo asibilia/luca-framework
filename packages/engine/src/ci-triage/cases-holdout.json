@@ -1,0 +1,223 @@
+[
+  {
+    "id": "joes-book--next-42470184216",
+    "repo": "asibilia/joes-book--next",
+    "pr": 519,
+    "sha": "6357360369cc311cd29a6325a30ee216a679de9e",
+    "run_id": 42470184216,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "rerun",
+      "cause": "setup-bun could not download Bun from GitHub releases: HTTP 504 three times (transient GitHub outage)"
+    }
+  },
+  {
+    "id": "film-rank-41637964599",
+    "repo": "asibilia/film-rank",
+    "pr": 211,
+    "sha": "7b2a2459b9e74b504f47b7e1e9a14d4053030b78",
+    "run_id": 41637964599,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "rerun",
+      "cause": "changesets action hit a GitHub API 5xx (\"No server is currently available to service your request\") while opening the Version PR; transient"
+    }
+  },
+  {
+    "id": "jre-web-40902661611",
+    "repo": "asibilia/jre-web",
+    "pr": 2,
+    "sha": "13ffdcfcd20115c23adb20e13116029e294b1a48",
+    "run_id": 40902661611,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_setup",
+      "cause": "CLOUDFLARE_API_TOKEN repo secret not set, wrangler deploy cannot authenticate (green on same sha once the secret was added)"
+    }
+  },
+  {
+    "id": "film-rank-42303799276",
+    "repo": "asibilia/film-rank",
+    "pr": 260,
+    "sha": "01483d2f3dd9b570f80ed4de608f49f3e797ba18",
+    "run_id": 42303799276,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_setup",
+      "cause": "Cloudflare API token lacks access to the zone: wrangler deploy fails on PUT /zones/<id>/workers/routes for the new open.film-rank.com route (\"No access to the specified resource\"); same sha deployed after the token/zone was fixed"
+    }
+  },
+  {
+    "id": "tmnb-32085847497",
+    "repo": "asibilia/tmnb",
+    "pr": 1,
+    "sha": "3fc53d3bb78517b65f062aa8e2d18d077c92bdf2",
+    "run_id": 32085847497,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_setup",
+      "cause": "repo setting: \"GitHub Actions is not permitted to create or approve pull requests\" blocks the changesets Version PR; attempt 2 passed after the setting changed"
+    }
+  },
+  {
+    "id": "ramora-27177867397",
+    "repo": "asibilia/ramora",
+    "pr": 15,
+    "sha": "deea1dcf318f71d146c6a93e6b06163297df3fd3",
+    "run_id": 27177867397,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_setup",
+      "cause": "repo setting: \"GitHub Actions is not permitted to create or approve pull requests\" blocks the changesets release PR; attempt 2 passed after the setting changed"
+    }
+  },
+  {
+    "id": "tmnb-34339021471",
+    "repo": "asibilia/tmnb",
+    "pr": 89,
+    "sha": "d04631060aaf38b402d067f9d61c850a6da52770",
+    "run_id": 34339021471,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_setup",
+      "cause": "scheduled Yahoo scrape: the YAHOO_COOKIE secret has expired (Yahoo redirects to login); re-copy the cookie into the secret"
+    }
+  },
+  {
+    "id": "web-project-template-45711923909",
+    "repo": "asibilia/web-project-template",
+    "pr": 2,
+    "sha": "ce209a955876f40d9a17d0bf564df0ef53929132",
+    "run_id": 45711923909,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_setup",
+      "cause": "CLOUDFLARE_API_TOKEN secret not set in the repo, so wrangler deploy cannot authenticate (Deploy has never passed in this repo)"
+    }
+  },
+  {
+    "id": "joes-book--next-45707051961",
+    "repo": "asibilia/joes-book--next",
+    "pr": 527,
+    "sha": "6d2dbf97ba229c13e19b338dcab82cb844453507",
+    "run_id": 45707051961,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "the repo pre-push hook (.githooks/pre-push) execs `luca`, which is not installed in CI, so the changesets push of changeset-release/main fails"
+    }
+  },
+  {
+    "id": "turbo-46447514517",
+    "repo": "asibilia/turbo",
+    "pr": 67,
+    "sha": "d0e0a93f25262d8cc91b102d837f65963e972b24",
+    "run_id": 46447514517,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "packages/addon/scripts/check-package.ts is passed the literal unexpanded glob packages/addon/Turbo/.release/*.zip and readFileSync fails ENOENT"
+    }
+  },
+  {
+    "id": "luca-framework-36320490771",
+    "repo": "asibilia/luca-framework",
+    "pr": 469,
+    "sha": "f7326414f79e85f8dd026f05f22ec727172a7e00",
+    "run_id": 36320490771,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "release workflow passes the removed \"commit-mode\" input to the changesets action; replace with push-with-git-cli or drop it"
+    }
+  },
+  {
+    "id": "heartgold-plus-38601698055",
+    "repo": "asibilia/heartgold-plus",
+    "pr": 474,
+    "sha": "f4efea00faa99c98cdcbe3c56d6a991c7e0affad",
+    "run_id": 38601698055,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "wrangler build fails: import \"@heartgold-plus/core/pokemon.ts\" cannot be resolved"
+    }
+  },
+  {
+    "id": "jre-web-40949529663",
+    "repo": "asibilia/jre-web",
+    "pr": 18,
+    "sha": "e450b4d57cae21db329e80fcbadfd3770fb93888",
+    "run_id": 40949529663,
+    "attempt": 1,
+    "event": "pull_request",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "built-site test fails: 51 pages have a footer without \"Copyright © 2026\" (the static port PR changed the footer)"
+    }
+  },
+  {
+    "id": "film-rank-29768527483",
+    "repo": "asibilia/film-rank",
+    "pr": 0,
+    "sha": "3d14aeeb4154699f98b4805f8104133ece6e8b3c",
+    "run_id": 29768527483,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "bun.lock is out of date with package.json; `bun install --frozen-lockfile` refuses to update it"
+    }
+  },
+  {
+    "id": "turbo-46200902143",
+    "repo": "asibilia/turbo",
+    "pr": 217,
+    "sha": "4eaaaed480ab3872d39f41a085237d554a9f820c",
+    "run_id": 46200902143,
+    "attempt": 1,
+    "event": "pull_request",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "Alchemy deploy in the PR preview workflow prompts for approval in a non-interactive runner; the workflow must pass --yes"
+    }
+  },
+  {
+    "id": "joes-book--next-33290579831",
+    "repo": "asibilia/joes-book--next",
+    "pr": 431,
+    "sha": "f7816f5223ffa09a5a4cd563248f0109ee739b7b",
+    "run_id": 33290579831,
+    "attempt": 1,
+    "event": "push",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "backend type-check: module 'ai' is imported but not declared in packages/backend/package.json (fixed next commit by #432 adding the dependency)"
+    }
+  },
+  {
+    "id": "heartgold-plus-44975397728",
+    "repo": "asibilia/heartgold-plus",
+    "pr": 931,
+    "sha": "6864946f0af2c68cda6af368208e255c00306024",
+    "run_id": 44975397728,
+    "attempt": 1,
+    "event": "pull_request",
+    "truth": {
+      "verdict": "fix_code",
+      "cause": "require-changeset workflow exports the full list of added files as an env var; on a large PR it exceeds ARG_MAX (\"Argument list too long\", exit 126); failed again on the same sha"
+    }
+  }
+]

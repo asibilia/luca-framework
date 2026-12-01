@@ -2,36 +2,52 @@
  * `luca ci-triage`: says why a PR's CI is red, and whether to rerun it,
  * fix the code, or fix the CI setup (#814, a proof of concept):
  *
- *   luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--json]
+ *   luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>]
+ *                  [--clef-model <id>] [--json]
  *
  * It finds the latest failed workflow run on the PR's head commit (or
- * takes `--run`, at that run's latest attempt) and runs the `system_one_v2`
- * pipeline on it: Clairic, plain-code evidence and signals, and one
- * gpt-oss-120b call, all on Workers AI with the credentials in Luca's env
- * file (`~/.config/luca/.env`). It only reads GitHub (`gh pr view`,
- * `gh api` GETs, `gh run view`): it never reruns, comments or labels.
+ * takes `--run`, at that run's latest attempt) and runs the `system_one_v3`
+ * pipeline on it ("Clef decides"): Clairic, plain-code evidence and
+ * signals, then Clef (`--clef-model`, `@cf/cloudflare/clef` or
+ * `@cf/cloudflare/clef-flash`; full Clef by default) picks the verdict. At
+ * or above `--cutoff` (default 0.74) one gpt-oss-120b call explains it;
+ * below, the answer is "not sure", with Clef's top two, the facts and the
+ * signals, for a person to decide. All on Workers AI with the credentials
+ * in Luca's env file (`~/.config/luca/.env`). It only reads GitHub
+ * (`gh pr view`, `gh api` GETs, `gh run view`): it never reruns, comments
+ * or labels.
  *
- * Exits 0 with an answer, or when CI is not red; 1 when the triage failed
- * or the credentials are missing; 2 on bad arguments.
+ * Exits 0 with an answer (a "not sure" one too), or when CI is not red; 1
+ * when the triage failed or the credentials are missing; 2 on bad
+ * arguments.
  */
 import { homedir } from 'node:os'
 
 import { z } from 'zod'
 
 import { gh } from '../ci-triage/ci-tools'
-import { runSystemOneV2 } from '../ci-triage/system-one-v2-triage'
+import { DEFAULT_CUTOFF } from '../ci-triage/clef-decide'
+import {
+    ClefModelSchema,
+    DEFAULT_V3_CLEF_MODEL,
+    runSystemOneV3,
+} from '../ci-triage/system-one-v3-triage'
+import type { ClefModel } from '../ci-triage/system-one-v3-triage'
 import type { RunMetrics, TriageTarget } from '../ci-triage/triage-schemas'
 import { loadDecisionModelCredentials } from '../jev/decision-model-credentials'
 
 /** `luca ci-triage`'s usage line. */
 export const CI_TRIAGE_USAGE =
-    'Usage: luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--json]'
+    'Usage: luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>] [--clef-model @cf/cloudflare/clef | @cf/cloudflare/clef-flash] [--json]'
 
 /** What `luca ci-triage`'s arguments ask for. */
 export type CiTriageArgs = {
     repo: string
     pr: number
     run_id: number | null
+    /** Clef's top probability at or above this decides; below is "not sure". */
+    cutoff: number
+    clef_model: ClefModel
     json: boolean
 }
 
@@ -39,15 +55,36 @@ const PR_URL =
     /^https?:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)(?:[/?#].*)?$/
 const PR_REF = /^([^/\s#]+\/[^/\s#]+)#(\d+)$/
 const RunIdSchema = z.coerce.number().int().positive()
+const CutoffSchema = z.coerce.number().gt(0).lte(1)
+
+/** `--name <value>` or `--name=<value>` at `argv[i]`: the value and the next index, or `null`. Pure. */
+const flagValue = ({
+    argv,
+    i,
+    name,
+}: {
+    argv: string[]
+    i: number
+    name: string
+}): { value: string | undefined; next: number } | null => {
+    const arg = argv[i] ?? ''
+    if (arg === name) return { value: argv[i + 1], next: i + 1 }
+    return arg.startsWith(`${name}=`)
+        ? { value: arg.slice(name.length + 1), next: i }
+        : null
+}
 
 /**
  * The PR and flags `luca ci-triage`'s arguments name, or `null` for bad
  * ones: no PR or two, a PR in neither form, `--run` without a whole
- * number, or an unknown flag. Pure.
+ * number, `--cutoff` outside (0, 1], `--clef-model` not a Clef model, a
+ * flag given twice, or an unknown flag. Pure.
  *
  * @example
- * parseCiTriageArgs({ argv: ['https://github.com/o/r/pull/12'] }) // { repo: 'o/r', pr: 12, run_id: null, json: false }
- * parseCiTriageArgs({ argv: ['o/r#12', '--run', '345', '--json'] }) // { repo: 'o/r', pr: 12, run_id: 345, json: true }
+ * parseCiTriageArgs({ argv: ['https://github.com/o/r/pull/12'] })
+ * // { repo: 'o/r', pr: 12, run_id: null, cutoff: 0.74, clef_model: '@cf/cloudflare/clef', json: false }
+ * parseCiTriageArgs({ argv: ['o/r#12', '--run', '345', '--cutoff', '0.8', '--json'] })
+ * // { repo: 'o/r', pr: 12, run_id: 345, cutoff: 0.8, clef_model: '@cf/cloudflare/clef', json: true }
  * parseCiTriageArgs({ argv: ['12'] }) // null
  */
 export const parseCiTriageArgs = ({
@@ -57,6 +94,8 @@ export const parseCiTriageArgs = ({
 }): CiTriageArgs | null => {
     let target: { repo: string; pr: number } | null = null
     let run_id: number | null = null
+    let cutoff: number | null = null
+    let clef_model: ClefModel | null = null
     let json = false
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i] ?? ''
@@ -64,19 +103,43 @@ export const parseCiTriageArgs = ({
             json = true
             continue
         }
-        const inline = /^--run=(.*)$/.exec(arg)
-        if (inline !== null || arg === '--run') {
-            const value = inline !== null ? inline[1] : argv[++i]
-            const parsed = RunIdSchema.safeParse(value)
+        const run = flagValue({ argv, i, name: '--run' })
+        if (run !== null) {
+            const parsed = RunIdSchema.safeParse(run.value)
             if (!parsed.success || run_id !== null) return null
             run_id = parsed.data
+            i = run.next
+            continue
+        }
+        const bar = flagValue({ argv, i, name: '--cutoff' })
+        if (bar !== null) {
+            const parsed = CutoffSchema.safeParse(bar.value)
+            if (!parsed.success || cutoff !== null) return null
+            cutoff = parsed.data
+            i = bar.next
+            continue
+        }
+        const model = flagValue({ argv, i, name: '--clef-model' })
+        if (model !== null) {
+            const parsed = ClefModelSchema.safeParse(model.value)
+            if (!parsed.success || clef_model !== null) return null
+            clef_model = parsed.data
+            i = model.next
             continue
         }
         const match = PR_URL.exec(arg) ?? PR_REF.exec(arg)
         if (match === null || target !== null) return null
         target = { repo: match[1] ?? '', pr: Number(match[2]) }
     }
-    return target === null ? null : { ...target, run_id, json }
+    return target === null
+        ? null
+        : {
+              ...target,
+              run_id,
+              cutoff: cutoff ?? DEFAULT_CUTOFF,
+              clef_model: clef_model ?? DEFAULT_V3_CLEF_MODEL,
+              json,
+          }
 }
 
 /** The run to triage: its commit, attempt and event. */
@@ -180,15 +243,38 @@ export const formatTriage = ({
 }): string => {
     const head = `${target.repo}#${target.pr}, run ${target.run_id} (attempt ${target.attempt}, ${target.event}) at ${target.sha.slice(0, 8)}`
     const cost = `${(metrics.ms / 1000).toFixed(1)} s, $${metrics.cost_usd.toFixed(4)}, ${metrics.llm_calls} LLM call(s)`
-    if (metrics.answer === null)
+    const answer = metrics.answer
+    if (answer === null)
         return `${head}\nTriage failed: ${metrics.error ?? 'no answer'}\n${cost}`
+    const signals = `Signals: ${JSON.stringify(metrics.trace?.signals ?? null, null, 2)}`
+    if (!('confidence' in answer))
+        return [
+            head,
+            `Verdict: ${answer.verdict}`,
+            `Cause: ${answer.cause}`,
+            signals,
+            `Cost: ${cost}`,
+        ].join('\n')
+    if (answer.verdict === 'not_sure') {
+        const top2 = answer.top2
+            .map(({ verdict, p }) => `${verdict} ${p.toFixed(2)}`)
+            .join(', ')
+        return [
+            head,
+            `Not sure — ask a human. Clef's top two: ${top2} (cutoff ${answer.cutoff})`,
+            `What the logs say: ${answer.cause}`,
+            `Facts: ${JSON.stringify(answer.facts ?? null, null, 2)}`,
+            signals,
+            `Cost: ${cost}`,
+        ].join('\n')
+    }
     return [
         head,
-        `Verdict: ${metrics.answer.verdict}`,
-        `Cause: ${metrics.answer.cause}`,
+        `Verdict: ${answer.verdict} (Clef ${answer.confidence.toFixed(2)})`,
+        `Cause: ${answer.cause}`,
         'Evidence:',
-        ...metrics.answer.evidence.map((line) => `  - ${line}`),
-        `Signals: ${JSON.stringify(metrics.trace?.signals ?? null, null, 2)}`,
+        ...answer.evidence.map((line) => `  - ${line}`),
+        signals,
         `Cost: ${cost}`,
     ].join('\n')
 }
@@ -228,22 +314,36 @@ export const ciTriageCommand = async ({
         pr: args.pr,
         ...run,
     }
-    const metrics = await runSystemOneV2({
+    const metrics = await runSystemOneV3({
         credentials: {
             account_id: credentials.account_id,
             api_token: credentials.api_token,
         },
         kase: target,
-        clef_check: false,
+        cutoff: args.cutoff,
+        clef_model: args.clef_model,
     })
     if (args.json) {
+        const answer =
+            metrics.answer !== null && 'confidence' in metrics.answer
+                ? metrics.answer
+                : null
         console.log(
             JSON.stringify(
                 {
                     run: target,
-                    answer: metrics.answer,
-                    error: metrics.error,
+                    verdict: answer?.verdict ?? null,
+                    decided_by: answer?.decided_by ?? null,
+                    confidence: answer?.confidence ?? null,
+                    probabilities: answer?.probabilities ?? null,
+                    top2: answer?.top2 ?? null,
+                    cutoff: args.cutoff,
+                    clef_model: args.clef_model,
+                    cause: answer?.cause ?? null,
+                    evidence: answer?.evidence ?? [],
+                    facts: metrics.trace?.job_facts ?? null,
                     signals: metrics.trace?.signals ?? null,
+                    error: metrics.error,
                     ms: metrics.ms,
                     llm_calls: metrics.llm_calls,
                     cost_usd: metrics.cost_usd,

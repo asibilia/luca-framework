@@ -1,12 +1,15 @@
 /**
  * The summary tables of the CI triage bench (#814): per pipeline, answers,
- * verdicts right (overall and per true verdict), time, LLM calls, tokens
- * and cost; each step's average time; and Clef's cross-check accuracy.
+ * not-sure answers, errors, verdicts right (overall and per true verdict),
+ * confident-wrong answers, time, LLM calls, tokens and cost; each step's
+ * average time; for each `system_one_v3*` pipeline, its cutoff sweep and
+ * Clef's top choice per case; and the v2 Clef cross-check's accuracy.
  * Native helpers, not lodash: the repo root does not depend on it.
  */
 import { z } from 'zod'
 
 import { CHAT_MODEL } from '../packages/engine/src/ci-triage/answer-prompt'
+import { cutoffSweep } from '../packages/engine/src/ci-triage/clef-decide'
 import { VerdictSchema } from '../packages/engine/src/ci-triage/triage-schemas'
 import type {
     Pipeline,
@@ -84,9 +87,23 @@ const pipelineTable = ({
             line(
                 'Answered',
                 (runs) =>
-                    `${runs.filter((r) => r.answer !== null).length} / ${runs.length}`
+                    `${runs.filter((r) => r.answer !== null && r.answer.verdict !== 'not_sure').length} / ${runs.length}`
+            ),
+            line(
+                'Not sure',
+                (runs) =>
+                    `${runs.filter((r) => r.answer?.verdict === 'not_sure').length}`
+            ),
+            line(
+                'Errors',
+                (runs) => `${runs.filter((r) => r.answer === null).length}`
             ),
             line('Verdict right', right),
+            line(
+                'Confident-wrong',
+                (runs) =>
+                    `${runs.filter((r) => r.verdict_right === false).length}`
+            ),
             ...VerdictSchema.options.map((verdict) =>
                 line(`Verdict right on ${verdict} cases`, (runs) =>
                     right(runs.filter((r) => r.truth_verdict === verdict))
@@ -139,6 +156,68 @@ const timingTable = (results: BenchResult[]): string => {
         .join('\n\n')
 }
 
+/** A v3 run's Clef answer, when it has one. Pure. */
+const decided = (r: BenchResult) =>
+    r.answer !== null && 'confidence' in r.answer ? r.answer : null
+
+/** Each v3 pipeline's tally at each cutoff, from recorded probabilities. Pure. */
+const sweepTables = (results: BenchResult[]): string[] =>
+    uniq(results.map((r) => r.pipeline))
+        .filter((pipeline) => pipeline.startsWith('system_one_v3'))
+        .map((pipeline) => {
+            const runs = results
+                .filter((r) => r.pipeline === pipeline)
+                .flatMap((r) => {
+                    const answer = decided(r)
+                    return answer === null
+                        ? []
+                        : [
+                              {
+                                  probabilities: answer.probabilities,
+                                  truth: r.truth_verdict,
+                              },
+                          ]
+                })
+            const rows = cutoffSweep({ runs }).map((tally) => [
+                tally.cutoff.toFixed(2),
+                `${tally.answered} / ${tally.runs}`,
+                `${tally.right}`,
+                `${tally.confident_wrong}`,
+                `${tally.not_sure}`,
+            ])
+            return `${pipeline} cutoff sweep (from recorded probabilities, ${runs.length} runs with a Clef answer):\n${table(
+                ['cutoff', 'answered', 'right', 'confident-wrong', 'not sure'],
+                rows
+            )}`
+        })
+
+/** Clef's top choice and probability per case and run, per v3 pipeline. Pure. */
+const clefDecisionTable = (results: BenchResult[]): string => {
+    const pipelines = uniq(results.map((r) => r.pipeline)).filter((p) =>
+        p.startsWith('system_one_v3')
+    )
+    if (pipelines.length === 0) return ''
+    const cases = uniq(results.map((r) => r.case_id))
+    const cell = (case_id: string, pipeline: Pipeline): string =>
+        results
+            .filter((r) => r.case_id === case_id && r.pipeline === pipeline)
+            .map((r) => {
+                const top = decided(r)?.top2[0]
+                return top === undefined
+                    ? 'error'
+                    : `${top.verdict} ${top.p.toFixed(2)}${top.verdict === r.truth_verdict ? '' : ' (wrong)'}`
+            })
+            .join(', ')
+    return `Clef's top choice per case, per run:\n${table(
+        ['case', 'truth', ...pipelines],
+        cases.map((case_id) => [
+            case_id,
+            results.find((r) => r.case_id === case_id)?.truth_verdict ?? '',
+            ...pipelines.map((p) => cell(case_id, p)),
+        ])
+    )}`
+}
+
 /** Clef's cross-check against the truth and against the LLM. Pure. */
 const clefTable = (results: BenchResult[]): string => {
     const checked = results.flatMap((r) => {
@@ -187,6 +266,10 @@ export const benchSummary = ({
     [
         pipelineTable({ results, pipelines }),
         timingTable(results),
+        ...sweepTables(results),
+        clefDecisionTable(results),
         clefTable(results),
         `Total cost: $${sum(results.map((r) => r.cost_usd)).toFixed(4)}`,
-    ].join('\n\n')
+    ]
+        .filter((part) => part !== '')
+        .join('\n\n')
