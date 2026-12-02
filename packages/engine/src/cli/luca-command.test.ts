@@ -201,6 +201,28 @@ describe('luca ci-triage', () => {
         expect(end.exit_code).toBe(2)
         expect(`${end.stdout}\n${end.stderr}`).toContain('luca ci-triage')
     }, 30_000)
+
+    test('luca --help lists ci-triage outcome and report', async () => {
+        const end = await luca({ args: ['--help'] })
+
+        expect(end.exit_code).toBe(0)
+        expect(end.stdout).toMatch(/^\s+ci-triage outcome\b/m)
+        expect(end.stdout).toMatch(/^\s+ci-triage report\b/m)
+    }, 30_000)
+
+    test('luca ci-triage outcome and report are reached through luca, and bad arguments print their usage and exit 2', async () => {
+        for (const [sub, bad] of [
+            ['outcome', 'not-a-run'],
+            ['report', '--no-such-flag'],
+        ] as const) {
+            const end = await luca({ args: ['ci-triage', sub, bad] })
+
+            expect(end.exit_code).toBe(2)
+            expect(`${end.stdout}\n${end.stderr}`).toContain(
+                `luca ci-triage ${sub}`
+            )
+        }
+    }, 30_000)
 })
 
 describe('luca models', () => {

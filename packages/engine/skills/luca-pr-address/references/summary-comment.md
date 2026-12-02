@@ -27,7 +27,10 @@ Fixed N · Answered N · Asked N · Deferred N · Declined N · Skipped N · Not
 Waiting on <owner>: N question(s)
 Checks run: <which, and that they passed>
 CI notices (no line to fix): N
+CI triage: <decision> (<confidence>), run <run id>: <cause>. <what the owner may do>
 ```
+
+The `CI triage:` line is there only when the triage ran (`ci-triage.md` says when and what goes in it). A `rerun` verdict ends with `Not rerun: that's yours.`, and the line reminds the owner they can record what happened with `luca ci-triage outcome <run id> ...`.
 
 **Check the summary against GitHub as it is right now, before you post it.** Reviews and comments can arrive while you work, and a summary must not answer what it never read:
 

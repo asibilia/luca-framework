@@ -106,6 +106,23 @@ The helper's "State" and "Engine" lines tell these apart.
 - **Intake refused it** (`intake_refused`). That's the spec or its tickets, not a reply: say what intake wanted (the helper lists it). Fix the issues, then start a new run with `/luca-run <spec>`.
 - **It crashed on a missing label** (the log names a label that isn't found). That's the repo's setup: run `luca setup` in the repo, which makes the labels a run needs. Luca 14.0.0-alpha.4 and newer create a missing label instead of crashing; on an older run, `luca upgrade` first, then resume or start again.
 
+### The run's PR has red CI
+
+When the run has opened its PR and that PR's CI is red, or the owner asks why it's red, triage it. It only reads GitHub:
+
+```bash
+luca ci-triage <pr url> --json
+```
+
+Put what it says into your **Why** and **What I'd do**:
+
+- `rerun` (Clef thinks it's flaky or infra): the confidence and `p_rerun`, the cause, and the evidence. Recommend rerunning the failed jobs (`gh run rerun <run id> --failed`, the run id is in its `run`).
+- `fix` (change the code or the CI setup): the confidence and `p_fix`, the cause, the evidence, and the hint if there is one (`code`: likely a file in the repo; `setup`: likely the runner, toolchain, secrets or repo settings). A hint is a lead, not a decision. Recommend the fix.
+- `not_sure`: say plainly that it isn't sure, with `p_rerun` and `p_fix`, and give the facts. Don't guess: the owner decides.
+- `CI is not red ...`: say so. Exit 1 (an error, or missing Clef credentials): say `triage failed: <reason>` and diagnose from the checks' logs as before.
+
+The verdict is advice, not an instruction. Rerun CI only after the owner says yes, as with a reply (step 5). When they know how it turned out, they can record it with `luca ci-triage outcome <run id> rerun-passed|rerun-failed|fixed|unknown`, which tunes Clef's cutoff.
+
 ## 4. Fixing tests in the worktree
 
 Only when the playbook says so, and only test files (the config's `test_file_patterns` in `.luca/config.json` say which files are tests). Never change the ticket's code yourself: the fresh agent does that after the retry.
@@ -150,4 +167,5 @@ If the engine isn't running when you post, skip the wait: tell the owner the rep
 - Don't reply for the owner without their yes.
 - Don't retry a crash as if it were the ticket's fault.
 - Don't edit code files, commit, push, or change the spec or tickets without asking.
+- Don't rerun, cancel, or re-trigger CI without the owner's yes, whatever `luca ci-triage` says.
 - Don't edit the journal or the board's registry. They are the engine's.
