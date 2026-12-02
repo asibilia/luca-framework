@@ -39,6 +39,23 @@ Tests:
 - `packages/engine/src/jev/jev-shadow-findings.e2e.test.ts`
 - `packages/board/server/decision-model-panel.test.ts`
 
+## CI triage (#814)
+
+`luca ci-triage` answers "CI is red on PR #N: why, and rerun or fix?", read-only. Plain code gathers the evidence with read-only `gh`, Clairic reads each failed job's log into facts, and plain code computes signals (does the failure touch the change, setup and transient log lines, history). Clef answers one three-way question (rerun / fix_code / fix_setup), and the answer is two-step: rerun or fix when the larger of `p_rerun` and `p_fix` (fix_code + fix_setup) is at or above the cutoff (default 0.74), else "not sure, ask a human" with Clef's probabilities and the facts and no LLM call; a fix gets a code-or-setup hint, never a decision. One LLM call writes the cause and evidence and can't change the decision.
+
+The bench (`scripts/ci-triage-bench/`, a dev script that isn't in the package) races it, as `system_one_v3`, against the pipelines of rounds 1 and 2 (one LLM with every tool; Clef picking tools; v2, where one LLM decides from the same facts and signals) on hand-labeled tuning and holdout cases, and scores v3 on its two-step decision, with its three-way verdict and hint accuracy beside it.
+
+Reached by: `luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>] [--clef-model <id>] [--json]`, with credentials in `~/.config/luca/.env`; and `bun scripts/ci-triage-bench/bench.ts [--cases-file <path>] [--set <label>] [--case <id>] [--pipeline <name>] [--runs <n>] [--out <path>]`.
+
+Tests:
+
+- `packages/engine/src/ci-triage/log-trim.test.ts`
+- `packages/engine/src/ci-triage/failure-signals.test.ts`
+- `packages/engine/src/ci-triage/two-step-decide.test.ts`
+- `packages/engine/src/cli/ci-triage-command.test.ts`
+- `packages/engine/src/cli/ci-triage-output.test.ts`
+- `scripts/ci-triage-bench/bench-scoring.test.ts`
+
 ## Model routing and its score
 
 Each role has a model floor: the decision model's model pick takes effect for a role whose floor is below Opus, when it is sure enough, and every other agent, reviewers and lenses always, runs Opus. `luca models` reads this repo's run journals and scores each routed role per model and effort from the ticket review's findings, beside fix rounds, stuck tickets and tokens, against the tickets where the decision model picked that model in shadow mode, comparing only tickets whose ticket review ran at the same effort (an agent with no effort, from before #659, counts as `high`). Its "Clef's effort picks (shadow mode)" section, per writer role, compares the tickets where the decision model's first `agent_effort` answer with a confidence, at any confidence, wanted more effort than the agent ran at against the rest, with a verdict of "Clef spots hard tickets", "no sign yet" or "not enough data", then the same two sides by Clef's confidence: below 0.3, 0.3 to 0.5, and 0.5 and up. A role whose every counted ticket that has a model reason ran Opus because of its floor shows only its Opus lines, and says no cheaper model was ever tried and that `models.floors` would let it.

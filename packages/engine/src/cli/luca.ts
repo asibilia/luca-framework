@@ -14,6 +14,12 @@
  *   luca check [--only <names>] [--skip-slow]
  *                                  runs this repo's .luca/config.json
  *                                  checks, as this repo's gate does
+ *   luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>]
+ *                  [--clef-model <id>] [--json]
+ *                                  says why a PR's CI is red, and whether
+ *                                  to rerun or fix it, with a code-or-setup
+ *                                  hint for a fix (Clef decides; "not sure"
+ *                                  below the cutoff). Read-only
  *   luca hook <anything>           does nothing, quietly
  *
  * `luca hook` is for old Luca (v13), whose global Claude Code hook runs
@@ -34,7 +40,12 @@ Commands:
   doctor [--fix]            Check this computer and repo; --fix fixes what's safe
   models                    Score each routed role's model from this repo's runs
   check [--only <names>] [--skip-slow]
-                            Run this repo's .luca/config.json checks (test, slow_test, types, lint)`
+                            Run this repo's .luca/config.json checks (test, slow_test, types, lint)
+  ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>] [--clef-model <id>] [--json]
+                            Say why a PR's CI is red, and whether to rerun or fix it (read-only).
+                            Clef decides rerun or fix; a fix gets a hint (code or CI setup), never a decision.
+                            Below --cutoff (default 0.74) it says "not sure" and shows Clef's probabilities.
+                            --clef-model: @cf/cloudflare/clef (default) or @cf/cloudflare/clef-flash`
 
 const main = async (): Promise<number> => {
     const [command, ...rest] = Bun.argv.slice(2)
@@ -64,6 +75,10 @@ const main = async (): Promise<number> => {
         case 'check': {
             const { checkCommand } = await import('./check-command')
             return checkCommand({ argv: rest })
+        }
+        case 'ci-triage': {
+            const { ciTriageCommand } = await import('./ci-triage-command')
+            return ciTriageCommand({ argv: rest })
         }
         case '--help':
         case '-h':
