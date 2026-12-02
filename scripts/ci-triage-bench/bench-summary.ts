@@ -1,27 +1,111 @@
 /**
  * The summary tables of the CI triage bench (#814): per pipeline, answers,
- * not-sure answers, errors, verdicts right (overall and per true verdict),
- * confident-wrong answers, time, LLM calls, tokens and cost; each step's
- * average time; for each `system_one_v3*` pipeline, its cutoff sweep and
- * Clef's top choice per case; and the v2 Clef cross-check's accuracy.
- * Native helpers, not lodash: the repo root does not depend on it.
+ * not-sure answers, errors, answers right (overall and per true verdict;
+ * `system_one_v3*` on its two-step rerun / fix decision), confident-wrong
+ * answers, time, LLM calls, tokens and cost; each step's average time; for
+ * each `system_one_v3*` pipeline, its three-way and hint accuracy, its
+ * cutoff sweeps and Clef's answer per case; and the v2 Clef cross-check's
+ * accuracy. Native helpers, not lodash: the repo root does not depend on it.
  */
 import { z } from 'zod'
 
-import { CHAT_MODEL } from '../packages/engine/src/ci-triage/answer-prompt'
-import { cutoffSweep } from '../packages/engine/src/ci-triage/clef-decide'
-import { VerdictSchema } from '../packages/engine/src/ci-triage/triage-schemas'
-import type {
-    Pipeline,
-    RunMetrics,
-    Verdict,
-} from '../packages/engine/src/ci-triage/triage-schemas'
+import type { Pipeline, RunMetrics } from './bench-schemas'
+import {
+    cutoffSweep,
+    decideThreeWay,
+    hintRight,
+    scoreAnswer,
+} from './bench-scoring'
 
-/** One bench run: the metrics, the run number and the case's true verdict. */
+import { VerdictSchema } from '../../packages/engine/src/ci-triage/triage-schemas'
+import type { Verdict } from '../../packages/engine/src/ci-triage/triage-schemas'
+import { CHAT_MODEL } from '../../packages/engine/src/ci-triage/writer-prompt'
+
+/**
+ * One bench run: the metrics, the run number, the case's true verdict, and
+ * whether the answer was right (`null` for not sure or an error). For
+ * `system_one_v3*`, `verdict_right` scores the two-step decision;
+ * `three_way_right` scores round 3's three-way verdict from the same
+ * probabilities and cutoff; `hint_right` scores a fix's hint on a fix case.
+ */
 export type BenchResult = RunMetrics & {
     run: number
     truth_verdict: Verdict
     verdict_right: boolean | null
+    three_way_right: boolean | null
+    hint_right: boolean | null
+}
+
+type Answer = NonNullable<RunMetrics['answer']>
+
+/**
+ * An answer in a word: the decision (with a fix's hint) for the two-step
+ * answer, the verdict for a three-way one. Pure.
+ *
+ * @example
+ * answerLabel(answer) // 'fix (hint code 0.88)'
+ */
+export const answerLabel = (answer: Answer): string =>
+    'decision' in answer
+        ? answer.hint === null
+            ? answer.decision
+            : `${answer.decision} (hint ${answer.hint.kind} ${answer.hint.p.toFixed(2)})`
+        : answer.verdict
+
+/** A score as right / wrong, `null` for not sure. Pure. */
+const asRight = (score: ReturnType<typeof scoreAnswer>): boolean | null =>
+    score === 'not_sure' ? null : score === 'right'
+
+/**
+ * One run's metrics, scored against the case's `truth`. Pure.
+ *
+ * @example
+ * benchResult({ metrics, run: 1, truth: 'fix_code' }).verdict_right // true
+ */
+export const benchResult = ({
+    metrics,
+    run,
+    truth,
+}: {
+    metrics: RunMetrics
+    run: number
+    truth: Verdict
+}): BenchResult => {
+    const answer = metrics.answer
+    const two_step = answer !== null && 'decision' in answer ? answer : null
+    return {
+        ...metrics,
+        run,
+        truth_verdict: truth,
+        verdict_right:
+            answer === null
+                ? null
+                : asRight(
+                      scoreAnswer({
+                          answer:
+                              'decision' in answer
+                                  ? answer.decision
+                                  : answer.verdict,
+                          truth,
+                      })
+                  ),
+        three_way_right:
+            two_step === null
+                ? null
+                : asRight(
+                      scoreAnswer({
+                          answer: decideThreeWay({
+                              probabilities: two_step.probabilities,
+                              cutoff: two_step.cutoff,
+                          }).verdict,
+                          truth,
+                      })
+                  ),
+        hint_right:
+            two_step === null
+                ? null
+                : hintRight({ hint: two_step.hint, truth }),
+    }
 }
 
 const TokensSchema = z.record(
@@ -67,6 +151,10 @@ const table = (header: string[], rows: string[][]): string =>
         ...rows.map((row) => `| ${row.join(' | ')} |`),
     ].join('\n')
 
+/** Whether a run answered not sure. Pure. */
+const notSure = (r: BenchResult): boolean =>
+    r.answer !== null && answerLabel(r.answer) === 'not_sure'
+
 /** The per-pipeline summary table. Pure. */
 const pipelineTable = ({
     results,
@@ -87,25 +175,21 @@ const pipelineTable = ({
             line(
                 'Answered',
                 (runs) =>
-                    `${runs.filter((r) => r.answer !== null && r.answer.verdict !== 'not_sure').length} / ${runs.length}`
+                    `${runs.filter((r) => r.answer !== null && !notSure(r)).length} / ${runs.length}`
             ),
-            line(
-                'Not sure',
-                (runs) =>
-                    `${runs.filter((r) => r.answer?.verdict === 'not_sure').length}`
-            ),
+            line('Not sure', (runs) => `${runs.filter(notSure).length}`),
             line(
                 'Errors',
                 (runs) => `${runs.filter((r) => r.answer === null).length}`
             ),
-            line('Verdict right', right),
+            line('Right (v3: rerun / fix)', right),
             line(
                 'Confident-wrong',
                 (runs) =>
                     `${runs.filter((r) => r.verdict_right === false).length}`
             ),
             ...VerdictSchema.options.map((verdict) =>
-                line(`Verdict right on ${verdict} cases`, (runs) =>
+                line(`Right on ${verdict} cases`, (runs) =>
                     right(runs.filter((r) => r.truth_verdict === verdict))
                 )
             ),
@@ -156,15 +240,56 @@ const timingTable = (results: BenchResult[]): string => {
         .join('\n\n')
 }
 
-/** A v3 run's Clef answer, when it has one. Pure. */
+/** A v3 run's two-step answer, when it has one. Pure. */
 const decided = (r: BenchResult) =>
-    r.answer !== null && 'confidence' in r.answer ? r.answer : null
+    r.answer !== null && 'decision' in r.answer ? r.answer : null
 
-/** Each v3 pipeline's tally at each cutoff, from recorded probabilities. Pure. */
+/** The `system_one_v3*` pipelines among the results. Pure. */
+const v3Pipelines = (results: BenchResult[]): Pipeline[] =>
+    uniq(results.map((r) => r.pipeline)).filter((p) =>
+        p.startsWith('system_one_v3')
+    )
+
+/** Right / confident-wrong / not sure of one score field. Pure. */
+const tally = (
+    runs: BenchResult[],
+    field: 'verdict_right' | 'three_way_right' | 'hint_right'
+): string =>
+    `${runs.filter((r) => r[field] === true).length} / ${runs.filter((r) => r[field] === false).length} / ${runs.filter((r) => r[field] === null).length}`
+
+/**
+ * Per v3 pipeline: the two-step decision, round 3's three-way verdict from
+ * the same probabilities, and the hint, each as right / wrong / unscored.
+ * Pure.
+ */
+const v3Table = (results: BenchResult[]): string => {
+    const pipelines = v3Pipelines(results)
+    if (pipelines.length === 0) return ''
+    const of = (pipeline: Pipeline) =>
+        results.filter((r) => r.pipeline === pipeline && decided(r) !== null)
+    return `v3 answers (right / confident-wrong / not sure or unscored):\n${table(
+        ['', ...pipelines],
+        [
+            [
+                'Two-step decision (rerun / fix)',
+                ...pipelines.map((p) => tally(of(p), 'verdict_right')),
+            ],
+            [
+                'Three-way verdict (round 3)',
+                ...pipelines.map((p) => tally(of(p), 'three_way_right')),
+            ],
+            [
+                'Hint (fix decisions on fix cases)',
+                ...pipelines.map((p) => tally(of(p), 'hint_right')),
+            ],
+        ]
+    )}`
+}
+
+/** Each v3 pipeline's tally at each cutoff, from recorded probabilities, per rule. Pure. */
 const sweepTables = (results: BenchResult[]): string[] =>
-    uniq(results.map((r) => r.pipeline))
-        .filter((pipeline) => pipeline.startsWith('system_one_v3'))
-        .map((pipeline) => {
+    v3Pipelines(results).flatMap((pipeline) =>
+        (['two_step', 'three_way'] as const).map((rule) => {
             const runs = results
                 .filter((r) => r.pipeline === pipeline)
                 .flatMap((r) => {
@@ -178,37 +303,40 @@ const sweepTables = (results: BenchResult[]): string[] =>
                               },
                           ]
                 })
-            const rows = cutoffSweep({ runs }).map((tally) => [
+            const rows = cutoffSweep({ runs, rule }).map((tally) => [
                 tally.cutoff.toFixed(2),
                 `${tally.answered} / ${tally.runs}`,
                 `${tally.right}`,
                 `${tally.confident_wrong}`,
                 `${tally.not_sure}`,
             ])
-            return `${pipeline} cutoff sweep (from recorded probabilities, ${runs.length} runs with a Clef answer):\n${table(
+            return `${pipeline} ${rule === 'two_step' ? 'two-step (rerun / fix)' : 'three-way'} cutoff sweep (from recorded probabilities, ${runs.length} runs with a Clef answer):\n${table(
                 ['cutoff', 'answered', 'right', 'confident-wrong', 'not sure'],
                 rows
             )}`
         })
-
-/** Clef's top choice and probability per case and run, per v3 pipeline. Pure. */
-const clefDecisionTable = (results: BenchResult[]): string => {
-    const pipelines = uniq(results.map((r) => r.pipeline)).filter((p) =>
-        p.startsWith('system_one_v3')
     )
+
+/** Clef's decision and three-way top choice per case and run, per v3 pipeline. Pure. */
+const clefDecisionTable = (results: BenchResult[]): string => {
+    const pipelines = v3Pipelines(results)
     if (pipelines.length === 0) return ''
     const cases = uniq(results.map((r) => r.case_id))
     const cell = (case_id: string, pipeline: Pipeline): string =>
         results
             .filter((r) => r.case_id === case_id && r.pipeline === pipeline)
             .map((r) => {
-                const top = decided(r)?.top2[0]
-                return top === undefined
-                    ? 'error'
-                    : `${top.verdict} ${top.p.toFixed(2)}${top.verdict === r.truth_verdict ? '' : ' (wrong)'}`
+                const answer = decided(r)
+                if (answer === null) return 'error'
+                const top = decideThreeWay({
+                    probabilities: answer.probabilities,
+                    cutoff: 0,
+                }).top2[0]
+                const mark = r.verdict_right === false ? ' (wrong)' : ''
+                return `${answerLabel(answer)} ${answer.confidence.toFixed(2)}${mark}; top ${top?.verdict ?? '-'} ${top?.p.toFixed(2) ?? ''}`
             })
             .join(', ')
-    return `Clef's top choice per case, per run:\n${table(
+    return `Clef's decision and three-way top choice per case, per run:\n${table(
         ['case', 'truth', ...pipelines],
         cases.map((case_id) => [
             case_id,
@@ -234,7 +362,7 @@ const clefTable = (results: BenchResult[]): string => {
         ]
     })
     const agree = checked.filter(
-        ({ r, choice }) => choice === r.answer?.verdict
+        ({ r, choice }) => r.answer !== null && choice === answerLabel(r.answer)
     )
     return `Clef cross-check (${checked.length} runs):\n${table(
         ['true verdict', 'Clef right'],
@@ -250,8 +378,8 @@ const clefTable = (results: BenchResult[]): string => {
 }
 
 /**
- * The bench's summary: the per-pipeline table, step times, and Clef's
- * cross-check. Pure.
+ * The bench's summary: the per-pipeline table, step times, the v3 tables,
+ * and Clef's cross-check. Pure.
  *
  * @example
  * console.log(benchSummary({ results, pipelines: ['system_one_v2'] }))
@@ -266,6 +394,7 @@ export const benchSummary = ({
     [
         pipelineTable({ results, pipelines }),
         timingTable(results),
+        v3Table(results),
         ...sweepTables(results),
         clefDecisionTable(results),
         clefTable(results),

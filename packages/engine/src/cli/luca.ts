@@ -17,8 +17,9 @@
  *   luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>]
  *                  [--clef-model <id>] [--json]
  *                                  says why a PR's CI is red, and whether
- *                                  to rerun, fix the code or fix the setup
- *                                  (Clef decides; "not sure" below the cutoff)
+ *                                  to rerun or fix it, with a code-or-setup
+ *                                  hint for a fix (Clef decides; "not sure"
+ *                                  below the cutoff). Read-only
  *   luca hook <anything>           does nothing, quietly
  *
  * `luca hook` is for old Luca (v13), whose global Claude Code hook runs
@@ -41,8 +42,9 @@ Commands:
   check [--only <names>] [--skip-slow]
                             Run this repo's .luca/config.json checks (test, slow_test, types, lint)
   ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>] [--clef-model <id>] [--json]
-                            Say why a PR's CI is red: rerun, fix the code, or fix the CI setup (read-only).
-                            Clef decides; below --cutoff (default 0.74) it says "not sure".
+                            Say why a PR's CI is red, and whether to rerun or fix it (read-only).
+                            Clef decides rerun or fix; a fix gets a hint (code or CI setup), never a decision.
+                            Below --cutoff (default 0.74) it says "not sure" and shows Clef's probabilities.
                             --clef-model: @cf/cloudflare/clef (default) or @cf/cloudflare/clef-flash`
 
 const main = async (): Promise<number> => {

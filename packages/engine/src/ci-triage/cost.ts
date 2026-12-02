@@ -1,5 +1,5 @@
 /**
- * Workers AI prices for the CI triage POC (#814), in USD per million tokens
+ * Workers AI prices for `luca ci-triage` (#814), in USD per million tokens
  * (Cloudflare's pricing, 2026-12-01). Clef and Clairic bill input only.
  */
 export const PRICES_PER_M: Record<string, { input: number; output: number }> = {
@@ -33,7 +33,7 @@ export const costUsd = ({
 }
 
 /**
- * Counts one pipeline run's model calls, tokens and cost as it goes.
+ * Counts one triage's model calls, tokens and cost as it goes.
  * `chat_model` calls are the run's LLM calls.
  *
  * @example

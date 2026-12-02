@@ -1,4 +1,4 @@
-import { VerdictSchema } from './triage-schemas'
+import { VerdictSchema } from '../../packages/engine/src/ci-triage/triage-schemas'
 
 /**
  * The answer prompt of `system_one_v2` (#814): round 1's three verdicts,

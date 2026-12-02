@@ -1,38 +1,29 @@
-import sortBy from 'lodash/sortBy'
+import { ANSWER_SYSTEM_PROMPT, parseAnswer } from './answer-prompt'
+import type { RunMetrics, TriageAnswer, TriageCase } from './bench-schemas'
+import { CI_TOOLS, DECOY_RESULT } from './ci-tool-catalog'
+import type { CiTool } from './ci-tool-catalog'
 
-import { ANSWER_SYSTEM_PROMPT, CHAT_MODEL, parseAnswer } from './answer-prompt'
-import { CI_TOOLS, DECOY_RESULT } from './ci-tools'
-import type { CiTool } from './ci-tools'
-import { askClairic } from './clairic-client'
-import type { ClairicField } from './clairic-client'
-import { createMeter } from './cost'
-import { triageQuestion } from './triage-schemas'
-import type { RunMetrics, TriageAnswer, TriageCase } from './triage-schemas'
-import { chat } from './workers-llm'
+import { askClairic } from '../../packages/engine/src/ci-triage/clairic-client'
+import type { ClairicField } from '../../packages/engine/src/ci-triage/clairic-client'
+import { createMeter } from '../../packages/engine/src/ci-triage/cost'
+import {
+    CLAIRIC_MODEL,
+    INPUT_FIELDS,
+} from '../../packages/engine/src/ci-triage/triage-facts'
+import { triageQuestion } from '../../packages/engine/src/ci-triage/triage-schemas'
+import { chat } from '../../packages/engine/src/ci-triage/workers-llm'
+import { CHAT_MODEL } from '../../packages/engine/src/ci-triage/writer-prompt'
+import type { ClefCredentials } from '../../packages/engine/src/jev/clef-client'
+import { createClefClient } from '../../packages/engine/src/jev/clef-client'
 
-import type { ClefCredentials } from '../jev/clef-client'
-import { createClefClient } from '../jev/clef-client'
-
+/** Round 1's tool picker. */
 export const DEFAULT_CLEF_MODEL = '@cf/cloudflare/clef-flash'
-export const CLAIRIC_MODEL = '@cf/cloudflare/clairic'
 
 /** Clef's yes-probability a tool needs, and the most tools kept. */
 const PICK_BAR = 0.5
 const MAX_PICKS = 10
 
 const TIMEOUT_MS = 120_000
-
-/** Tool inputs Clairic fills from the question. */
-export const INPUT_FIELDS: Record<string, ClairicField> = {
-    repo: { type: 'text', instructions: 'the repository, as owner/name' },
-    pr: { type: 'number', instructions: 'the pull request number' },
-    sha: { type: 'text', instructions: 'the full commit SHA' },
-    run_id: { type: 'number', instructions: 'the workflow run id' },
-    branch: {
-        type: 'text',
-        instructions: "the PR's base branch, usually main",
-    },
-}
 
 /** The typed fields Clairic reads from each failed job's log. */
 const LOG_FIELDS: Record<string, ClairicField> = {
@@ -72,6 +63,13 @@ const LOG_FIELDS: Record<string, ClairicField> = {
         instructions: 'one line saying why the job failed',
     },
 }
+
+/**
+ * Scored tools, highest first, without changing `scores` (a stable sort;
+ * native, as the repo root has no lodash). Pure.
+ */
+const byScore = <T extends { p: number }>(scores: T[]): T[] =>
+    scores.toSorted((a, b) => b.p - a.p)
 
 /** Tools that need a value only another tool's output gives. */
 const SECOND_WAVE = new Set(['get_job_log', 'get_test_history'])
@@ -168,14 +166,13 @@ export const runSystemOne = async ({
             return { tool, p: typeof value === 'number' ? value : 0 }
         })
         trace.clef_scores = Object.fromEntries(
-            sortBy(scores, ({ p }) => -p).map(({ tool, p }) => [
+            byScore(scores).map(({ tool, p }) => [
                 tool.name,
                 Math.round(p * 1000) / 1000,
             ])
         )
-        const picked: CiTool[] = sortBy(
-            scores.filter(({ p }) => p >= PICK_BAR),
-            ({ p }) => -p
+        const picked: CiTool[] = byScore(
+            scores.filter(({ p }) => p >= PICK_BAR)
         )
             .slice(0, MAX_PICKS)
             .map(({ tool }) => tool)
@@ -209,7 +206,7 @@ export const runSystemOne = async ({
             inputs = filled.answers
         }
         trace.clairic_inputs = inputs
-        // The case's attempt, hidden from the models (see ci-tools.ts).
+        // The case's attempt, hidden from the models (see gh-tools.ts).
         inputs = { ...inputs, attempt: kase.attempt }
 
         step('clairic_args')

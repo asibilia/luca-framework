@@ -1,26 +1,30 @@
 import { z } from 'zod'
 
-import { CHAT_MODEL } from './answer-prompt'
-import {
-    parseExplanation,
-    WRITER_RESPONSE_FORMAT,
-    writerSystemPrompt,
-} from './answer-prompt-v3'
-import { clefProbabilities, decideVerdict, DEFAULT_CUTOFF } from './clef-decide'
 import { askClefVerdict } from './clef-verdict'
 import { createMeter } from './cost'
 import { collectTriageFacts, createStepTimer, TIMEOUT_MS } from './triage-facts'
 import type {
-    ClefDecidedAnswer,
-    Pipeline,
-    RunMetrics,
+    CiTriageAnswer,
+    CiTriageResult,
     TriageTarget,
 } from './triage-schemas'
+import {
+    clefProbabilities,
+    decideTwoStep,
+    DEFAULT_CUTOFF,
+} from './two-step-decide'
 import { chat } from './workers-llm'
+import {
+    CHAT_MODEL,
+    hintText,
+    parseExplanation,
+    WRITER_RESPONSE_FORMAT,
+    writerSystemPrompt,
+} from './writer-prompt'
 
 import type { ClefCredentials } from '../jev/clef-client'
 
-/** The Clef models `system_one_v3` can decide with. */
+/** The Clef models `luca ci-triage` can decide with. */
 export const ClefModelSchema = z.enum([
     '@cf/cloudflare/clef',
     '@cf/cloudflare/clef-flash',
@@ -28,14 +32,8 @@ export const ClefModelSchema = z.enum([
 
 export type ClefModel = z.infer<typeof ClefModelSchema>
 
-/** `system_one_v3`'s default Clef: the full model. */
-export const DEFAULT_V3_CLEF_MODEL: ClefModel = '@cf/cloudflare/clef'
-
-/** The bench's name for a v3 run on `clef_model`. Pure. */
-const pipelineFor = (clef_model: ClefModel): Pipeline =>
-    clef_model === '@cf/cloudflare/clef-flash'
-        ? 'system_one_v3_flash'
-        : 'system_one_v3'
+/** The default Clef: the full model (deterministic, and no confident wrong on round 3's holdout). */
+export const DEFAULT_CLEF_MODEL: ClefModel = '@cf/cloudflare/clef'
 
 const FactLineSchema = z.object({
     failing_step: z.string().nullish().catch(null),
@@ -49,8 +47,9 @@ const FactLineSchema = z.object({
 const SUMMARY_JOB_CHARS = 200
 
 /**
- * One line built in code from Clairic's facts, for a `not_sure` answer:
- * each failed job's step, test, and summary (or error message). Pure.
+ * One line built in code from Clairic's facts, for a `not_sure` answer
+ * (and a cause when the writer fails): each failed job's step, test, and
+ * summary (or error message). Pure.
  *
  * @example
  * factsSummary({ job_facts: { test: { failing_step: 'bun test', summary: 'a clock test failed' } } })
@@ -77,42 +76,45 @@ export const factsSummary = ({
 }
 
 /**
- * The System One v3 pipeline (round 3 of #814), "Clef decides": the same
- * facts and signals as v2 (`triage-facts.ts`); then Clef (`clef_model`)
- * chooses rerun / fix_code / fix_setup from them. When its top probability
- * is at or above `cutoff`, that is the verdict, and one gpt-oss-120b call
- * (strict JSON schema, no verdict field) writes only the cause and the
- * evidence for it. Below the cutoff, the verdict is `not_sure`, with
- * Clef's top two, the facts and the signals, and no LLM call is made. If
- * the writer call fails, the decided verdict stands with the code-built
- * summary as its cause. Each step's wall time is in `trace.timing_ms`.
- * Never throws; a failed Clef call is a failed run.
+ * Triages one red run, read-only (#814). Clairic fills the tool inputs;
+ * plain code gathers the evidence with read-only `gh` and computes the
+ * signals; Clairic reads each failed job's log into facts
+ * (`triage-facts.ts`). Then Clef (`clef_model`) answers its three-way
+ * question (rerun / fix_code / fix_setup), and `decideTwoStep` turns that
+ * into the two-step answer: rerun or fix when the larger side is at or
+ * above `cutoff`, with a code-or-setup hint for fix; else `not_sure`.
+ *
+ * For rerun and fix, one gpt-oss-120b call (strict JSON, no decision
+ * field) writes only the cause and evidence; it is told the decision and
+ * the hint and cannot change them. If it fails, the decision stands with
+ * the code-built summary as its cause. For `not_sure`, no LLM is called:
+ * the answer has Clef's probabilities, the summary, the facts and the
+ * signals. Each step's wall time is in `trace.timing_ms`. Never throws; a
+ * failed Clef call is a failed triage (`answer: null`, `error` set).
  *
  * @example
- * const metrics = await runSystemOneV3({ credentials, kase, cutoff: 0.74 })
- * console.log(metrics.answer?.verdict) // 'fix_code', or 'not_sure'
+ * const result = await runCiTriage({ credentials, kase, cutoff: 0.74 })
+ * console.log(result.answer?.decision, result.answer?.hint) // 'fix' { kind: 'code', p: 0.88 }
  */
-export const runSystemOneV3 = async ({
+export const runCiTriage = async ({
     credentials,
     kase,
     cutoff = DEFAULT_CUTOFF,
-    clef_model = DEFAULT_V3_CLEF_MODEL,
+    clef_model = DEFAULT_CLEF_MODEL,
 }: {
     credentials: ClefCredentials
     kase: TriageTarget
     cutoff?: number
     clef_model?: ClefModel
-}): Promise<RunMetrics> => {
+}): Promise<CiTriageResult> => {
     const started = performance.now()
     const meter = createMeter({ chat_model: CHAT_MODEL })
     const trace: Record<string, unknown> = {}
     const { timed, timing_ms } = createStepTimer()
     const finish = (
-        answer: ClefDecidedAnswer | null,
+        answer: CiTriageAnswer | null,
         error: string | null
-    ): RunMetrics => ({
-        pipeline: pipelineFor(clef_model),
-        case_id: kase.id,
+    ): CiTriageResult => ({
         ms: Math.round(performance.now() - started),
         ...meter.totals(),
         answer,
@@ -129,7 +131,7 @@ export const runSystemOneV3 = async ({
         })
         if (!read.ok) return finish(null, read.error)
 
-        // 5. Clef decides.
+        // 5. Clef decides: three-way question, two-step answer.
         const clef = await timed('clef_decide', () =>
             askClefVerdict({
                 credentials,
@@ -140,24 +142,27 @@ export const runSystemOneV3 = async ({
         )
         trace.clef_decision = clef
         if ('error' in clef) return finish(null, `Clef: ${clef.error}`)
-        const decision = decideVerdict({
+        const decided = decideTwoStep({
             probabilities: clefProbabilities(clef),
             cutoff,
         })
         const summary = factsSummary({ job_facts: read.job_facts })
         const base = {
             decided_by: 'clef' as const,
-            confidence: decision.confidence,
-            probabilities: decision.probabilities,
-            top2: decision.top2,
+            confidence: decided.confidence,
+            p_rerun: decided.p_rerun,
+            p_fix: decided.p_fix,
+            hint: decided.hint,
+            probabilities: decided.probabilities,
             cutoff,
             clef_model,
         }
-        if (decision.verdict === 'not_sure') {
+        const decision = decided.decision
+        if (decision === 'not_sure') {
             return finish(
                 {
                     ...base,
-                    verdict: 'not_sure',
+                    decision,
                     cause: summary,
                     evidence: [],
                     facts: read.job_facts,
@@ -167,8 +172,11 @@ export const runSystemOneV3 = async ({
             )
         }
 
-        // 6. One JSON-mode LLM call explains the decided verdict.
-        const verdict = decision.verdict
+        // 6. One JSON-mode LLM call explains the decision.
+        const told =
+            decided.hint === null
+                ? decision
+                : `${decision} (hint: ${hintText(decided.hint)})`
         const reply = await timed('writer_llm', () =>
             chat({
                 credentials,
@@ -176,11 +184,14 @@ export const runSystemOneV3 = async ({
                 messages: [
                     {
                         role: 'system',
-                        content: writerSystemPrompt({ verdict }),
+                        content: writerSystemPrompt({
+                            decision,
+                            hint: decided.hint,
+                        }),
                     },
                     {
                         role: 'user',
-                        content: `Decided verdict: ${verdict}\n\n${read.facts}`,
+                        content: `Decision: ${told}\n\n${read.facts}`,
                     },
                 ],
                 response_format: WRITER_RESPONSE_FORMAT,
@@ -205,13 +216,13 @@ export const runSystemOneV3 = async ({
         return finish(
             {
                 ...base,
-                verdict,
+                decision,
                 cause: explanation?.cause ?? summary,
                 evidence: explanation?.evidence ?? [],
             },
             null
         )
     } catch (caught) {
-        return finish(null, `System One v3 run failed: ${String(caught)}`)
+        return finish(null, `CI triage failed: ${String(caught)}`)
     }
 }

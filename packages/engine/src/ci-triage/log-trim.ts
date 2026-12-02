@@ -2,8 +2,8 @@ import sortBy from 'lodash/sortBy'
 
 /**
  * Cuts a raw `gh run view --log-failed` log (often ~900 KB, mostly bun's
- * `(pass)` lines) down to the lines around its errors, so both CI triage
- * pipelines (#814) read the same short log.
+ * `(pass)` lines) down to the lines around its errors, for Clairic to read
+ * in `luca ci-triage` (#814).
  */
 
 /** The default size cap, in characters. */

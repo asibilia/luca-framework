@@ -31,7 +31,7 @@ const hideToken = ({ text, token }: { text: string; token: string }): string =>
  * (or the bare body when it has no envelope). Never throws: a bad status,
  * a timeout, or a non-JSON body come back as `{ ok: false, error }`, and no
  * error text holds the token. Shared by the Clairic and chat clients of the
- * CI triage POC (#814), with the same rules as `jev/clef-client.ts`.
+ * `luca ci-triage` (#814), with the same rules as `jev/clef-client.ts`.
  *
  * @example
  * const reply = await callWorkersAi({ credentials, model: '@cf/openai/gpt-oss-120b', body, signal })

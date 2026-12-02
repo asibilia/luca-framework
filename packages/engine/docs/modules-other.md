@@ -101,6 +101,10 @@ with a page of its own is listed in the [README](../README.md).
 | `src/jev/jev-jobs.ts` | What to ask the decision model around each step, with the engine's fixed choice. Pure. |
 | `src/jev/jev-shadow.ts` | Asks the decision model in **shadow mode**, journals each call and answer, and turns it off for the run when Cloudflare turns the token down. |
 
+## `src/ci-triage/`
+
+`luca ci-triage` (#814): its modules are on [its own page](ci-triage.md#modules).
+
 ## `src/models/`
 
 | Module | What it does |

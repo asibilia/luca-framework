@@ -39,18 +39,22 @@ Tests:
 - `packages/engine/src/jev/jev-shadow-findings.e2e.test.ts`
 - `packages/board/server/decision-model-panel.test.ts`
 
-## CI triage POC (#814)
+## CI triage (#814)
 
-A proof of concept that races ways of answering "CI is red on PR #N: why, and rerun or fix?": one LLM with every tool; Clef picking tools, Clairic filling their inputs and reading the logs, and one LLM call; v2, which always gathers the same evidence in code, adds plain-code signals (does the failure touch the change, setup and transient log lines, history) and answers with one JSON-mode LLM call; and v3, where Clef (full or flash) picks the verdict from v2's facts and signals, one LLM call explains it, and below a cutoff the answer is "not sure" with no LLM call. All read the same trimmed job log.
+`luca ci-triage` answers "CI is red on PR #N: why, and rerun or fix?", read-only. Plain code gathers the evidence with read-only `gh`, Clairic reads each failed job's log into facts, and plain code computes signals (does the failure touch the change, setup and transient log lines, history). Clef answers one three-way question (rerun / fix_code / fix_setup), and the answer is two-step: rerun or fix when the larger of `p_rerun` and `p_fix` (fix_code + fix_setup) is at or above the cutoff (default 0.74), else "not sure, ask a human" with Clef's probabilities and the facts and no LLM call; a fix gets a code-or-setup hint, never a decision. One LLM call writes the cause and evidence and can't change the decision.
 
-Reached by: `bun scripts/ci-triage-bench.ts [--cases-file <path>] [--set <label>] [--pipeline <name>] [--out <path>]`, and `luca ci-triage <pr-url | owner/repo#N> [--cutoff <n>] [--clef-model <id>]` (v3), with credentials in `~/.config/luca/.env`.
+The bench (`scripts/ci-triage-bench/`, a dev script that isn't in the package) races it, as `system_one_v3`, against the pipelines of rounds 1 and 2 (one LLM with every tool; Clef picking tools; v2, where one LLM decides from the same facts and signals) on hand-labeled tuning and holdout cases, and scores v3 on its two-step decision, with its three-way verdict and hint accuracy beside it.
+
+Reached by: `luca ci-triage <pr-url | owner/repo#N> [--run <id>] [--cutoff <n>] [--clef-model <id>] [--json]`, with credentials in `~/.config/luca/.env`; and `bun scripts/ci-triage-bench/bench.ts [--cases-file <path>] [--set <label>] [--case <id>] [--pipeline <name>] [--runs <n>] [--out <path>]`.
 
 Tests:
 
 - `packages/engine/src/ci-triage/log-trim.test.ts`
 - `packages/engine/src/ci-triage/failure-signals.test.ts`
-- `packages/engine/src/ci-triage/clef-decide.test.ts`
+- `packages/engine/src/ci-triage/two-step-decide.test.ts`
 - `packages/engine/src/cli/ci-triage-command.test.ts`
+- `packages/engine/src/cli/ci-triage-output.test.ts`
+- `scripts/ci-triage-bench/bench-scoring.test.ts`
 
 ## Model routing and its score
 

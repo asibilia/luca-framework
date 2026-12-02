@@ -6,7 +6,7 @@ I rebuilt Cloudflare's "System One" CI triage demo and raced it against an all-L
 
 ### Setup
 
-- **Code:** a Bun module in `packages/engine/src/ci-triage/` (branch `814--ci-triage-poc`, not committed). Bench: `bun scripts/ci-triage-bench.ts --runs 2`.
+- **Code:** a Bun module in `packages/engine/src/ci-triage/` (branch `814--ci-triage-poc`, not committed). Bench: `bun scripts/ci-triage-bench/bench.ts --runs 2`.
 - **Question:** "CI is red on `<repo>` PR #N at commit `<sha>` (run `<id>`). Why did it fail, and should I rerun it, fix the code, or fix the CI setup?"
 - **Verdicts:** `rerun` (flaky, unrelated to the change), `fix_code`, `fix_setup` (runner, toolchain or CI config).
 - **Tools:** 40. 8 are real and read-only via `gh`: get_pr, list_pr_files, list_check_runs, list_failed_jobs, get_job_log, get_test_history, list_run_attempts, list_pr_changesets. The other 32 are decoys that return "not available".

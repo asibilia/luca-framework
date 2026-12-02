@@ -1,43 +1,43 @@
 #!/usr/bin/env bun
 /**
- * Races the CI triage pipelines of the POC (#814), all-LLM, System One,
- * System One v2 and v3 ("Clef decides", with full Clef or clef-flash), on
- * hand-labeled cases: the repo's `packages/engine/src/ci-triage/cases.json`
- * (the tuning set), or `--cases-file <path>` (same shape). `--set <label>`
+ * Races the CI triage pipelines of #814, all-LLM, System One, System One
+ * v2 and v3 (what `luca ci-triage` ships: Clef decides rerun or fix, with
+ * a code-or-setup hint; with full Clef, or clef-flash), on hand-labeled
+ * cases: `scripts/ci-triage-bench/cases.json` (the tuning set), or
+ * `--cases-file <path>` (same shape, such as `cases-holdout.json`). `--set <label>`
  * (such as `tuning` or `holdout`) is only stored in the output. Each case
  * runs the pipelines one after the other (never in parallel, so timings are
  * clean). Writes every run's metrics and trace to
  * `<tmpdir>/ci-triage-poc-results.json`, or `--out <path>` (private paths
- * redacted), and prints a per-run table and a summary per pipeline.
+ * redacted), and prints a per-run table and a summary per pipeline. v3 is
+ * scored on its two-step decision; the summary also gives its three-way
+ * verdict (round 3's) and hint accuracy.
  * Read-only on GitHub: the tools only use `gh pr view`, `gh run view` and
  * `gh api` GETs.
  *
- * Usage: bun scripts/ci-triage-bench.ts [--cases-file <path>] [--set <label>]
+ * Usage: bun scripts/ci-triage-bench/bench.ts [--cases-file <path>] [--set <label>]
  *   [--case <id>]... [--pipeline <name>]... [--runs <n>] [--out <path>]
  */
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { benchSummary } from './ci-triage-bench-summary'
-import type { BenchResult } from './ci-triage-bench-summary'
-
-import { runAllLlm } from '../packages/engine/src/ci-triage/all-llm-triage'
-import { runSystemOne } from '../packages/engine/src/ci-triage/system-one-triage'
-import { runSystemOneV2 } from '../packages/engine/src/ci-triage/system-one-v2-triage'
-import { runSystemOneV3 } from '../packages/engine/src/ci-triage/system-one-v3-triage'
+import { runAllLlm } from './all-llm-triage'
 import {
     loadCases,
     parseCases,
     PipelineSchema,
-} from '../packages/engine/src/ci-triage/triage-schemas'
-import type {
-    Pipeline,
-    RunMetrics,
-    TriageCase,
-} from '../packages/engine/src/ci-triage/triage-schemas'
-import type { ClefCredentials } from '../packages/engine/src/jev/clef-client'
-import { loadDecisionModelCredentials } from '../packages/engine/src/jev/decision-model-credentials'
-import { redactPrivatePaths } from '../packages/engine/src/tracker/redact-private-paths'
+    toRunMetrics,
+} from './bench-schemas'
+import type { Pipeline, RunMetrics, TriageCase } from './bench-schemas'
+import { answerLabel, benchResult, benchSummary } from './bench-summary'
+import type { BenchResult } from './bench-summary'
+import { runSystemOne } from './system-one-triage'
+import { runSystemOneV2 } from './system-one-v2-triage'
+
+import { runCiTriage } from '../../packages/engine/src/ci-triage/ci-triage'
+import type { ClefCredentials } from '../../packages/engine/src/jev/clef-client'
+import { loadDecisionModelCredentials } from '../../packages/engine/src/jev/decision-model-credentials'
+import { redactPrivatePaths } from '../../packages/engine/src/tracker/redact-private-paths'
 
 /** Raw results stay out of the repo: they are over the file-size limit. */
 const DEFAULT_RESULTS_FILE = join(tmpdir(), 'ci-triage-poc-results.json')
@@ -52,9 +52,21 @@ const PIPELINES: Record<
     all_llm: runAllLlm,
     system_one: runSystemOne,
     system_one_v2: runSystemOneV2,
-    system_one_v3: (args) => runSystemOneV3(args),
-    system_one_v3_flash: (args) =>
-        runSystemOneV3({ ...args, clef_model: '@cf/cloudflare/clef-flash' }),
+    system_one_v3: async (args) =>
+        toRunMetrics({
+            pipeline: 'system_one_v3',
+            kase: args.kase,
+            result: await runCiTriage(args),
+        }),
+    system_one_v3_flash: async (args) =>
+        toRunMetrics({
+            pipeline: 'system_one_v3_flash',
+            kase: args.kase,
+            result: await runCiTriage({
+                ...args,
+                clef_model: '@cf/cloudflare/clef-flash',
+            }),
+        }),
 }
 
 /** What the bench's flags ask for. */
@@ -144,18 +156,11 @@ for (let run = 1; run <= runs; run += 1) {
     for (const kase of cases) {
         for (const pipeline of pipelines) {
             const metrics = await PIPELINES[pipeline]({ credentials, kase })
-            const verdict_right =
-                metrics.answer === null || metrics.answer.verdict === 'not_sure'
-                    ? null
-                    : metrics.answer.verdict === kase.truth.verdict
-            results.push({
-                ...metrics,
-                run,
-                truth_verdict: kase.truth.verdict,
-                verdict_right,
-            })
+            results.push(
+                benchResult({ metrics, run, truth: kase.truth.verdict })
+            )
             console.error(
-                `run ${run} ${kase.id} ${metrics.pipeline}: ${metrics.answer?.verdict ?? `error: ${metrics.error}`} (${metrics.ms} ms)`
+                `run ${run} ${kase.id} ${metrics.pipeline}: ${metrics.answer === null ? `error: ${metrics.error}` : answerLabel(metrics.answer)} (${metrics.ms} ms)`
             )
         }
     }
@@ -165,7 +170,7 @@ const body = JSON.stringify(
     {
         generated_at: new Date().toISOString(),
         set,
-        cases_file: cases_file ?? 'packages/engine/src/ci-triage/cases.json',
+        cases_file: cases_file ?? 'scripts/ci-triage-bench/cases.json',
         pipelines,
         runs,
         note: 'Clef reports no usage; its input tokens are estimated as ceil(JSON.stringify(request).length / 4). Clairic output tokens are counted but not billed.',
@@ -184,9 +189,9 @@ const rows = results.map((r) =>
         r.pipeline,
         r.answer === null
             ? 'error'
-            : 'confidence' in r.answer
-              ? `${r.answer.verdict} (${r.answer.confidence.toFixed(2)})`
-              : r.answer.verdict,
+            : 'decision' in r.answer
+              ? `${answerLabel(r.answer)} (${r.answer.confidence.toFixed(2)})`
+              : answerLabel(r.answer),
         r.verdict_right === null ? '-' : r.verdict_right ? 'yes' : 'no',
         r.ms,
         r.llm_calls,
@@ -196,7 +201,7 @@ const rows = results.map((r) =>
 )
 console.log(
     [
-        '| run | case | pipeline | verdict | verdict right? | ms | LLM calls | tokens in/out | cost |',
+        '| run | case | pipeline | answer | right? | ms | LLM calls | tokens in/out | cost |',
         '|---|---|---|---|---|---|---|---|---|',
         ...rows.map((row) => `| ${row} |`),
     ].join('\n')

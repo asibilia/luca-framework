@@ -11,7 +11,7 @@ import {
 } from './failure-signals'
 
 /**
- * The plain-code signals of `system_one_v2` (#814). The log lines are
+ * The plain-code signals of `luca ci-triage` (#814). The log lines are
  * excerpts of real failed CI logs, as `trimLog` leaves them.
  */
 

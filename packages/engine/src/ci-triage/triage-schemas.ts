@@ -1,16 +1,15 @@
 import { z } from 'zod'
 
-import rawCases from './cases.json'
-
 /**
- * Shapes for the CI triage POC (#814): the hand-labeled cases, the answer
- * both pipelines give, and what one run of a pipeline costs.
+ * Shapes for `luca ci-triage` (#814): the red run to triage, Clef's
+ * three-way choice, the two-step answer, and what one triage cost.
  */
 
 /**
- * What to do about a red run: `rerun` (flaky or a one-off infra blip),
- * `fix_code` (the change or repo content must change), `fix_setup` (runner,
- * toolchain, secrets or CI config outside the PR must change).
+ * The three choices Clef is asked between: `rerun` (flaky or a one-off
+ * infra blip), `fix_code` (the change or repo content must change),
+ * `fix_setup` (runner, toolchain, secrets or CI config outside the PR must
+ * change). The two-step answer merges the last two into `fix`.
  */
 export const VerdictSchema = z.enum(['rerun', 'fix_code', 'fix_setup'])
 
@@ -21,7 +20,7 @@ export const RunEventSchema = z.enum(['pull_request', 'push'])
 
 export type RunEvent = z.infer<typeof RunEventSchema>
 
-/** One red run to triage, with no label: what `luca ci-triage` builds. */
+/** One red run to triage: what `luca ci-triage` builds. */
 export const TriageTargetSchema = z.object({
     id: z.string().min(1),
     /** `owner/name`. */
@@ -33,7 +32,7 @@ export const TriageTargetSchema = z.object({
     run_id: z.number().int().positive(),
     /**
      * The attempt to triage. Tools read this attempt's jobs and log, and
-     * never report a later one (many of these runs were rerun green).
+     * never report a later one (a run may have been rerun green since).
      */
     attempt: z.number().int().positive().default(1),
     event: RunEventSchema.default('pull_request'),
@@ -41,31 +40,20 @@ export const TriageTargetSchema = z.object({
 
 export type TriageTarget = z.infer<typeof TriageTargetSchema>
 
-/** One red run to triage, with its hand-written label. */
-export const TriageCaseSchema = TriageTargetSchema.extend({
-    truth: z.object({ verdict: VerdictSchema, cause: z.string().min(1) }),
+/** Step 1's answer: rerun, fix, or `not_sure` below the cutoff. */
+export const DecisionSchema = z.enum(['rerun', 'fix', 'not_sure'])
+
+export type Decision = z.infer<typeof DecisionSchema>
+
+/** Step 2's hint, only for `fix`: where the fix likely is, and Clef's share for it. */
+export const FixHintSchema = z.object({
+    kind: z.enum(['code', 'setup']),
+    p: z.number(),
 })
 
-export type TriageCase = z.infer<typeof TriageCaseSchema>
+export type FixHint = z.infer<typeof FixHintSchema>
 
-/** A pipeline's answer. */
-export const TriageAnswerSchema = z.object({
-    verdict: VerdictSchema,
-    cause: z.string().min(1),
-    evidence: z.array(z.string()).catch([]),
-})
-
-export type TriageAnswer = z.infer<typeof TriageAnswerSchema>
-
-/** `system_one_v3`'s verdict: one of the three, or `not_sure` below the cutoff. */
-export const DecidedVerdictSchema = z.enum([
-    ...VerdictSchema.options,
-    'not_sure',
-])
-
-export type DecidedVerdict = z.infer<typeof DecidedVerdictSchema>
-
-/** Clef's probability of each verdict; one Clef left out is 0. */
+/** Clef's probability of each of the three choices; one Clef left out is 0. */
 export const VerdictProbabilitiesSchema = z.object({
     rerun: z.number(),
     fix_code: z.number(),
@@ -75,20 +63,24 @@ export const VerdictProbabilitiesSchema = z.object({
 export type VerdictProbabilities = z.infer<typeof VerdictProbabilitiesSchema>
 
 /**
- * `system_one_v3`'s answer: Clef decides. At or above `cutoff`, `verdict`
- * is Clef's top choice, and one LLM call wrote `cause` and `evidence` for
- * it. Below, `verdict` is `not_sure`, no LLM was called, `cause` is a line
- * built in code from Clairic's facts, and `facts` and `signals` are here
- * for the human who decides.
+ * `luca ci-triage`'s two-step answer. Clef decides `decision` (rerun or
+ * fix, `not_sure` below `cutoff`); `hint` is only a hint, for `fix`. For
+ * rerun and fix, one LLM call wrote `cause` and `evidence` and could not
+ * change the decision. For `not_sure`, no LLM was called, `cause` is a line
+ * built in code from Clairic's facts, and `facts` and `signals` are here for
+ * the human who decides.
  */
-export const ClefDecidedAnswerSchema = z.object({
-    verdict: DecidedVerdictSchema,
+export const CiTriageAnswerSchema = z.object({
+    decision: DecisionSchema,
     decided_by: z.literal('clef'),
-    /** Clef's top probability. */
+    /** The larger of `p_rerun` and `p_fix`. */
     confidence: z.number(),
+    p_rerun: z.number(),
+    /** `fix_code` + `fix_setup`. */
+    p_fix: z.number(),
+    hint: FixHintSchema.nullable(),
+    /** Clef's three-way probabilities. */
     probabilities: VerdictProbabilitiesSchema,
-    /** Clef's two likeliest verdicts, likeliest first. */
-    top2: z.array(z.object({ verdict: VerdictSchema, p: z.number() })),
     cutoff: z.number(),
     clef_model: z.string(),
     cause: z.string(),
@@ -97,22 +89,10 @@ export const ClefDecidedAnswerSchema = z.object({
     signals: z.record(z.string(), z.unknown()).optional(),
 })
 
-export type ClefDecidedAnswer = z.infer<typeof ClefDecidedAnswerSchema>
+export type CiTriageAnswer = z.infer<typeof CiTriageAnswerSchema>
 
-export const PipelineSchema = z.enum([
-    'all_llm',
-    'system_one',
-    'system_one_v2',
-    'system_one_v3',
-    'system_one_v3_flash',
-])
-
-export type Pipeline = z.infer<typeof PipelineSchema>
-
-/** One pipeline run on one case. `error` is set when the run failed. */
-export const RunMetricsSchema = z.object({
-    pipeline: PipelineSchema,
-    case_id: z.string(),
+/** What one triage did and cost. `error` is set when it failed. */
+export const CiTriageResultSchema = z.object({
     ms: z.number(),
     /** Calls to the chat LLM only. */
     llm_calls: z.number().int(),
@@ -121,45 +101,18 @@ export const RunMetricsSchema = z.object({
     input_tokens: z.number().int(),
     output_tokens: z.number().int(),
     cost_usd: z.number(),
-    answer: z.union([ClefDecidedAnswerSchema, TriageAnswerSchema]).nullable(),
+    answer: CiTriageAnswerSchema.nullable(),
     error: z.string().nullable(),
-    /** What the run did: tools called, Clef's picks, Clairic's fields. */
+    /** What the run did: Clairic's inputs and facts, the signals, step times. */
     trace: z.record(z.string(), z.unknown()).optional(),
 })
 
-export type RunMetrics = z.infer<typeof RunMetricsSchema>
+export type CiTriageResult = z.infer<typeof CiTriageResultSchema>
 
 /**
- * Hand-labeled cases from `raw` (a cases file's parsed JSON). Throws when
- * it does not parse, naming `source`: it is data the bench was pointed at,
- * so a bad edit should stop the bench at once.
- *
- * @example
- * parseCases({ raw: JSON.parse(text), source: 'holdout.json' })
- */
-export const parseCases = ({
-    raw,
-    source,
-}: {
-    raw: unknown
-    source: string
-}): TriageCase[] => {
-    const parsed = z.array(TriageCaseSchema).safeParse(raw)
-    if (!parsed.success) {
-        throw new Error(
-            `${source} is invalid: ${z.prettifyError(parsed.error)}`
-        )
-    }
-    return parsed.data
-}
-
-/** The cases in the repo's `cases.json` (the tuning set). Throws when invalid. */
-export const loadCases = (): TriageCase[] =>
-    parseCases({ raw: rawCases, source: 'cases.json' })
-
-/**
- * The question every pipeline answers for a case: about the PR for a
- * `pull_request` run, about the commit for a `push` run. Pure.
+ * The question asked about a run: about the PR for a `pull_request` run,
+ * about the commit for a `push` run. Clairic fills the tool inputs from it.
+ * Pure.
  */
 export const triageQuestion = ({ kase }: { kase: TriageTarget }): string =>
     kase.event === 'push'

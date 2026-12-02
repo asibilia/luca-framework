@@ -2,7 +2,6 @@ import { askClairic } from './clairic-client'
 import type { ClairicField } from './clairic-client'
 import type { createMeter } from './cost'
 import { jobSignals, onlyConfigChanged, runHistory } from './failure-signals'
-import { CLAIRIC_MODEL, INPUT_FIELDS } from './system-one-triage'
 import { gatherEvidence } from './triage-evidence'
 import type { EvidenceInputs } from './triage-evidence'
 import { triageQuestion } from './triage-schemas'
@@ -11,20 +10,38 @@ import type { TriageTarget } from './triage-schemas'
 import type { ClefCredentials } from '../jev/clef-client'
 
 /**
- * The facts and signals `system_one_v2` and `system_one_v3` (#814) share:
+ * The facts and signals `luca ci-triage` (#814) decides from:
  * Clairic fills the tool inputs from the question; plain code gathers every
  * piece of evidence in parallel; Clairic reads each failed job's trimmed
  * log into 7 facts; plain code computes the signals (`failure-signals.ts`);
- * and it all becomes one facts text for the final call and for Clef.
+ * and it all becomes one facts text for Clef and the writer.
  */
 
 export const TIMEOUT_MS = 120_000
 
+/** The Clairic model that fills the tool inputs and reads the logs. */
+export const CLAIRIC_MODEL = '@cf/cloudflare/clairic'
+
+/** Tool inputs Clairic fills from the question. */
+export const INPUT_FIELDS: Record<string, ClairicField> = {
+    repo: { type: 'text', instructions: 'the repository, as owner/name' },
+    pr: { type: 'number', instructions: 'the pull request number' },
+    sha: { type: 'text', instructions: 'the full commit SHA' },
+    run_id: { type: 'number', instructions: 'the workflow run id' },
+    branch: {
+        type: 'text',
+        instructions: "the PR's base branch, usually main",
+    },
+}
+
 /** The most changed files the facts text lists. */
 const MAX_FILES_SHOWN = 60
 
-/** Round 1's log fields without `looks_flaky` and `setup_problem`. */
-const LOG_FIELDS_V2: Record<string, ClairicField> = {
+/**
+ * The facts Clairic reads from each failed job's log: round 1's fields
+ * without its `looks_flaky` and `setup_problem` guesses (dropped in round 2).
+ */
+export const LOG_FIELDS: Record<string, ClairicField> = {
     failing_step: {
         type: 'text',
         instructions: 'the CI step or check that failed',
@@ -97,13 +114,13 @@ export type TriageFacts =
           /** Each failed job's Clairic facts, by job name. */
           job_facts: Record<string, Record<string, unknown>>
           signals: Record<string, unknown>
-          /** The facts text the final call and Clef read. */
+          /** The facts text Clef and the writer read. */
           facts: string
       }
     | { ok: false; error: string }
 
 /**
- * Steps 1 to 4 of `system_one_v2` (and of `system_one_v3`), timed by
+ * Steps 1 to 4 of a triage, timed by
  * `timed`, metered by `meter`, and recorded into `trace` (Clairic's
  * inputs, the tool output sizes, the changed files, the log sizes, the job
  * facts and the signals). Never throws for a failed call: Clairic failing
@@ -183,7 +200,7 @@ export const collectTriageFacts = async ({
                     credentials,
                     model: CLAIRIC_MODEL,
                     state: log,
-                    fields: LOG_FIELDS_V2,
+                    fields: LOG_FIELDS,
                     signal: AbortSignal.timeout(TIMEOUT_MS),
                 })
                 if (!read.ok) {

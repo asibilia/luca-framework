@@ -34,6 +34,8 @@ hold on our own red PRs. If they do, `/luca-watch`, `/luca-unstick` and
 
 ## Design (my calls, open to change)
 
+> **Layout now:** this was the POC's first layout. What ships (`luca ci-triage`, the two-step answer) is in `packages/engine/src/ci-triage/` (see `packages/engine/docs/ci-triage.md`); the race (the all-LLM and System One pipelines, the decoy tools, the cases, and the bench) moved to `scripts/ci-triage-bench/`.
+
 Folder `packages/engine/src/ci-triage/`:
 
 - `triage-schemas.ts`: zod for the case file, tool calls, the final answer `{ verdict, cause, evidence }`, and run metrics.

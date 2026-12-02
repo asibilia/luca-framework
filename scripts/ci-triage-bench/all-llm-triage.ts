@@ -1,12 +1,16 @@
-import { ANSWER_SYSTEM_PROMPT, CHAT_MODEL, parseAnswer } from './answer-prompt'
-import { CI_TOOLS, findTool } from './ci-tools'
-import { createMeter } from './cost'
-import { triageQuestion } from './triage-schemas'
-import type { RunMetrics, TriageAnswer, TriageCase } from './triage-schemas'
-import { chat } from './workers-llm'
-import type { ChatMessage, ChatTool } from './workers-llm'
+import { ANSWER_SYSTEM_PROMPT, parseAnswer } from './answer-prompt'
+import type { RunMetrics, TriageAnswer, TriageCase } from './bench-schemas'
+import { CI_TOOLS, findTool } from './ci-tool-catalog'
 
-import type { ClefCredentials } from '../jev/clef-client'
+import { createMeter } from '../../packages/engine/src/ci-triage/cost'
+import { triageQuestion } from '../../packages/engine/src/ci-triage/triage-schemas'
+import { chat } from '../../packages/engine/src/ci-triage/workers-llm'
+import type {
+    ChatMessage,
+    ChatTool,
+} from '../../packages/engine/src/ci-triage/workers-llm'
+import { CHAT_MODEL } from '../../packages/engine/src/ci-triage/writer-prompt'
+import type { ClefCredentials } from '../../packages/engine/src/jev/clef-client'
 
 /** The most chat turns before the run gives up. */
 export const MAX_TURNS = 8
@@ -105,7 +109,7 @@ export const runAllLlm = async ({
                     const tool = findTool(call.name)
                     return tool === undefined
                         ? `unknown tool ${call.name}`
-                        : // The case's attempt, hidden from the model (see ci-tools.ts).
+                        : // The case's attempt, hidden from the model (see gh-tools.ts).
                           tool.run({
                               ...call.arguments,
                               attempt: kase.attempt,

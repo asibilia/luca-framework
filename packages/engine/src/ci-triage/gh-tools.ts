@@ -1,29 +1,26 @@
 import { z } from 'zod'
 
-import { DECOY_SPECS } from './ci-tools-decoys'
-import type { DecoySpec } from './ci-tools-decoys'
 import { trimLog } from './log-trim'
 
 /**
- * The 40-tool catalog of the CI triage POC (#814): 8 real tools, each a
- * read-only `gh` call (`gh pr view`, `gh run view`, `gh api` GETs), and 32
- * decoys. Tools never throw: a bad argument or a failed `gh` comes back as
- * text, like any tool result a model would read.
+ * The read-only GitHub tools of `luca ci-triage` (#814): 8 tools, each a
+ * read-only `gh` call (`gh pr view`, `gh run view`, `gh api` GETs), with a
+ * name, a description and a JSON Schema of their inputs. Tools never throw:
+ * a bad argument or a failed `gh` comes back as text, like any tool result
+ * a model would read.
  *
- * The run tools take a hidden `attempt` (not in their schema: the pipelines
- * add the case's attempt to every call). With it they read that attempt's
- * jobs and log and list no later attempt, and the history lists only runs
- * that started before this one, so a run that was later rerun green does
- * not give its answer away.
+ * The run tools take a hidden `attempt` (not in their schema: callers add
+ * the run's attempt to every call). With it they read that attempt's jobs
+ * and log and list no later attempt, and the history lists only runs that
+ * started before this one, so a run that was later rerun green does not
+ * give its answer away.
  */
 
 /** The most characters a tool returns. */
 export const TOOL_OUTPUT_CHARS = 20_000
 
-/** What a decoy says. */
-export const DECOY_RESULT = 'not available in this POC'
-
-export type CiTool = {
+/** One read-only `gh` tool. */
+export type GhTool = {
     name: string
     description: string
     /** A JSON Schema object. */
@@ -32,7 +29,6 @@ export type CiTool = {
         properties: Record<string, { type: string; description: string }>
         required: string[]
     }
-    real: boolean
     run: (args: Record<string, unknown>) => Promise<string>
 }
 
@@ -56,7 +52,7 @@ export const gh = async (args: string[]): Promise<string> => {
 const Repo = z.string().regex(/^[^/\s]+\/[^/\s]+$/)
 const Num = z.coerce.number().int().positive()
 const Text = z.string().min(1)
-/** The hidden attempt the pipelines add; absent, the run's latest. */
+/** The hidden attempt callers add; absent, the run's latest. */
 const Attempt = z.coerce.number().int().positive().optional()
 
 const RepoProp = {
@@ -69,8 +65,8 @@ const RunProp = {
     description: 'The GitHub Actions workflow run id.',
 }
 
-/** A real tool whose args are checked by `schema` before `run` sees them. */
-const realTool = <S extends z.ZodType>({
+/** A tool whose args are checked by `schema` before `run` sees them. */
+const ghTool = <S extends z.ZodType>({
     name,
     description,
     properties,
@@ -82,7 +78,7 @@ const realTool = <S extends z.ZodType>({
     properties: Record<string, { type: string; description: string }>
     schema: S
     run: (args: z.infer<S>) => Promise<string>
-}): CiTool => ({
+}): GhTool => ({
     name,
     description,
     parameters: {
@@ -90,7 +86,6 @@ const realTool = <S extends z.ZodType>({
         properties,
         required: Object.keys(properties),
     },
-    real: true,
     run: async (raw) => {
         const parsed = schema.safeParse(raw)
         if (!parsed.success) {
@@ -144,8 +139,9 @@ const attemptFlag = (attempt: number | undefined): string[] =>
 const FAILED_JOBS_JQ =
     '"\\(.databaseId // .id)\\t\\(.name)\\tfailed steps: \\([.steps[] | select(.conclusion == "failure") | .name] | join(", "))"'
 
-const REAL_TOOLS: CiTool[] = [
-    realTool({
+/** All 8 tools. */
+export const GH_TOOLS: GhTool[] = [
+    ghTool({
         name: 'get_pr',
         description:
             'Get a pull request: title, body, state, base and head branches, author, size.',
@@ -164,7 +160,7 @@ const REAL_TOOLS: CiTool[] = [
                 '{number,title,state,base:.baseRefName,head:.headRefName,author:.author.login,mergedAt,additions,deletions,changedFiles,body:(.body // "" | .[0:2000])}',
             ]),
     }),
-    realTool({
+    ghTool({
         name: 'list_pr_files',
         description:
             'List the files a pull request changes, with lines added and removed.',
@@ -172,7 +168,7 @@ const REAL_TOOLS: CiTool[] = [
         schema: z.object({ repo: Repo, pr: Num }),
         run: prFiles,
     }),
-    realTool({
+    ghTool({
         name: 'list_check_runs',
         description:
             'List the CI check runs on a commit, with status and conclusion.',
@@ -195,7 +191,7 @@ const REAL_TOOLS: CiTool[] = [
                 '.check_runs[] | [.name, .status, (.conclusion // "-")] | @tsv',
             ]),
     }),
-    realTool({
+    ghTool({
         name: 'list_failed_jobs',
         description:
             'List the failed jobs of a workflow run: job id, job name, and the names of its failed steps.',
@@ -221,7 +217,7 @@ const REAL_TOOLS: CiTool[] = [
                       `.jobs[] | select(.conclusion == "failure") | ${FAILED_JOBS_JQ}`,
                   ]),
     }),
-    realTool({
+    ghTool({
         name: 'get_job_log',
         description:
             "Read the failed steps' log of one job of a workflow run, trimmed to the lines around its errors.",
@@ -257,7 +253,7 @@ const REAL_TOOLS: CiTool[] = [
             return trimLog({ log: (mine.length > 0 ? mine : lines).join('\n') })
         },
     }),
-    realTool({
+    ghTool({
         name: 'get_test_history',
         description:
             "Recent results (last 10 runs) of the run's workflow on a branch, to see if a failure is new or flaky.",
@@ -310,7 +306,7 @@ const REAL_TOOLS: CiTool[] = [
             return `No runs of this workflow on ${branch}${label}. Last 10 on any branch:\n${await list('')}`
         },
     }),
-    realTool({
+    ghTool({
         name: 'list_run_attempts',
         description:
             'List the attempts of a workflow run, and every workflow run on the same commit, with conclusions.',
@@ -381,7 +377,7 @@ const REAL_TOOLS: CiTool[] = [
             return `Attempts of run ${run_id} up to attempt ${shown}:\n${each.join('')}\nOther runs on ${sha} (first attempt):\n${others.join('\n')}`
         },
     }),
-    realTool({
+    ghTool({
         name: 'list_pr_changesets',
         description:
             'List the changeset files (under .changeset/) a pull request adds or changes.',
@@ -400,22 +396,6 @@ const REAL_TOOLS: CiTool[] = [
     }),
 ]
 
-const decoyTool = ({
-    name,
-    description,
-    properties,
-    required,
-}: DecoySpec): CiTool => ({
-    name,
-    description,
-    parameters: { type: 'object', properties, required },
-    real: false,
-    run: async () => DECOY_RESULT,
-})
-
-/** All 40 tools: the 8 real ones first, then the decoys. */
-export const CI_TOOLS: CiTool[] = [...REAL_TOOLS, ...DECOY_SPECS.map(decoyTool)]
-
 /** A tool by name, or `undefined`. */
-export const findTool = (name: string): CiTool | undefined =>
-    CI_TOOLS.find((tool) => tool.name === name)
+export const findGhTool = (name: string): GhTool | undefined =>
+    GH_TOOLS.find((tool) => tool.name === name)

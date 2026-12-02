@@ -6,7 +6,7 @@
   - If Clef's top probability is at or above the cutoff (0.74, taken from round 2), that is the verdict. One LLM call then writes only the cause and evidence, and it can't change the verdict.
   - Below the cutoff, the answer is **"not sure, ask a human"**, with Clef's top two and the facts. No LLM call is made.
 - **`luca ci-triage` now uses v3**, with full Clef and a 0.74 cutoff. New flags: `--cutoff` and `--clef-model`. `--json` adds `verdict`, `confidence`, `probabilities`, `top2`, `cutoff`, `clef_model` and `decided_by`.
-- **An honest test.** The 15 cases from rounds 1–2 are the tuning set. The **holdout set** is 17 fresh red runs from our repos that nothing was tuned on: 2 rerun, 9 fix_code, 6 fix_setup. Each label was checked against the log, and each rerun has a green run on the same commit. They are in `packages/engine/src/ci-triage/cases-holdout.json`.
+- **An honest test.** The 15 cases from rounds 1–2 are the tuning set. The **holdout set** is 17 fresh red runs from our repos that nothing was tuned on: 2 rerun, 9 fix_code, 6 fix_setup. Each label was checked against the log, and each rerun has a green run on the same commit. They are in `scripts/ci-triage-bench/cases-holdout.json`.
   - Only 2 fresh rerun cases could be found: about 200 of the old red runs have no logs left.
 
 ### Results on the holdout set (17 cases × 2 runs = 34)

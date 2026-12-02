@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
-import { commitFiles, findTool, gh } from './ci-tools'
+import { commitFiles, findGhTool, gh } from './gh-tools'
 import { trimLog } from './log-trim'
 import type { RunEvent } from './triage-schemas'
 
 /**
- * The evidence `system_one_v2` (#814) always gathers, in plain code and in
+ * The evidence `luca ci-triage` (#814) always gathers, in plain code and in
  * parallel, with no tool picking: the PR, the changed files (the PR's, or
  * the commit's for a push run), the attempt's failed jobs and each one's
  * trimmed log, the run's attempts up to this one, the workflow's history
@@ -90,7 +90,7 @@ const runTool = async (
     name: string,
     args: Record<string, unknown>
 ): Promise<string> => {
-    const tool = findTool(name)
+    const tool = findGhTool(name)
     return tool === undefined ? `no tool ${name}` : tool.run(args)
 }
 

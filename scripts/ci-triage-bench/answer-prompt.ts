@@ -1,11 +1,8 @@
-import { TriageAnswerSchema } from './triage-schemas'
-import type { TriageAnswer } from './triage-schemas'
-
-/** The chat model both pipelines use. */
-export const CHAT_MODEL = '@cf/openai/gpt-oss-120b'
+import { TriageAnswerSchema } from './bench-schemas'
+import type { TriageAnswer } from './bench-schemas'
 
 /**
- * The system prompt both pipelines share: the three verdicts, and the JSON
+ * The system prompt the round-1 pipelines (all-LLM, System One) share: the three verdicts, and the JSON
  * answer to end with.
  */
 export const ANSWER_SYSTEM_PROMPT = `You triage red CI runs on pull requests. Decide why the run failed and what to do, with one verdict:

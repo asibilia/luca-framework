@@ -1,7 +1,7 @@
 import uniq from 'lodash/uniq'
 
 /**
- * Plain-code signals for the CI triage POC's `system_one_v2` (#814),
+ * Plain-code signals for `luca ci-triage` (#814),
  * computed from a failed job's trimmed log, Clairic's facts and the run's
  * changed files. They do not decide: the final LLM reads them beside the
  * facts. Every function here is pure.
