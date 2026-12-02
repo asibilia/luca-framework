@@ -1,5 +1,9 @@
 # @luca/board
 
+## 14.0.0-alpha.45
+
+No changes in this release.
+
 ## 14.0.0-alpha.44
 
 No changes in this release.
