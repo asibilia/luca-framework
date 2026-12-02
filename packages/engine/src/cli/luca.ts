@@ -19,7 +19,18 @@
  *                                  says why a PR's CI is red, and whether
  *                                  to rerun or fix it, with a code-or-setup
  *                                  hint for a fix (Clef decides; "not sure"
- *                                  below the cutoff). Read-only
+ *                                  below the cutoff). Read-only on
+ *                                  GitHub; logs each triage on this
+ *                                  computer
+ *   luca ci-triage outcome <run-id> <outcome> [--repo owner/repo]
+ *                  [--note <text>]
+ *                                  writes down what happened to a
+ *                                  triaged run (rerun-passed,
+ *                                  rerun-failed, fixed, unknown)
+ *   luca ci-triage report [--json] [--no-detect]
+ *                                  finds outcomes (read-only), then shows
+ *                                  how Clef did per confidence band and a
+ *                                  suggested cutoff
  *   luca hook <anything>           does nothing, quietly
  *
  * `luca hook` is for old Luca (v13), whose global Claude Code hook runs
@@ -45,7 +56,13 @@ Commands:
                             Say why a PR's CI is red, and whether to rerun or fix it (read-only).
                             Clef decides rerun or fix; a fix gets a hint (code or CI setup), never a decision.
                             Below --cutoff (default 0.74) it says "not sure" and shows Clef's probabilities.
-                            --clef-model: @cf/cloudflare/clef (default) or @cf/cloudflare/clef-flash`
+                            --clef-model: @cf/cloudflare/clef (default) or @cf/cloudflare/clef-flash
+                            Each triage is logged on this computer (~/.local/state/luca/ci-triage/log.jsonl, or LUCA_CI_TRIAGE_LOG).
+  ci-triage outcome <run-id> <rerun-passed | rerun-failed | fixed | unknown> [--repo owner/repo] [--note <text>]
+                            Write down what happened to a triaged run
+  ci-triage report [--json] [--no-detect]
+                            Find outcomes on GitHub (read-only; --no-detect skips it), then show how
+                            Clef did per confidence band and the lowest cutoff with no confident wrong call`
 
 const main = async (): Promise<number> => {
     const [command, ...rest] = Bun.argv.slice(2)
@@ -77,6 +94,14 @@ const main = async (): Promise<number> => {
             return checkCommand({ argv: rest })
         }
         case 'ci-triage': {
+            const [sub, ...after] = rest
+            if (sub === 'outcome' || sub === 'report') {
+                const { ciTriageOutcomeCommand, ciTriageReportCommand } =
+                    await import('./ci-triage-log-command')
+                return sub === 'outcome'
+                    ? ciTriageOutcomeCommand({ argv: after })
+                    : ciTriageReportCommand({ argv: after })
+            }
             const { ciTriageCommand } = await import('./ci-triage-command')
             return ciTriageCommand({ argv: rest })
         }

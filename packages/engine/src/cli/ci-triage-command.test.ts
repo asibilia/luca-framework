@@ -1,7 +1,16 @@
-import { describe, expect, test } from 'bun:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-import { parseCiTriageArgs } from './ci-triage-command'
-import type { CiTriageArgs } from './ci-triage-command'
+import type { Mock } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+
+import { ciTriageCommand, parseCiTriageArgs } from './ci-triage-command'
+import type { CiTriageArgs, CiTriageDeps } from './ci-triage-command'
+
+import { readTriageLog } from '../ci-triage/triage-log'
+import { SHA, triageLine } from '../ci-triage/triage-log-test-helpers'
+import type { CiTriageResult } from '../ci-triage/triage-schemas'
 
 /** `luca ci-triage`'s arguments (#814). */
 
@@ -79,5 +88,142 @@ describe("luca ci-triage's arguments", () => {
         ]) {
             expect(parseCiTriageArgs({ argv })).toBeNull()
         }
+    })
+})
+
+describe('luca ci-triage logs each triage that ran', () => {
+    let dir = ''
+    let log_path = ''
+    let out: Mock<typeof console.log>
+    let err: Mock<typeof console.error>
+    beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'ci-triage-cmd-'))
+        log_path = join(dir, 'log.jsonl')
+        out = spyOn(console, 'log').mockImplementation(() => {})
+        err = spyOn(console, 'error').mockImplementation(() => {})
+    })
+    afterEach(() => {
+        out.mockRestore()
+        err.mockRestore()
+        rmSync(dir, { recursive: true, force: true })
+    })
+
+    const answered: CiTriageResult = {
+        ms: 1000,
+        llm_calls: 1,
+        model_calls: {},
+        input_tokens: 1,
+        output_tokens: 1,
+        cost_usd: 0.002,
+        error: null,
+        answer: {
+            decision: 'fix',
+            decided_by: 'clef',
+            confidence: 0.9,
+            p_rerun: 0.1,
+            p_fix: 0.9,
+            hint: { kind: 'code', p: 0.8 },
+            probabilities: { rerun: 0.1, fix_code: 0.72, fix_setup: 0.18 },
+            cutoff: 0.74,
+            clef_model: '@cf/cloudflare/clef',
+            cause: 'a test broke',
+            evidence: ['line 1'],
+        },
+    }
+
+    /** Fakes for everything outside the command, writing to the temp log. */
+    const fakes = (
+        result: CiTriageResult,
+        over: Partial<CiTriageDeps> = {}
+    ): Partial<CiTriageDeps> => ({
+        loadCredentials: async () => ({
+            ok: true,
+            account_id: 'acct',
+            api_token: 'token',
+            file: 'env',
+        }),
+        findRedRun: async () => ({
+            run: { run_id: 345, sha: SHA, attempt: 1, event: 'pull_request' },
+            note: '',
+        }),
+        runTriage: async () => result,
+        log_path,
+        now: () => '2026-12-01T10:00:00.000Z',
+        ...over,
+    })
+
+    test('an answered triage appends one triage entry', async () => {
+        const code = await ciTriageCommand({
+            argv: ['me/repo#12'],
+            deps: fakes(answered),
+        })
+
+        expect(code).toBe(0)
+        expect(readTriageLog({ path: log_path })).toEqual({
+            entries: [triageLine()],
+            skipped: 0,
+        })
+        expect(err).not.toHaveBeenCalled()
+    })
+
+    test('a failed triage is logged too, with its error, and exits 1', async () => {
+        const code = await ciTriageCommand({
+            argv: ['me/repo#12'],
+            deps: fakes({ ...answered, answer: null, error: 'Clef: down' }),
+        })
+
+        expect(code).toBe(1)
+        expect(readTriageLog({ path: log_path }).entries).toEqual([
+            triageLine({
+                decision: null,
+                confidence: null,
+                p_rerun: null,
+                p_fix: null,
+                hint: null,
+                decided_by: null,
+                error: 'Clef: down',
+            }),
+        ])
+    })
+
+    test('a failed log write leaves the exit code and the --json stdout alone, with one warning', async () => {
+        for (const appendLog of [
+            () => ({ ok: false as const, error: 'disk full' }),
+            () => {
+                throw new Error('boom')
+            },
+        ]) {
+            out.mockClear()
+            err.mockClear()
+            const code = await ciTriageCommand({
+                argv: ['me/repo#12', '--json'],
+                deps: fakes(answered, { appendLog }),
+            })
+
+            expect(code).toBe(0)
+            expect(out.mock.calls).toHaveLength(1)
+            expect(JSON.parse(String(out.mock.calls[0]?.[0])).decision).toBe(
+                'fix'
+            )
+            expect(err.mock.calls).toHaveLength(1)
+            expect(String(err.mock.calls[0]?.[0])).toContain(
+                'could not write the CI triage log'
+            )
+        }
+    })
+
+    test('no red run: nothing is logged', async () => {
+        const code = await ciTriageCommand({
+            argv: ['me/repo#12'],
+            deps: fakes(answered, {
+                findRedRun: async () => ({
+                    run: null,
+                    note: 'CI is not red on me/repo#12.',
+                }),
+            }),
+        })
+
+        expect(code).toBe(0)
+        expect(readTriageLog({ path: log_path }).entries).toEqual([])
     })
 })

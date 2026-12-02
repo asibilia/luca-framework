@@ -224,6 +224,10 @@ _Avoid_: thinking budget, reasoning level
 `luca ci-triage`'s read-only answer to "CI is red on this PR: why, and rerun or fix?". Clef decides rerun or fix when it is sure enough (its own cutoff, 0.74 by default, not the confidence bar), and otherwise says "not sure, ask a human". A fix also gets a hint, code or CI setup, which is never a decision.
 _Avoid_: CI doctor, failure classifier
 
+**CI triage log**:
+The record, on this computer only, of every CI triage that ran and of what then happened to each run (an **outcome**: rerun passed, rerun failed, fixed, or unknown). `luca ci-triage report` reads it to see how Clef did at each confidence and to suggest a cutoff.
+_Avoid_: telemetry, triage journal
+
 ### Seeing the work
 
 **Journal**:

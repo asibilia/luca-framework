@@ -26,6 +26,7 @@ const SKILL_DIR = import.meta.dir
 const skill = await Bun.file(join(SKILL_DIR, 'SKILL.md')).text()
 /** The pages `SKILL.md` sends its reader to for the detail of a stage. */
 const REFERENCES = [
+    'ci-triage.md',
     'judgment-calls.md',
     'plan-file.md',
     'summary-comment.md',
@@ -212,6 +213,43 @@ describe('the luca-pr-address skill', () => {
                 .filter(([, text]) => left_over.test(text))
                 .map(([name]) => name)
         ).toEqual([])
+    })
+
+    test('when a check failed, it triages CI once, writes the verdict to the plan and the summary, and never reruns CI', () => {
+        expect(skill).toContain('`luca ci-triage <owner/repo>#<n> --json`')
+        expect(skill).toMatch(/once per iteration/)
+        expect(skill).toContain("the plan's `## CI triage` section")
+        expect(skill).toContain('`triage failed: <reason>`')
+        expect(skill).toContain(
+            '**Never rerun, cancel, or re-trigger CI,** whatever `luca ci-triage` says.'
+        )
+        const plan = references[REFERENCES.indexOf('plan-file.md')] ?? ''
+        const template = /```markdown\n([\s\S]*?)\n```/.exec(plan)?.[1] ?? ''
+        expect(template).toContain('## CI triage')
+        for (const field of [
+            'run:',
+            'decision:',
+            'confidence:',
+            'p_rerun:',
+            'p_fix:',
+            'hint:',
+            'cause:',
+            'evidence:',
+        ]) {
+            expect(template).toContain(field)
+        }
+        expect(template.indexOf('## CI triage')).toBeLessThan(
+            template.indexOf('## Findings')
+        )
+        const summary =
+            references[REFERENCES.indexOf('summary-comment.md')] ?? ''
+        expect(summary).toContain('CI triage: <decision> (<confidence>)')
+        const triage = references[REFERENCES.indexOf('ci-triage.md')] ?? ''
+        expect(triage).toMatch(
+            /A `rerun`\*\* is reported for the owner, never acted on/
+        )
+        expect(triage).toMatch(/never replaces the finding-by-finding judgment/)
+        expect(triage).toContain('luca ci-triage outcome <run id>')
     })
 
     test('it keeps its promises', () => {

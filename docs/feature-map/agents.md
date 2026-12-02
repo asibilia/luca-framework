@@ -52,7 +52,11 @@ Tests:
 - `packages/engine/src/ci-triage/log-trim.test.ts`
 - `packages/engine/src/ci-triage/failure-signals.test.ts`
 - `packages/engine/src/ci-triage/two-step-decide.test.ts`
+- `packages/engine/src/ci-triage/triage-log.test.ts`
+- `packages/engine/src/ci-triage/triage-outcome.test.ts`
+- `packages/engine/src/ci-triage/triage-report.test.ts`
 - `packages/engine/src/cli/ci-triage-command.test.ts`
+- `packages/engine/src/cli/ci-triage-log-command.test.ts`
 - `packages/engine/src/cli/ci-triage-output.test.ts`
 - `scripts/ci-triage-bench/bench-scoring.test.ts`
 

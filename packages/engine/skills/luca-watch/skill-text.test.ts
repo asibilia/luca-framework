@@ -217,6 +217,35 @@ describe('the luca-watch skill', () => {
         expect(skill).toMatch(/`quiet`[^\n]*call it again/i)
     })
 
+    test('it never reruns, cancels or re-triggers GitHub CI, and takes a triage verdict as evidence', () => {
+        const rule =
+            skill
+                .split('\n')
+                .find((line) => /never rerun[^\n]*GitHub CI/i.test(line)) ?? ''
+        expect(rule).toContain('`gh run rerun`')
+        expect(rule).toMatch(/cancel/i)
+        expect(rule).toMatch(/re-trigger/i)
+        expect(rule).toMatch(/evidence for the owner, never an instruction/i)
+    })
+
+    test("when the run ends with a PR, it reads the PR's CI once and triages a red check into a handoff", () => {
+        expect(
+            linesWith('`ended`').some((line) => /section 9/.test(line))
+        ).toBe(true)
+        expect(skill).toContain('gh pr checks <pr url>')
+        expect(skill).toContain('luca ci-triage <pr url> --json')
+        expect(skill).toContain(
+            "Needs you: the run's PR has red CI. ci-triage says rerun (0.91): <cause>."
+        )
+        expect(skill).toContain('gh run rerun <run id> --failed')
+        expect(skill).toMatch(/still pending[^\n]*Don't wait for them/i)
+        expect(skill).toContain('triage failed: <reason>')
+        expect(skill).toContain('luca ci-triage outcome <run id>')
+        expect(skill).toContain(
+            '2026-10-29T14:03:51Z run ci-triage: rerun 0.91, run 12345678, handed off'
+        )
+    })
+
     test('the glossary has the Watcher, and the run-control feature map names /luca-watch', async () => {
         const glossary = await Bun.file(join(REPO, 'GLOSSARY.md')).text()
         const entry = /\*\*Watcher\*\*:\n([^\n]*)\n(_Avoid_:[^\n]*)/.exec(

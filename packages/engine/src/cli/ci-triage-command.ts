@@ -18,6 +18,11 @@
  * file (`~/.config/luca/.env`). It only reads GitHub (`gh pr view`,
  * `gh api` GETs, `gh run view`): it never reruns, comments or labels.
  *
+ * Every triage that ran is appended to the CI triage log on this computer
+ * (`~/.local/state/luca/ci-triage/log.jsonl`, or `LUCA_CI_TRIAGE_LOG`);
+ * `luca ci-triage outcome` and `luca ci-triage report` read it back
+ * (`ci-triage-log-command.ts`).
+ *
  * Exits 0 with an answer (a "not sure" one too), or when CI is not red; 1
  * when the triage failed or the credentials are missing; 2 on bad
  * arguments.
@@ -35,6 +40,12 @@ import {
 } from '../ci-triage/ci-triage'
 import type { ClefModel } from '../ci-triage/ci-triage'
 import { gh } from '../ci-triage/gh-tools'
+import {
+    appendTriageLog,
+    defaultTriageLogPath,
+    triageEntry,
+} from '../ci-triage/triage-log'
+import type { TriageEntry } from '../ci-triage/triage-log'
 import type { TriageTarget } from '../ci-triage/triage-schemas'
 import { DEFAULT_CUTOFF } from '../ci-triage/two-step-decide'
 import { loadDecisionModelCredentials } from '../jev/decision-model-credentials'
@@ -60,8 +71,16 @@ const PR_REF = /^([^/\s#]+\/[^/\s#]+)#(\d+)$/
 const RunIdSchema = z.coerce.number().int().positive()
 const CutoffSchema = z.coerce.number().gt(0).lte(1)
 
-/** `--name <value>` or `--name=<value>` at `argv[i]`: the value and the next index, or `null`. Pure. */
-const flagValue = ({
+/**
+ * `--name <value>` or `--name=<value>` at `argv[i]`: the value and the
+ * index of the last argument it used, or `null` when `argv[i]` is not that
+ * flag. Pure.
+ *
+ * @example
+ * flagValue({ argv: ['--run', '345'], i: 0, name: '--run' }) // { value: '345', next: 1 }
+ * flagValue({ argv: ['--run=345'], i: 0, name: '--run' }) // { value: '345', next: 0 }
+ */
+export const flagValue = ({
     argv,
     i,
     name,
@@ -236,21 +255,74 @@ const findRedRun = async ({
         : { run: red.run, note: '' }
 }
 
+/** What `luca ci-triage` reaches outside itself; tests swap these. */
+export type CiTriageDeps = {
+    loadCredentials: typeof loadDecisionModelCredentials
+    findRedRun: typeof findRedRun
+    runTriage: typeof runCiTriage
+    /** Appends one entry to the CI triage log; never throws. */
+    appendLog: typeof appendTriageLog
+    /** The CI triage log's path. */
+    log_path: string
+    now: () => string
+}
+
+/** The real ones: Luca's env file, `gh`, Workers AI, and the real log. */
+const realDeps = (): CiTriageDeps => ({
+    loadCredentials: loadDecisionModelCredentials,
+    findRedRun,
+    runTriage: runCiTriage,
+    appendLog: appendTriageLog,
+    log_path: defaultTriageLogPath({ env: process.env, home_dir: homedir() }),
+    now: () => new Date().toISOString(),
+})
+
+/**
+ * Appends a triage to the CI triage log. A failed write never changes the
+ * exit code or stdout: it prints one warning to stderr.
+ */
+const logTriage = ({
+    deps,
+    entry,
+}: {
+    deps: CiTriageDeps
+    entry: TriageEntry
+}): void => {
+    let error: string | null
+    try {
+        const wrote = deps.appendLog({ path: deps.log_path, entry })
+        error = wrote.ok ? null : wrote.error
+    } catch (caught) {
+        error = String(caught)
+    }
+    if (error !== null)
+        console.error(
+            `Warning: could not write the CI triage log (${deps.log_path}): ${error}`
+        )
+}
+
 /**
  * Runs `luca ci-triage` with `argv` (the arguments after `ci-triage`) and
- * returns its exit code.
+ * returns its exit code. Every triage that ran (a red run was found) is
+ * appended to the CI triage log, answered or failed.
+ *
+ * @example
+ * await ciTriageCommand({ argv: ['o/r#12', '--json'] }) // 0
  */
 export const ciTriageCommand = async ({
     argv,
+    deps: given = {},
 }: {
     argv: string[]
+    deps?: Partial<CiTriageDeps>
 }): Promise<number> => {
+    const deps: CiTriageDeps = { ...realDeps(), ...given }
     const args = parseCiTriageArgs({ argv })
     if (args === null) {
         console.error(CI_TRIAGE_USAGE)
         return 2
     }
-    const credentials = await loadDecisionModelCredentials({
+    const credentials = await deps.loadCredentials({
         env: process.env,
         home: homedir(),
     })
@@ -260,7 +332,7 @@ export const ciTriageCommand = async ({
         )
         return 1
     }
-    const { run, note } = await findRedRun(args)
+    const { run, note } = await deps.findRedRun(args)
     if (run === null) {
         console.log(note)
         return note.startsWith('CI is not red') ? 0 : 1
@@ -271,7 +343,7 @@ export const ciTriageCommand = async ({
         pr: args.pr,
         ...run,
     }
-    const result = await runCiTriage({
+    const result = await deps.runTriage({
         credentials: {
             account_id: credentials.account_id,
             api_token: credentials.api_token,
@@ -279,6 +351,16 @@ export const ciTriageCommand = async ({
         kase: target,
         cutoff: args.cutoff,
         clef_model: args.clef_model,
+    })
+    logTriage({
+        deps,
+        entry: triageEntry({
+            target,
+            result,
+            cutoff: args.cutoff,
+            clef_model: args.clef_model,
+            timestamp: deps.now(),
+        }),
     })
     console.log(
         args.json
