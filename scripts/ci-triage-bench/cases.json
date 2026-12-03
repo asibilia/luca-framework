@@ -26,11 +26,11 @@
         }
     },
     {
-        "id": "joes-526",
-        "repo": "asibilia/joes-book--next",
-        "pr": 526,
-        "sha": "0fbe56dbc90ca9add6d3a666cb860ef633bec2d9",
-        "run_id": 45655318466,
+        "id": "private-repo-a-101",
+        "repo": "example-org/private-repo-a",
+        "pr": 101,
+        "sha": "712c47433c0f3c0e6b29317968ca73749cc089fa",
+        "run_id": 90000000101,
         "attempt": 1,
         "event": "pull_request",
         "truth": {
@@ -39,24 +39,24 @@
         }
     },
     {
-        "id": "joes-521",
-        "repo": "asibilia/joes-book--next",
-        "pr": 521,
-        "sha": "6781d76d9976645c829d4dfd7ea918a9b067f75b",
-        "run_id": 43312873984,
+        "id": "private-repo-a-102",
+        "repo": "example-org/private-repo-a",
+        "pr": 102,
+        "sha": "b699f6870f4bdf344610bc2ec3182f83ca339f7c",
+        "run_id": 90000000102,
         "attempt": 1,
         "event": "pull_request",
         "truth": {
             "verdict": "rerun",
-            "cause": "flaky clock-dependent test refreshSetTrending backfill; PR only changed .luca/config.json (test later pinned in #522)"
+            "cause": "flaky clock-dependent test in a backfill job; PR only changed .luca/config.json (test later pinned in a follow-up PR)"
         }
     },
     {
-        "id": "film-308",
-        "repo": "asibilia/film-rank",
-        "pr": 308,
-        "sha": "d910fa2d4c9be79921e5fd4eeab75d0874703f6d",
-        "run_id": 45653888042,
+        "id": "private-repo-b-201",
+        "repo": "example-org/private-repo-b",
+        "pr": 201,
+        "sha": "71a2eb8bc7188d62914bf99c5235f553bb13c085",
+        "run_id": 90000000201,
         "attempt": 1,
         "event": "pull_request",
         "truth": {
@@ -65,11 +65,11 @@
         }
     },
     {
-        "id": "ramora-67",
-        "repo": "asibilia/ramora",
-        "pr": 67,
-        "sha": "b357787e222c0cb4a8e19fc4e40d19cbf2ad72a3",
-        "run_id": 39847046908,
+        "id": "private-repo-c-301",
+        "repo": "example-org/private-repo-c",
+        "pr": 301,
+        "sha": "e48c90e62a9a9bc721245e2117788c770bb7f874",
+        "run_id": 90000000301,
         "attempt": 1,
         "event": "pull_request",
         "truth": {
@@ -91,16 +91,16 @@
         }
     },
     {
-        "id": "heartgold-549",
-        "repo": "asibilia/heartgold-plus",
-        "pr": 549,
-        "sha": "a6a3d3e173093ef223654cbaee1b72f162f8f970",
-        "run_id": 39371460628,
+        "id": "private-repo-d-401",
+        "repo": "example-org/private-repo-d",
+        "pr": 401,
+        "sha": "5f83c969330ffd5a5106ec059f43374f329b9162",
+        "run_id": 90000000401,
         "attempt": 1,
         "event": "push",
         "truth": {
             "verdict": "rerun",
-            "cause": "Cloudflare API returned HTTP 504 (PUT /accounts/***/access/apps/<id>) while setting up Access for the admin page; transient"
+            "cause": "Cloudflare API returned HTTP 504 (PUT /accounts/***/access/apps/<id>) while the deploy set up access rules; transient"
         }
     },
     {
@@ -130,11 +130,11 @@
         }
     },
     {
-        "id": "joes-245",
-        "repo": "asibilia/joes-book--next",
-        "pr": 245,
-        "sha": "10e157cecf5257019e389ce37d16345ecf52cc9e",
-        "run_id": 25006852522,
+        "id": "private-repo-a-103",
+        "repo": "example-org/private-repo-a",
+        "pr": 103,
+        "sha": "8aa89443a4ac35d1635321f47a0950424f50c73f",
+        "run_id": 90000000103,
         "attempt": 1,
         "event": "push",
         "truth": {
@@ -143,37 +143,37 @@
         }
     },
     {
-        "id": "heartgold-588",
-        "repo": "asibilia/heartgold-plus",
-        "pr": 588,
-        "sha": "da80cf3073d244e190240609f3e806624a6e06e1",
-        "run_id": 39673607303,
+        "id": "private-repo-d-402",
+        "repo": "example-org/private-repo-d",
+        "pr": 402,
+        "sha": "160e003610c5b3bbede82e017deaac206e40d451",
+        "run_id": 90000000402,
         "attempt": 1,
         "event": "push",
         "truth": {
             "verdict": "fix_setup",
-            "cause": "release can't sign the app: ANDROID_SIGNING_KEYSTORE, ANDROID_SIGNING_KEYSTORE_PASSWORD, ANDROID_SIGNING_KEY_ALIAS, ANDROID_SIGNING_KEY_PASSWORD are not set (the release script wants them in the runner's main checkout .env.local)"
+            "cause": "release can't sign the app: SIGNING_SECRET, SIGNING_SECRET_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD are not set (the release script wants them in the runner's main checkout .env.local)"
         }
     },
     {
-        "id": "film-1",
-        "repo": "asibilia/film-rank",
-        "pr": 1,
-        "sha": "1e317341574776445c3aecf78e23243f05205c55",
-        "run_id": 29770096420,
+        "id": "private-repo-b-202",
+        "repo": "example-org/private-repo-b",
+        "pr": 202,
+        "sha": "b46c859acce9b8e15401edcd72359dfce6d899a5",
+        "run_id": 90000000202,
         "attempt": 1,
         "event": "push",
         "truth": {
             "verdict": "fix_setup",
-            "cause": "TestFlight deploy: missing p12 certificate secret (\"At least one of p12-filepath or p12-file-base64 must be provided\")"
+            "cause": "app store deploy: missing signing certificate secret (SIGNING_SECRET not set, so the signing step has no certificate to import)"
         }
     },
     {
-        "id": "tmnb-191",
-        "repo": "asibilia/tmnb",
-        "pr": 191,
-        "sha": "2a16b344a99a1241b940c66740d9b3c47fd12462",
-        "run_id": 45656775237,
+        "id": "private-repo-e-501",
+        "repo": "example-org/private-repo-e",
+        "pr": 501,
+        "sha": "dd6375f79bca8658c871f191172e3c9595dac88e",
+        "run_id": 90000000501,
         "attempt": 1,
         "event": "pull_request",
         "truth": {
@@ -182,11 +182,11 @@
         }
     },
     {
-        "id": "turbo-66",
-        "repo": "asibilia/turbo",
-        "pr": 66,
-        "sha": "a2a30b04a09dfa98aa11b136a681a6f49747dd74",
-        "run_id": 43621662209,
+        "id": "private-repo-f-601",
+        "repo": "example-org/private-repo-f",
+        "pr": 601,
+        "sha": "eed41339a6400fc0879d1269988cef0d23731e05",
+        "run_id": 90000000601,
         "attempt": 1,
         "event": "push",
         "truth": {

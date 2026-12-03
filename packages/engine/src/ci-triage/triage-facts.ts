@@ -34,6 +34,52 @@ export const INPUT_FIELDS: Record<string, ClairicField> = {
     },
 }
 
+/**
+ * The most failed jobs one triage reads with Clairic (one call each, in
+ * parallel). A run with more failed jobs has the rest skipped, and the
+ * facts text and the answer's evidence say which.
+ */
+export const MAX_FAILED_JOBS_READ = 5
+
+/**
+ * The first `max` failed jobs' logs (in the order `gh` listed them), and
+ * the names of the jobs past the cap. Pure.
+ *
+ * @example
+ * capFailedJobLogs({ logs: { a: 'x', b: 'y', c: 'z' }, max: 2 })
+ * // { read: { a: 'x', b: 'y' }, skipped: ['c'] }
+ */
+export const capFailedJobLogs = ({
+    logs,
+    max,
+}: {
+    logs: Record<string, string>
+    max: number
+}): { read: Record<string, string>; skipped: string[] } => {
+    const entries = Object.entries(logs)
+    return {
+        read: Object.fromEntries(entries.slice(0, max)),
+        skipped: entries.slice(max).map(([job]) => job),
+    }
+}
+
+/**
+ * One line saying which failed jobs were not read, or `null` when none
+ * were skipped. Pure.
+ *
+ * @example
+ * skippedJobsNote({ skipped: ['lint', 'e2e'] })
+ * // 'Only the first 5 failed jobs were read; skipped 2: lint, e2e'
+ */
+export const skippedJobsNote = ({
+    skipped,
+}: {
+    skipped: string[]
+}): string | null =>
+    skipped.length === 0
+        ? null
+        : `Only the first ${MAX_FAILED_JOBS_READ} failed jobs were read; skipped ${skipped.length}: ${skipped.join(', ')}`
+
 /** The most changed files the facts text lists. */
 const MAX_FILES_SHOWN = 60
 
@@ -114,6 +160,8 @@ export type TriageFacts =
           /** Each failed job's Clairic facts, by job name. */
           job_facts: Record<string, Record<string, unknown>>
           signals: Record<string, unknown>
+          /** Failed jobs past `MAX_FAILED_JOBS_READ`, not read. */
+          skipped_jobs: string[]
           /** The facts text Clef and the writer read. */
           facts: string
       }
@@ -191,11 +239,16 @@ export const collectTriageFacts = async ({
         Object.entries(evidence.logs).map(([job, log]) => [job, log.length])
     )
 
-    // 3. Clairic reads each failed job's log into facts.
+    // 3. Clairic reads each failed job's log into facts, up to the cap.
+    const { read: logs, skipped: skipped_jobs } = capFailedJobLogs({
+        logs: evidence.logs,
+        max: MAX_FAILED_JOBS_READ,
+    })
+    trace.skipped_jobs = skipped_jobs
     const job_facts: Record<string, Record<string, unknown>> = {}
     await timed('clairic_logs', () =>
         Promise.all(
-            Object.entries(evidence.logs).map(async ([job, log]) => {
+            Object.entries(logs).map(async ([job, log]) => {
                 const read = await askClairic({
                     credentials,
                     model: CLAIRIC_MODEL,
@@ -225,7 +278,7 @@ export const collectTriageFacts = async ({
             changed_files: evidence.changed_files,
         }),
         jobs: Object.fromEntries(
-            Object.entries(evidence.logs).map(([job, log]) => [
+            Object.entries(logs).map(([job, log]) => [
                 job,
                 jobSignals({
                     log,
@@ -250,7 +303,10 @@ export const collectTriageFacts = async ({
         `Changesets: ${evidence.changesets.length === 0 ? 'none' : evidence.changesets.join(', ')}`,
         `Failed jobs (attempt ${kase.attempt}):\n${evidence.failed_jobs.map((job) => `- ${job.name}: failed steps: ${job.failed_steps}`).join('\n') || '(none listed)'}`,
         `Facts read from each failed job's log:\n${JSON.stringify(job_facts, null, 2)}`,
+        skippedJobsNote({ skipped: skipped_jobs }),
         `Signals:\n${JSON.stringify(signals, null, 2)}`,
-    ].join('\n\n')
-    return { ok: true, question, job_facts, signals, facts }
+    ]
+        .filter((part) => part !== null)
+        .join('\n\n')
+    return { ok: true, question, job_facts, signals, skipped_jobs, facts }
 }

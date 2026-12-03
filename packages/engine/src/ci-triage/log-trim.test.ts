@@ -37,7 +37,7 @@ describe('trimLog', () => {
             '-   "inserted": 3,',
             '+   "inserted": 0,',
             '  }',
-            '(fail) refreshSetTrending > backfill [0.58ms]',
+            '(fail) backfillJob > backfill [0.58ms]',
         ]
         const out = trimLog({ log: ghLog(lines) })
         expect(out).toContain('-   "inserted": 3,')

@@ -4,7 +4,7 @@ Round 1 is above. This round adds code-computed signals, more flaky cases, and a
 
 ### What changed
 
-- **More cases: 15 instead of 6.** Six are real "rerun" cases, found read-only: runs that failed and then passed on a rerun of the same commit. They are a Cloudflare 504, "other side closed", an npm "Failed to save packument", a GitHub GraphQL error, a 60 s test timeout, and round 1's clock-based test. There are 6 `fix_setup` cases (Bun mismatch ×3, missing signing env, missing p12 secret, the "Actions may not create PRs" repo setting) and 3 `fix_code` cases. The tools read the failed attempt, so a later green rerun can't leak the answer.
+- **More cases: 15 instead of 6.** Six are real "rerun" cases, found read-only: runs that failed and then passed on a rerun of the same commit. They are a Cloudflare 504, "other side closed", an npm "Failed to save packument", a GitHub GraphQL error, a 60 s test timeout, and round 1's clock-based test. There are 6 `fix_setup` cases (Bun mismatch ×3, missing signing env, missing signing certificate secret, the "Actions may not create PRs" repo setting) and 3 `fix_code` cases. The tools read the failed attempt, so a later green rerun can't leak the answer.
 - **New pipeline `system_one_v2`:**
   - No Clef tool-picking. Code always fetches the PR, its changed files, the failed jobs and logs, the run attempts and the base-branch history.
   - Clairic fills the tool inputs, and reads each log into facts only: test, file:line, error, expected/actual.
@@ -31,15 +31,15 @@ Round 1 is above. This round adds code-computed signals, more flaky cases, and a
 | LLM calls | 5.6 | 1 | 1 |
 | Avg cost | $0.0066 | **$0.0022** | $0.0024 |
 
-**Clef cross-check (not used to decide):** 26 / 30 right, about 0.2 s and about $0.0002 per call. Clef is deterministic: same answer both runs. On every case it got right, its top probability was **0.74 or more**. On both cases it got wrong (joes #521, luca #505), its top probability was **about 0.6**.
+**Clef cross-check (not used to decide):** 26 / 30 right, about 0.2 s and about $0.0002 per call. Clef is deterministic: same answer both runs. On every case it got right, its top probability was **0.74 or more**. On both cases it got wrong (private-repo-a #102, luca #505), its top probability was **about 0.6**.
 
 ### What we learned
 
 - **Everything except `rerun` is solved.** All three pipelines get `fix_code` and `fix_setup` right every time.
-- **`rerun` is the hard one, and the signals didn't fix it.** v2's signals were right on joes #521: the failure doesn't touch the change, only config changed, and main was green 8 of 10. The final LLM still answered `fix_code`, because a failing assert "looks like a bug". On luca #174 the npm 409 in the log pulled the model toward "version already exists" in 1 of 2 runs.
+- **`rerun` is the hard one, and the signals didn't fix it.** v2's signals were right on private-repo-a #102: the failure doesn't touch the change, only config changed, and main was green 8 of 10. The final LLM still answered `fix_code`, because a failing assert "looks like a bug". On luca #174 the npm 409 in the log pulled the model toward "version already exists" in 1 of 2 runs.
 - **`touches_change` is too loose on big PRs.** Matching by package said "yes" on luca #505 (41 files changed), which pushed it to `fix_code`. Only file- or test-name matches should count.
 - **Clef's confidence is a usable "not sure" flag.** With a bar of 0.7, Clef would have answered 13 of 15 cases, all right, and flagged the other 2 for a human. Caveat: the bar was picked after seeing these 15 cases, so it still needs checking on new ones.
-- **Clairic still misreads expect diffs.** It put the whole diff in `expected` and `"0"` in `actual` on joes #521. It also had one 60 s latency outlier.
+- **Clairic still misreads expect diffs.** It put the whole diff in `expected` and `"0"` in `actual` on private-repo-a #102. It also had one 60 s latency outlier.
 
 ### Recommendation
 

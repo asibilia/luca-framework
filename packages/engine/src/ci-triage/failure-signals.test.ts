@@ -23,9 +23,9 @@ describe('touchesChange', () => {
         const out = touchesChange({
             changed_files: ['.luca/config.json'],
             texts: [
-                'refreshSetTrending: chain and backfill > backfill: one run over an empty table populates it',
-                'packages/backend/convex/rankings/__tests__/set-trending.test.ts:745',
-                '      at <anonymous> (/home/runner/work/joes-book--next/joes-book--next/packages/backend/convex/rankings/__tests__/set-trending.test.ts:745:31)',
+                'backfillJob: chain and backfill > backfill: one run over an empty table populates it',
+                'packages/backend/src/jobs/__tests__/backfill-job.test.ts:745',
+                '      at <anonymous> (/home/runner/work/app/app/packages/backend/src/jobs/__tests__/backfill-job.test.ts:745:31)',
             ],
         })
         expect(out).toEqual({ value: 'no', matched: [] })
@@ -133,13 +133,13 @@ describe('setup signals', () => {
     test('a missing secret or env var', () => {
         expect(
             families(
-                '##[error]At least one of p12-filepath or p12-file-base64 must be provided',
+                '##[error]At least one of certificate-path or certificate-base64 must be provided',
                 SETUP_FAMILIES
             )
         ).toEqual(['missing_secret'])
         expect(
             families(
-                "Release failed: the app can't be signed: set ANDROID_SIGNING_KEYSTORE, ANDROID_SIGNING_KEY_ALIAS in the main checkout's .env.local",
+                "Release failed: the app can't be signed: set SIGNING_SECRET, SIGNING_KEY_ALIAS in the main checkout's .env.local",
                 SETUP_FAMILIES
             )
         ).toEqual(['missing_secret'])

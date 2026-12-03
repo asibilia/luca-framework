@@ -5,8 +5,12 @@ import { join } from 'node:path'
 import type { Mock } from 'bun:test'
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { ciTriageCommand, parseCiTriageArgs } from './ci-triage-command'
-import type { CiTriageArgs, CiTriageDeps } from './ci-triage-command'
+import {
+    ciTriageCommand,
+    findRedRun,
+    parseCiTriageArgs,
+} from './ci-triage-command'
+import type { CiTriageArgs, CiTriageDeps, GhCall } from './ci-triage-command'
 
 import { readTriageLog } from '../ci-triage/triage-log'
 import { SHA, triageLine } from '../ci-triage/triage-log-test-helpers'
@@ -225,5 +229,83 @@ describe('luca ci-triage logs each triage that ran', () => {
 
         expect(code).toBe(0)
         expect(readTriageLog({ path: log_path }).entries).toEqual([])
+    })
+})
+
+/** `--run` must belong to the PR it's given with (#814). */
+describe("luca ci-triage's --run check", () => {
+    const HEAD = 'b'.repeat(40)
+    const OTHER = 'c'.repeat(40)
+
+    /** A fake `gh`: the PR's head on `fix-branch`, and run 345 as given. */
+    const fakeGh =
+        ({ sha, branch }: { sha: string; branch: string }): GhCall =>
+        async (args) =>
+            args[0] === 'pr'
+                ? `${HEAD}\tfix-branch\n`
+                : `345\t${sha}\t1\tpull_request\tfailure\t2026-12-01T10:00:00Z\t${branch}\n`
+
+    test('a run on the PR head commit is triaged', async () => {
+        const found = await findRedRun({
+            repo: 'me/repo',
+            pr: 12,
+            run_id: 345,
+            run_gh: fakeGh({ sha: HEAD, branch: 'fix-branch' }),
+        })
+        expect(found).toEqual({
+            run: { run_id: 345, sha: HEAD, attempt: 1, event: 'pull_request' },
+            note: '',
+        })
+    })
+
+    test("a run on an older commit of the PR's branch is triaged", async () => {
+        const found = await findRedRun({
+            repo: 'me/repo',
+            pr: 12,
+            run_id: 345,
+            run_gh: fakeGh({ sha: OTHER, branch: 'fix-branch' }),
+        })
+        expect(found.run?.sha).toBe(OTHER)
+    })
+
+    test('a run from another commit and branch is refused with a clear note', async () => {
+        const found = await findRedRun({
+            repo: 'me/repo',
+            pr: 12,
+            run_id: 345,
+            run_gh: fakeGh({ sha: OTHER, branch: 'main' }),
+        })
+        expect(found).toEqual({
+            run: null,
+            note: "Run 345 is not on me/repo#12: it ran cccccccc on main, the PR's head is bbbbbbbb on fix-branch.",
+        })
+    })
+
+    test('the command exits 1 on a run that is not on the PR', async () => {
+        const out = spyOn(console, 'log').mockImplementation(() => {})
+        try {
+            const code = await ciTriageCommand({
+                argv: ['me/repo#12', '--run', '345'],
+                deps: {
+                    loadCredentials: async () => ({
+                        ok: true,
+                        account_id: 'acct',
+                        api_token: 'token',
+                        file: 'env',
+                    }),
+                    findRedRun: (args) =>
+                        findRedRun({
+                            ...args,
+                            run_gh: fakeGh({ sha: OTHER, branch: 'main' }),
+                        }),
+                },
+            })
+            expect(code).toBe(1)
+            expect(String(out.mock.calls[0]?.[0])).toContain(
+                'Run 345 is not on me/repo#12'
+            )
+        } finally {
+            out.mockRestore()
+        }
     })
 })

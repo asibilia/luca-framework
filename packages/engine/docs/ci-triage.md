@@ -11,8 +11,10 @@ luca ci-triage report [--json] [--no-detect]
 ```
 
 Without `--run`, it triages the newest failed workflow run on the PR's head
-commit. With `--run`, it triages that run at its latest attempt. When CI is
-not red, it says so and exits 0.
+commit. With `--run`, it triages that run at its latest attempt, but only
+when the run belongs to the PR: its commit is the PR's head, or it ran on the
+PR's head branch. Otherwise it says so and exits 1. When CI is not red, it
+says so and exits 0.
 
 ## How it works
 
@@ -29,7 +31,9 @@ The code is in `src/ci-triage/`; the entry is `runCiTriage` in
 2. **Clairic facts.** Each failed job's log is trimmed to the lines around
    its errors (`log-trim.ts`), and Clairic reads it into facts: the failing
    step and test, the error message, file and line, expected and actual,
-   and a one-line summary.
+   and a one-line summary. At most 5 failed jobs are read
+   (`MAX_FAILED_JOBS_READ` in `triage-facts.ts`, one Clairic call each); the
+   facts and the answer's evidence name the jobs that were skipped.
 3. **Code signals.** Plain code computes signals from the logs, the facts
    and the changed files (`failure-signals.ts`): whether the failure touches
    the change, whether only config changed, setup-like and transient-like
