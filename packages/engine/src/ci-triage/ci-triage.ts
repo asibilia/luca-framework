@@ -2,7 +2,12 @@ import { z } from 'zod'
 
 import { askClefVerdict } from './clef-verdict'
 import { createMeter } from './cost'
-import { collectTriageFacts, createStepTimer, TIMEOUT_MS } from './triage-facts'
+import {
+    collectTriageFacts,
+    createStepTimer,
+    skippedJobsNote,
+    TIMEOUT_MS,
+} from './triage-facts'
 import type {
     CiTriageAnswer,
     CiTriageResult,
@@ -147,6 +152,8 @@ export const runCiTriage = async ({
             cutoff,
         })
         const summary = factsSummary({ job_facts: read.job_facts })
+        const skipped = skippedJobsNote({ skipped: read.skipped_jobs })
+        const skippedEvidence = skipped === null ? [] : [skipped]
         const base = {
             decided_by: 'clef' as const,
             confidence: decided.confidence,
@@ -164,7 +171,7 @@ export const runCiTriage = async ({
                     ...base,
                     decision,
                     cause: summary,
-                    evidence: [],
+                    evidence: skippedEvidence,
                     facts: read.job_facts,
                     signals: read.signals,
                 },
@@ -218,7 +225,10 @@ export const runCiTriage = async ({
                 ...base,
                 decision,
                 cause: explanation?.cause ?? summary,
-                evidence: explanation?.evidence ?? [],
+                evidence: [
+                    ...(explanation?.evidence ?? []),
+                    ...skippedEvidence,
+                ],
             },
             null
         )

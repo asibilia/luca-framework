@@ -167,14 +167,25 @@ export const parseCiTriageArgs = ({
 /** The run to triage: its commit, attempt and event. */
 type RedRun = Omit<TriageTarget, 'id' | 'repo' | 'pr'>
 
-/** A run row: `id<TAB>sha<TAB>attempt<TAB>event<TAB>conclusion<TAB>created`. */
+/**
+ * A run row:
+ * `id<TAB>sha<TAB>attempt<TAB>event<TAB>conclusion<TAB>created<TAB>branch`.
+ */
 const RUN_ROW =
-    '[.id, .head_sha, .run_attempt, .event, (.conclusion // .status), .created_at] | @tsv'
+    '[.id, .head_sha, .run_attempt, .event, (.conclusion // .status), .created_at, (.head_branch // "")] | @tsv'
 
-const readRow = (line: string): { run: RedRun; conclusion: string } | null => {
-    const [id = '', sha = '', attempt = '', event = '', conclusion = ''] = line
-        .trim()
-        .split('\t')
+const readRow = (
+    line: string
+): { run: RedRun; conclusion: string; branch: string } | null => {
+    const [
+        id = '',
+        sha = '',
+        attempt = '',
+        event = '',
+        conclusion = '',
+        ,
+        branch = '',
+    ] = line.trim().split('\t')
     if (!/^\d+$/.test(id) || !/^[0-9a-f]{40}$/.test(sha)) return null
     return {
         run: {
@@ -184,25 +195,80 @@ const readRow = (line: string): { run: RedRun; conclusion: string } | null => {
             event: event.startsWith('pull_request') ? 'pull_request' : 'push',
         },
         conclusion,
+        branch,
     }
 }
 
 /**
- * The run to triage: `run_id` as it is now, or the newest failed run on
- * the PR's head commit. `null` with a note when there is none.
+ * Why a `--run` doesn't belong to the PR, or `null` when it does: its
+ * commit is the PR's head, or it ran on the PR's head branch. Pure.
+ *
+ * @example
+ * runNotOnPrNote({ repo: 'o/r', pr: 12, run_id: 345, run_sha: OLD, run_branch: 'fix', head_sha: HEAD, head_branch: 'fix' }) // null
+ * runNotOnPrNote({ repo: 'o/r', pr: 12, run_id: 345, run_sha: OLD, run_branch: 'main', head_sha: HEAD, head_branch: 'fix' })
+ * // "Run 345 is not on o/r#12: it ran 0123abcd on main, the PR's head is 89abcdef on fix."
  */
-const findRedRun = async ({
+export const runNotOnPrNote = ({
     repo,
     pr,
     run_id,
+    run_sha,
+    run_branch,
+    head_sha,
+    head_branch,
+}: {
+    repo: string
+    pr: number
+    run_id: number
+    run_sha: string
+    run_branch: string
+    head_sha: string
+    head_branch: string
+}): string | null =>
+    run_sha === head_sha || (run_branch !== '' && run_branch === head_branch)
+        ? null
+        : `Run ${run_id} is not on ${repo}#${pr}: it ran ${run_sha.slice(0, 8)} on ${run_branch || 'an unknown branch'}, the PR's head is ${head_sha.slice(0, 8)} on ${head_branch}.`
+
+/** What `findRedRun` reads with: `gh` with its arguments, as text. */
+export type GhCall = (args: string[]) => Promise<string>
+
+/**
+ * The run to triage: `run_id` as it is now, when it ran on the PR's head
+ * commit or head branch, or else the newest failed run on the PR's head
+ * commit. `null` with a note when there is none, or when `run_id` belongs
+ * to another commit and branch.
+ */
+export const findRedRun = async ({
+    repo,
+    pr,
+    run_id,
+    run_gh,
 }: {
     repo: string
     pr: number
     run_id: number | null
+    run_gh: GhCall
 }): Promise<{ run: RedRun | null; note: string }> => {
+    const [head = '', head_branch = ''] = (
+        await run_gh([
+            'pr',
+            'view',
+            String(pr),
+            '-R',
+            repo,
+            '--json',
+            'headRefOid,headRefName',
+            '-q',
+            '[.headRefOid, .headRefName] | @tsv',
+        ])
+    )
+        .trim()
+        .split('\t')
+    if (!/^[0-9a-f]{40}$/.test(head))
+        return { run: null, note: `Could not read ${repo}#${pr}: ${head}` }
     if (run_id !== null) {
         const row = readRow(
-            await gh([
+            await run_gh([
                 'api',
                 `repos/${repo}/actions/runs/${run_id}`,
                 '-q',
@@ -214,6 +280,16 @@ const findRedRun = async ({
                 run: null,
                 note: `Run ${run_id} was not found on ${repo}.`,
             }
+        const elsewhere = runNotOnPrNote({
+            repo,
+            pr,
+            run_id,
+            run_sha: row.run.sha,
+            run_branch: row.branch,
+            head_sha: head,
+            head_branch,
+        })
+        if (elsewhere !== null) return { run: null, note: elsewhere }
         if (row.conclusion !== 'failure')
             return {
                 run: null,
@@ -221,23 +297,8 @@ const findRedRun = async ({
             }
         return { run: row.run, note: '' }
     }
-    const head = (
-        await gh([
-            'pr',
-            'view',
-            String(pr),
-            '-R',
-            repo,
-            '--json',
-            'headRefOid',
-            '-q',
-            '.headRefOid',
-        ])
-    ).trim()
-    if (!/^[0-9a-f]{40}$/.test(head))
-        return { run: null, note: `Could not read ${repo}#${pr}: ${head}` }
     const rows = (
-        await gh([
+        await run_gh([
             'api',
             `repos/${repo}/actions/runs?head_sha=${head}&per_page=50`,
             '-q',
@@ -258,7 +319,11 @@ const findRedRun = async ({
 /** What `luca ci-triage` reaches outside itself; tests swap these. */
 export type CiTriageDeps = {
     loadCredentials: typeof loadDecisionModelCredentials
-    findRedRun: typeof findRedRun
+    findRedRun: (args: {
+        repo: string
+        pr: number
+        run_id: number | null
+    }) => ReturnType<typeof findRedRun>
     runTriage: typeof runCiTriage
     /** Appends one entry to the CI triage log; never throws. */
     appendLog: typeof appendTriageLog
@@ -270,7 +335,7 @@ export type CiTriageDeps = {
 /** The real ones: Luca's env file, `gh`, Workers AI, and the real log. */
 const realDeps = (): CiTriageDeps => ({
     loadCredentials: loadDecisionModelCredentials,
-    findRedRun,
+    findRedRun: (args) => findRedRun({ ...args, run_gh: gh }),
     runTriage: runCiTriage,
     appendLog: appendTriageLog,
     log_path: defaultTriageLogPath({ env: process.env, home_dir: homedir() }),

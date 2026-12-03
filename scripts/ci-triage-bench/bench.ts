@@ -14,6 +14,9 @@
  * verdict (round 3's) and hint accuracy.
  * Read-only on GitHub: the tools only use `gh pr view`, `gh run view` and
  * `gh api` GETs.
+ * Cases from private repos are anonymized (`example-org/private-repo-*`,
+ * with fake PR numbers, run ids and SHAs), so only the luca-framework cases
+ * can be run again; select them with `--case`.
  *
  * Usage: bun scripts/ci-triage-bench/bench.ts [--cases-file <path>] [--set <label>]
  *   [--case <id>]... [--pipeline <name>]... [--runs <n>] [--out <path>]

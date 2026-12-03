@@ -53,10 +53,10 @@ Cases (`cases.json`, truth hand-labeled):
 |---|---|---|---|---|---|---|
 | luca-795 | asibilia/luca-framework | 795 | bcce2f2c | 46031402177 | fix_code | lint file-size check: packages/engine/docs/modules-other.md is 5,008 tokens, limit 5,000 |
 | luca-784 | asibilia/luca-framework | 784 | e8efcf57 | 44917823565 | fix_code | feature-map test: a new test file is not listed under a feature in docs/feature-map |
-| joes-526 | asibilia/joes-book--next | 526 | 0fbe56db | 45655318466 | fix_setup | Mac runner has Bun 1.3.14, .bun-version wants 1.4.3 |
-| joes-521 | asibilia/joes-book--next | 521 | 6781d76d | 43312873984 | rerun | flaky clock-dependent test refreshSetTrending backfill; PR only changed .luca/config.json (test later pinned in #522) |
-| film-308 | asibilia/film-rank | 308 | d910fa2d | 45653888042 | fix_setup | Mac runner has Bun 1.3.14, .bun-version pins 1.4.3 |
-| ramora-67 | asibilia/ramora | 67 | b357787e | 39847046908 | fix_code | no changeset file in .changeset/ for the PR |
+| private-repo-a-101 | example-org/private-repo-a | 101 | 712c4743 | 90000000101 | fix_setup | Mac runner has Bun 1.3.14, .bun-version wants 1.4.3 |
+| private-repo-a-102 | example-org/private-repo-a | 102 | b699f687 | 90000000102 | rerun | flaky clock-dependent test in a backfill job; PR only changed .luca/config.json (test later pinned in a follow-up PR) |
+| private-repo-b-201 | example-org/private-repo-b | 201 | 71a2eb8b | 90000000201 | fix_setup | Mac runner has Bun 1.3.14, .bun-version pins 1.4.3 |
+| private-repo-c-301 | example-org/private-repo-c | 301 | e48c90e6 | 90000000301 | fix_code | no changeset file in .changeset/ for the PR |
 
 Use the full 40-char SHAs (`gh run view <id> -R <repo> --json headSha`).
 
@@ -91,7 +91,7 @@ Decoys (32, `real: false`, return `"not available in this POC"`): deploys (list_
 
 - [ ] **Step 1:** curl-probe `gpt-oss-120b` with one tool to learn the reply shape; note it in a comment.
 - [ ] **Step 2:** Implement the four files. `bunx --bun tsc --noEmit` → clean.
-- [ ] **Step 3:** Smoke: a 10-line Bun snippet calls `get_job_log` on `film-308` and `askClairic` with one field → prints sane output.
+- [ ] **Step 3:** Smoke: a 10-line Bun snippet calls `get_job_log` on `private-repo-b-201` and `askClairic` with one field → prints sane output.
 
 ### Task 3: The two pipelines and the bench
 
@@ -121,6 +121,6 @@ System One:
 `scripts/ci-triage-bench.ts`: args `--case <id>` (repeatable; default all), `--runs <n>` (default 1). Runs both pipelines per case sequentially (not in parallel, so timings are clean). Writes `docs/research/ci-triage-poc-results.json` (all RunMetrics + picked tools + Clairic fields) and prints a markdown table: case, pipeline, verdict, verdict right?, ms, LLM calls, tokens in/out, cost. Verdict right = `answer.verdict === truth.verdict`. Cause scoring is done by hand afterwards.
 
 - [ ] **Step 1:** Implement the four files; `bunx --bun tsc --noEmit` clean.
-- [ ] **Step 2:** `bun scripts/ci-triage-bench.ts --case film-308` → both pipelines finish with an answer.
+- [ ] **Step 2:** `bun scripts/ci-triage-bench.ts --case private-repo-b-201` → both pipelines finish with an answer.
 - [ ] **Step 3:** Full run `bun scripts/ci-triage-bench.ts --runs 2` → table printed, JSON written.
 - [ ] **Step 4:** `bun run lint`, `bunx --bun tsc --noEmit`, `timeout 120 bun test packages/engine/src/ci-triage` → all pass. Do not commit.

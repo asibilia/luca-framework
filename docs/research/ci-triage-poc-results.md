@@ -26,10 +26,10 @@ I rebuilt Cloudflare's "System One" CI triage demo and raced it against an all-L
 |---|---|---|
 | luca-framework #795 | lint file-size check: a doc is 5,008 tokens, limit 5,000 | fix_code |
 | luca-framework #784 | a new test file is not in the feature map, and the private-paths lint failed | fix_code |
-| joes-book--next #526 | Mac runner has Bun 1.3.14, `.bun-version` wants 1.4.3 | fix_setup |
-| joes-book--next #521 | a clock-based test failed; the PR only changed `.luca/config.json` (test pinned later in #522) | rerun |
-| film-rank #308 | same Bun mismatch on the Mac runner | fix_setup |
-| ramora #67 | the changeset is missing its `db-reset` token | fix_code |
+| private-repo-a #101 | Mac runner has Bun 1.3.14, `.bun-version` wants 1.4.3 | fix_setup |
+| private-repo-a #102 | a clock-based test failed; the PR only changed `.luca/config.json` (test pinned later in a follow-up PR) | rerun |
+| private-repo-b #201 | same Bun mismatch on the Mac runner | fix_setup |
+| private-repo-c #301 | the changeset is missing its `db-reset` token | fix_code |
 
 ### Results (12 runs per pipeline)
 
@@ -50,12 +50,12 @@ Per case:
 |---|---|---|
 | luca #795 | ✅ ✅ | ✅ ✅ |
 | luca #784 | ✅, then ❌ broken JSON | ✅ ✅ verdict; cause partly wrong (it made up "returns null instead of []") |
-| joes #526 | ✅ ✅ | ✅ ✅ |
-| joes #521 (flaky) | ❌ ❌ no answer after 8 turns | ❌ ❌ said `fix_code` |
-| film #308 | ✅, then ❌ no answer after 8 turns | ✅ ✅ |
-| ramora #67 | ✅ ✅ | ✅ ✅ |
+| private-repo-a #101 | ✅ ✅ | ✅ ✅ |
+| private-repo-a #102 (flaky) | ❌ ❌ no answer after 8 turns | ❌ ❌ said `fix_code` |
+| private-repo-b #201 | ✅, then ❌ no answer after 8 turns | ✅ ✅ |
+| private-repo-c #301 | ✅ ✅ | ✅ ✅ |
 
-I also ran System One once with **full Clef** instead of clef-flash. It got 5 of 6 right, with the same miss on #521, at $0.0027 average. It picked exactly the 4 core tools every time, with no decoys. Clef-flash sometimes added `get_commit`, and at times `rerun_failed_jobs`.
+I also ran System One once with **full Clef** instead of clef-flash. It got 5 of 6 right, with the same miss on private-repo-a #102, at $0.0027 average. It picked exactly the 4 core tools every time, with no decoys. Clef-flash sometimes added `get_commit`, and at times `rerun_failed_jobs`.
 
 ### Where Clef and Clairic helped
 
@@ -66,7 +66,7 @@ I also ran System One once with **full Clef** instead of clef-flash. It got 5 of
 
 ### Where they failed
 
-- **Clef dropped the tool that decides "flaky or not".** Clef never picked `get_pr` or `list_pr_files` (scores under 0.2), so System One never saw that #521 only touched a config file. Without that, a failing assert looks like a real bug. Clef answers each tool alone ("would this help?") and does not see that the deciding evidence is *the diff compared with the failure*.
+- **Clef dropped the tool that decides "flaky or not".** Clef never picked `get_pr` or `list_pr_files` (scores under 0.2), so System One never saw that private-repo-a #102 only touched a config file. Without that, a failing assert looks like a real bug. Clef answers each tool alone ("would this help?") and does not see that the deciding evidence is *the diff compared with the failure*.
 - **Clairic's yes/no guesses were wrong both ways.** `looks_flaky` was true for the Bun-version failure and false for the real flaky test. Don't trust those two fields; let the final LLM decide from the evidence.
 - **Clairic misread a diff.** On #784, expected `[]` vs received `[files…]` came back as an "expected / actual" pair that led the LLM to invent a `null` bug.
 - **It was not much faster.** 22.9 s vs 26.7 s, not 8.1 s vs 25.4 s. Downloading the log takes about 2 s; the rest is model calls, and Clef → Clairic → tools → Clairic → LLM run one after another. I did not measure a per-step breakdown.
@@ -74,7 +74,7 @@ I also ran System One once with **full Clef** instead of clef-flash. It got 5 of
 ### Gotchas
 
 - **Clairic bills far more input than the text sent.** A 12k-char log came to about 49k Clairic input tokens with 9 fields. It looks like each field pass is counted. Clairic was about 87% of System One's tokens. It is still cheap ($0.10/M), but "1.9k tokens" only counts the LLM.
-- **Raw logs don't fit.** At about 225k tokens they are over Clairic's 64k limit (and Clairic rejects oversized input; it does not cut it). Trimming is required. Our first trimming rule dropped the key diff on #521, because the app logs `level: error` lines in passing tests. Fix: windows around strong marks (`(fail)`, `##[error]`, `exited with code`, `expect(`) go in first.
+- **Raw logs don't fit.** At about 225k tokens they are over Clairic's 64k limit (and Clairic rejects oversized input; it does not cut it). Trimming is required. Our first trimming rule dropped the key diff on private-repo-a #102, because the app logs `level: error` lines in passing tests. Fix: windows around strong marks (`(fail)`, `##[error]`, `exited with code`, `expect(`) go in first.
 - **Decoys hurt the all-LLM baseline.** 3 of its 4 failures were turns spent calling decoys (`get_file`, `get_workflow_file`) that return "not available". In the demo all 40 tools were real. So our all-LLM numbers are somewhat worse than a real 40-tool agent's would be.
 - **gpt-oss-120b on Workers AI:** tool-call arguments come back as a JSON string. An assistant turn with `content: null` is rejected with a 400 (send `''`). It reasons before answering, so the default output cap cut answers off (we now send `max_tokens: 4096`). It once returned broken JSON (no JSON mode used).
 - **Clef reports no token usage.** We estimated it as chars/4.
