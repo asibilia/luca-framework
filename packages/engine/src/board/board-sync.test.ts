@@ -102,15 +102,12 @@ const runIntake = async ({ board }: { board: BoardSync }) => {
 
 const nothingToDo = ({ count }: { count: number }): JournalRecord[] =>
     recordsFrom({
-        entries: Array.from(
-            { length: count },
-            (): JournalEntry => ({
-                kind: 'nothing_to_do',
-                ticket: null,
-                role: null,
-                content: { closed_tickets: [] },
-            })
-        ),
+        entries: Array.from({ length: count }, (): JournalEntry => ({
+            kind: 'nothing_to_do',
+            ticket: null,
+            role: null,
+            content: { closed_tickets: [] },
+        })),
     })
 
 describe('board sync: the engine sends its journal to the board', () => {

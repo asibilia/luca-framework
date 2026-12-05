@@ -160,18 +160,16 @@ export const runGates = async ({
     })
     checks.push(...fastChecks.checks)
     checks.push(
-        ...(test_commands?.skipped ?? []).map(
-            ({ run }): GateCheck => ({
-                name: 'test',
-                command: run,
-                ok: true,
-                exit_code: 0,
-                output: '',
-                duration_ms: 0,
-                skipped: true,
-                reason: SKIPPED_BY_PATHS_REASON,
-            })
-        )
+        ...(test_commands?.skipped ?? []).map(({ run }): GateCheck => ({
+            name: 'test',
+            command: run,
+            ok: true,
+            exit_code: 0,
+            output: '',
+            duration_ms: 0,
+            skipped: true,
+            reason: SKIPPED_BY_PATHS_REASON,
+        }))
     )
     // The test cases the gates saw, for the empty-test check (#581).
     const cases = fastChecks.runs.flatMap((run) => run.cases)

@@ -108,16 +108,15 @@ const messageTurns = ({
                 tools.send_message({ to: 'implementer#11', text: TO_ELEVEN })
             },
         },
-        ...rest.map(
-            (turn, index): ScriptedTurn =>
-                index === clashFix
-                    ? {
-                          ...turn,
-                          act: async (_, tools) => {
-                              tools.tool_call('Read')
-                          },
-                      }
-                    : turn
+        ...rest.map((turn, index): ScriptedTurn =>
+            index === clashFix
+                ? {
+                      ...turn,
+                      act: async (_, tools) => {
+                          tools.tool_call('Read')
+                      },
+                  }
+                : turn
         ),
     ]
 }

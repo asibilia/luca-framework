@@ -104,20 +104,19 @@ export const stepsAfter = ({
     decideSteps({
         records: recordsFrom({
             entries: [
-                ...intakePassed({ tickets }).map(
-                    (entry): JournalEntry =>
-                        entry.kind === 'run_started' && budget !== undefined
-                            ? {
-                                  ...entry,
-                                  content: {
-                                      ...entry.content,
-                                      config: {
-                                          ...entry.content.config,
-                                          run_budget_tokens: budget,
-                                      },
+                ...intakePassed({ tickets }).map((entry): JournalEntry =>
+                    entry.kind === 'run_started' && budget !== undefined
+                        ? {
+                              ...entry,
+                              content: {
+                                  ...entry.content,
+                                  config: {
+                                      ...entry.content.config,
+                                      run_budget_tokens: budget,
                                   },
-                              }
-                            : entry
+                              },
+                          }
+                        : entry
                 ),
                 ...withInstalls({ entries }),
             ],

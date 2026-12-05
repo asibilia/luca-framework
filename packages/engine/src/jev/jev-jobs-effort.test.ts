@@ -167,14 +167,12 @@ describe('the agent_effort ask', () => {
                 session_id: 'session-3',
                 message: 'The gates failed.',
             },
-            ...LENS_NAMES.map(
-                (lens): EngineAction => ({
-                    type: 'launch_lens',
-                    lens,
-                    role: lensRole({ lens }),
-                    prompt: `Review as the ${lens} lens.`,
-                })
-            ),
+            ...LENS_NAMES.map((lens): EngineAction => ({
+                type: 'launch_lens',
+                lens,
+                role: lensRole({ lens }),
+                prompt: `Review as the ${lens} lens.`,
+            })),
             { type: 'launch_learner', prompt: 'Learn.' },
         ]
         expect(unasked.flatMap(effortAsks)).toEqual([])

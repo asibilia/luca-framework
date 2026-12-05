@@ -20,7 +20,7 @@ Default to using Bun instead of Node.js.
 - **Changesets are back, fresh**, in pre mode `alpha`. A PR that changes a package needs a changeset (`bunx changeset`); the gate (`.github/workflows/gate.yml`, the PR check) runs `changeset status`. `@alecsibilia/luca`, `@luca/engine`, and `@luca/board` are one `fixed` group, so a changeset for the engine or board bumps the published package too.
 - **Read these before you build.** `GLOSSARY.md` has the domain words. The plan is the wayfinder map, issue #325, "Map: Luca v1 on Paseo + Claude Code".
 - `.luca/config.json` is the engine's config: check commands, test file patterns, test setup files, rule files, and `muninn.vault` (the project's memory vault; memory tooling reads it at that path). Old Luca's data that used to live in `.luca/` is at the tag `old-luca-final`.
-- Install deps: `bun install`. Type check: `bunx --bun tsc --noEmit`.
+- Install deps: `bun install`. Type check (TypeScript 7): `bunx --bun tsc --noEmit`. Lint (oxlint, plus the oxfmt format check): `bun run lint`; fix and format with `bun run lint:fix`.
 
 ## Response approach
 

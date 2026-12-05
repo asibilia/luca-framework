@@ -435,14 +435,13 @@ export const computerChecks = async ({
 }): Promise<DoctorCheck[]> => {
     // With Paseo down, its plugins and the board aren't asked about.
     let paseo_up = true
-    const withPaseo =
-        (run: () => Promise<Found>) => async (): Promise<Found> =>
-            paseo_up
-                ? run()
-                : problem({
-                      detail: "Paseo isn't running, so this wasn't checked.",
-                      fix: PASEO_DOWN_FIX,
-                  })
+    const withPaseo = (run: () => Promise<Found>) => async (): Promise<Found> =>
+        paseo_up
+            ? run()
+            : problem({
+                  detail: "Paseo isn't running, so this wasn't checked.",
+                  fix: PASEO_DOWN_FIX,
+              })
     return checksFor({
         group: 'computer',
         checks: [

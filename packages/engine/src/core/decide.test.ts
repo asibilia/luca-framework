@@ -481,14 +481,12 @@ describe('decision step: intake passes', () => {
             },
             ...snapshot.tickets
                 .filter((ticket) => ticket_numbers.includes(ticket.number))
-                .map(
-                    (ticket): JournalEntry => ({
-                        kind: 'ticket_snapshot',
-                        ticket: ticket.number,
-                        role: null,
-                        content: ticket,
-                    })
-                ),
+                .map((ticket): JournalEntry => ({
+                    kind: 'ticket_snapshot',
+                    ticket: ticket.number,
+                    role: null,
+                    content: ticket,
+                })),
         ]
     }
 
