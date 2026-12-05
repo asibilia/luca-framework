@@ -50,6 +50,7 @@ Tests:
 - `packages/engine/src/core/run-pull-request.e2e.test.ts`
 - `packages/engine/src/tracker/github-tracker-draft.test.ts`
 - `packages/engine/src/core/decide-changesets.test.ts`
+- `packages/engine/src/core/decide-changesets-reviewers.test.ts`
 - `packages/engine/src/core/run-changeset.e2e.test.ts`
 - `packages/engine/src/core/decide-release-labels.test.ts`
 

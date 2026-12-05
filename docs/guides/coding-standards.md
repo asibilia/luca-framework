@@ -1,7 +1,7 @@
 # Luca Framework Coding Standards
 
-> **Version:** 3.0.0
-> **Last Updated:** 2026-09-25
+> **Version:** 3.1.0
+> **Last Updated:** 2026-12-05
 > **Status:** Active
 
 This document defines the coding standards and patterns for the Luca Framework codebase. All contributors and AI-generated code must follow these conventions.
@@ -31,11 +31,12 @@ Luca Framework is a **TypeScript monorepo** using **Bun** as the runtime. It hol
 | Layer       | Technology                                     |
 | ----------- | ---------------------------------------------- |
 | Runtime     | Bun                                            |
-| Language    | TypeScript (strict mode)                       |
+| Language    | TypeScript 7 (strict mode)                     |
 | Validation  | Zod                                            |
 | Collections | Native array methods; Lodash per function      |
 | Tests       | `bun test`                                     |
-| Lint        | ESLint + Prettier                              |
+| Lint        | oxlint                                         |
+| Format      | oxfmt (also sorts imports)                     |
 
 ### Key Commands
 
@@ -44,7 +45,8 @@ bun install                                  # Install dependencies
 bunx --bun tsc --noEmit                      # Type check (leaves out packages/board)
 bunx --bun tsc --noEmit -p packages/board    # Type check the board
 bun test packages                            # Run the tests
-bun run lint                                 # Lint
+bun run lint                                 # Lint, and check the format
+bun run lint:fix                             # Fix what the lint can, then format
 ```
 
 ---
@@ -292,8 +294,9 @@ tickets.sort((a, b) => a.started_seq - b.started_seq) // mutates; use sortBy
 
 ## Verification
 
-The engine's gates are the checks in `.luca/config.json`: the fast tests (`bun test packages scripts --path-ignore-patterns='**/*.e2e.test.ts'`), the slow tests (`bun test .e2e.test`, run at the final review), both type checks (`bunx --bun tsc --noEmit` and `bunx --bun tsc --noEmit -p packages/board`), and the linter (`bun run lint`, which also runs the file size check). All of them must pass. New behavior comes with tests.
+The engine's gates are the checks in `.luca/config.json`: the fast tests (`bun test packages scripts --path-ignore-patterns='**/*.e2e.test.ts'`), the slow tests (`bun test .e2e.test`, run at the final review), both type checks (`bunx --bun tsc --noEmit` and `bunx --bun tsc --noEmit -p packages/board`), and the linter (`bun run lint`, which also runs the format check, the file size check and the private path check). All of them must pass. New behavior comes with tests.
 
+- **Lint and format.** `bun run lint` runs oxlint (`.oxlintrc.json`), then `oxfmt --check` (`.oxfmtrc.json`). The oxlint rules are the ones ESLint ran here before (`@eslint/js` and typescript-eslint recommended, with `no-unused-vars` and `no-explicit-any` as warnings); oxlint's default `unicorn` and `oxc` plugins are off. Formatting and import order are oxfmt's: luca's Prettier options, and imports sorted in the groups ESLint's `import/order` used. `bun run lint:fix` repeats `oxlint --fix` until nothing more is fixed, then runs `oxfmt`. oxlint reads `// eslint-disable-next-line` and `// oxlint-disable-next-line` comments alike.
 - **File size.** A file an agent writes stays under 5,000 tokens, counted as bytes / 4 (so no more than 20,000 bytes). The limit is strict: a file that is already over it must be split the next time it changes. Lockfiles (`bun.lock`), changelogs, `.changeset/` files, generated files (`packages/engine/src/doctor/v13-files.json`, and the bundled `packages/engine/skills/luca-pr-prep/scripts/pr-story.js`) and binary files are skipped. `scripts/check-file-size.ts` checks it: in the pre-commit hook (`.githooks/pre-commit`, on after `bun install`) for the staged files, and in `bun run lint` for every file changed on the branch. The failure message says how to split each kind of file.
 
 ---

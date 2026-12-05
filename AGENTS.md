@@ -20,8 +20,10 @@
 | Action | Command |
 | ------ | ------- |
 | Install deps | `bun install` |
-| Type check | `bunx --bun tsc --noEmit` |
-| Lint (and the file size check) | `bun run lint` |
+| Type check (TypeScript 7) | `bunx --bun tsc --noEmit` |
+| Lint (oxlint, the format check, the file size and private path checks) | `bun run lint` |
+| Fix what the lint and the formatter can | `bun run lint:fix` |
+| Format (oxfmt, which also sorts imports) | `bun run format` |
 | Interactive conventional commit | `bun run commit` |
 
 ## Intent-First Response
@@ -51,8 +53,10 @@ Key patterns:
 - `snake_case` for database/API object keys
 - `camelCase` for React component props (convert at data boundary)
 - Zod schemas with `z.infer<>` for types (never separate interface + schema)
+- The UI kit coming into this repo uses Effect Schema for its schemas and Effect `Context.Service` classes for its services, the one place classes are accepted. Luca's own Zod code moves to Effect Schema later, in its own tickets.
 - No `any` type, no `as` type casting, no `!` assertions
 - File names: `kebab-case.ts`
+- Formatting is oxfmt with `.oxfmtrc.json` (no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents) and its import sorting: Node builtins, `bun`, `react`, other packages, `~/` paths, then relative paths, a blank line between groups, A to Z inside each. Lint rules are in `.oxlintrc.json`. Don't format by hand: run `bun run lint:fix`.
 - Files stay under 5,000 tokens (bytes / 4, so 20,000 bytes). `bun run lint` and the pre-commit hook enforce it; split by responsibility if you go over. See the Verification section of the coding standards.
 
 ## PR Guidelines

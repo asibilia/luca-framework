@@ -35,7 +35,8 @@ bun install                                  # Install dependencies
 bunx --bun tsc --noEmit                      # Type check (leaves out packages/board)
 bunx --bun tsc --noEmit -p packages/board    # Type check the board
 bun test packages                            # Run the tests
-bun run lint                                 # Lint
+bun run lint                                 # Lint (oxlint) and check the format (oxfmt)
+bun run lint:fix                             # Fix what the lint can, then format
 ```
 
 These are the engine's own gates for this repo, set in [`.luca/config.json`](.luca/config.json) along with the test file patterns, the rule files, and the memory vault.

@@ -6,21 +6,18 @@
   "devDependencies": {
     "@alecsibilia/commit": "^1.1.0",
     "@changesets/cli": "^3.0.0",
-    "@eslint/js": "^9",
     "@types/bun": "latest",
-    "eslint": "^9",
-    "eslint-import-resolver-typescript": "^4.4.4",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-prettier": "^5.5.5",
-    "prettier": "^3.8.3",
-    "typescript": "^5.0.0",
-    "typescript-eslint": "^8.59.0"
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "catalog:"
   },
   "private": true,
   "scripts": {
     "commit": "bunx --bun @alecsibilia/commit",
-    "lint": "eslint . && bun scripts/check-file-size.ts && bun scripts/check-private-paths.ts",
-    "lint:fix": "eslint . --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint && bun run format:check && bun scripts/check-file-size.ts && bun scripts/check-private-paths.ts",
+    "lint:fix": "bun scripts/lint-fix.ts",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "version": "changeset version && bun install"
   },
@@ -30,7 +27,7 @@
       "packages/*"
     ],
     "catalog": {
-      "typescript": "^5.0.0",
+      "typescript": "7.0.2",
       "zod": "^4.3.6"
     }
   }

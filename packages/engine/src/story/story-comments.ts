@@ -233,11 +233,11 @@ export const planCommentSync = ({
         if (old.body === body) return []
         return [{ action: 'update', comment_id: old.comment_id, body }]
     })
-    const deletes = own.slice(bodies.length).map(
-        ({ comment_id }): CommentAction => ({
+    const deletes = own
+        .slice(bodies.length)
+        .map(({ comment_id }): CommentAction => ({
             action: 'delete',
             comment_id,
-        })
-    )
+        }))
     return [...writes, ...deletes]
 }

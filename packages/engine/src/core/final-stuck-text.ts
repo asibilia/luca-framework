@@ -53,11 +53,10 @@ export const finalStuckComment = ({
     run_branch: ReplayedWorktree
 }): string => {
     const stuck = review.stuck ?? { reason: 'agent_failed', detail: '' }
-    const tries = Object.entries(review.failed_tries).flatMap(
-        ([role, count]) =>
-            count === undefined || count === 0
-                ? []
-                : [`${plural(count, 'failed try')} by the ${role}`]
+    const tries = Object.entries(review.failed_tries).flatMap(([role, count]) =>
+        count === undefined || count === 0
+            ? []
+            : [`${plural(count, 'failed try')} by the ${role}`]
     )
     const tried = compact([
         review.round > 1 && plural(review.round - 1, 'fix round'),

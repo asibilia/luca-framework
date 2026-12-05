@@ -48,12 +48,10 @@ const shippedFiles = async (): Promise<[string, string][]> => {
         (name) => /\.(md|ts|js|json|sh)$/.test(name) && !name.includes('.test.')
     )
     return Promise.all(
-        files.map(
-            async (name): Promise<[string, string]> => [
-                name,
-                await Bun.file(join(SKILL_DIR, name)).text(),
-            ]
-        )
+        files.map(async (name): Promise<[string, string]> => [
+            name,
+            await Bun.file(join(SKILL_DIR, name)).text(),
+        ])
     )
 }
 

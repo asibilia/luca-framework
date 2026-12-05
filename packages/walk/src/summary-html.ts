@@ -92,11 +92,7 @@ type StoryCommand = { command: string; why: string }
  * owner's own pull request in their own repo (#766), why not, the command
  * to copy and its Copy button.
  */
-const writePart = ({
-    story_command,
-}: {
-    story_command: StoryCommand | null
-}) =>
+const writePart = ({ story_command }: { story_command: StoryCommand | null }) =>
     story_command === null
         ? WRITE
         : [
