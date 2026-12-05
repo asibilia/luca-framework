@@ -1,0 +1,19 @@
+{
+    // The plugin's own type check (TypeScript 7): its tests and test
+    // helpers. The rules are plain JS (oxlint loads them as they are); the
+    // fixtures are code written to break the rules, so they are left out.
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "allowImportingTsExtensions": true,
+        "allowJs": true,
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "types": ["bun"]
+    },
+    "include": ["src/**/*.ts", "testing"],
+    "exclude": ["fixtures"]
+}

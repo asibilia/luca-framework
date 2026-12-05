@@ -1,0 +1,231 @@
+# @alecsibilia/ui-kit
+
+A UI kit for apps on Cloudflare Workers, built on Solid 2 and Effect 4. It gives an app Foldkit's structure (pure models, Messages, Commands) with Solid's fine-grained speed, renders every page as static server HTML with islands, and owns the plumbing around it: the Worker entry, the Vite setup, the build steps, sessions, read caching, rate limits, live rooms and the Alchemy stack, all derived from one resource declaration.
+
+The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every part. The rules and the reasons behind them are in the guides:
+
+| Guide | What it covers |
+| --- | --- |
+| [ui-kit-rules.md](../../docs/guides/ui-kit-rules.md) | The framework rules and the owner's decisions |
+| [ui-kit-architecture.md](../../docs/guides/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
+| [ui-kit-structure.md](../../docs/guides/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` |
+| [ui-kit-live-rooms.md](../../docs/guides/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
+| [ui-kit-page-transitions.md](../../docs/guides/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Hosting | Cloudflare Workers (Paid), Workers Static Assets |
+| Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache |
+| Infra as code | Alchemy 2 |
+| UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`) |
+| Server logic | Effect 4 (server only: no Effect runtime in client chunks) |
+| Tooling | Bun, Vite 8, TypeScript 7, oxlint, oxfmt |
+
+## Install
+
+Not published yet (`0.0.0`); inside this repo, apps use `workspace:*`. Once published:
+
+```bash
+bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
+bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
+    alchemy@2.0.0-beta.87 @alchemy.run/cloudflare@2.0.0-beta.87 \
+    oxlint @alecsibilia/oxlint-plugin-ui-kit
+```
+
+Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (the client navigation's hydration reset is checked against them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers (Vite, the Solid plugin, wrangler, Alchemy) are optional for code that doesn't build or deploy. Yjs and CodeMirror are the kit's own dependencies, reachable only through browser-only subpaths.
+
+The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: app JSX is the kit's closed set, so a raw HTML tag is a type error.
+
+## Subpaths
+
+There is no bare import: every import names its layer. Each subpath is one folder, `src/<subpath>/`. Export conditions guard the wrong side: a server-only subpath in a browser bundle, or a browser-only one in the Worker, fails the build.
+
+| Subpath | Runs in | Holds |
+| --- | --- | --- |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`), `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, the kit errors' plain shapes |
+| `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
+| `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
+| `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
+| `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
+| `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
+| `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
+| `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
+| `/live/cursors` | browser island | `<LiveCursors room>` |
+| `/live/collab` | browser only | `<CollabText doc send>` (Yjs) |
+| `/worker` | Worker | `createWorker`, `defineServerApp`: the request prelude, security headers and CSP, the 404 split, page status probes, the sessions cron |
+| `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
+| `/build` | Bun | The `ui-kit` command |
+| `/alchemy` | Node | `uiKitApp`: the Alchemy stack, stage naming (`prod`, `pr-<n>`), migrations |
+| `/test` | `bun test` | `story()`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
+
+Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `/migrations/*` (the kit's `sessions` table).
+
+## A minimal app
+
+A layer-first app (see [ui-kit-structure.md](../../docs/guides/ui-kit-structure.md)). The demo has a full version of each file.
+
+**1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed server bindings all come from this.
+
+```ts
+export const resources = defineResources({
+    name: 'my-app',
+    compatibility: { date: '2026-11-01', flags: ['nodejs_compat'] },
+    d1: { DB: { migrations: 'migrations' } },
+    sessions: { database: 'DB' }, // the kit's sessions table and its cleanup cron
+    readCache: true, // Workers Cache in front of the Worker
+})
+```
+
+**2. Routes** (`src/routes.ts`): path, render mode, head, a lazy page.
+
+```ts
+export const routes = {
+    Home: {
+        path: '/',
+        render: 'ssr',
+        head: { title: 'Notes', description: 'Your notes.' },
+        page: lazyPage(() => import('./pages/home-page.tsx')),
+    },
+    NotFound: { path: null, render: 'ssr', head: { title: 'Not found', description: '...', robots: 'noindex' }, page: lazyPage(() => import('./pages/not-found-page.tsx')) },
+} as const satisfies RouteTable
+```
+
+**3. Server: a schema, a service, a program, a function.**
+
+```ts
+// src/schemas/notes.schema.ts: wire keys are snake_case
+export const NoteSchema = Schema.Struct({ note_id: Schema.String, text: Schema.String, saved_at: Schema.Number })
+
+// src/server/layer.ts
+export const AppLayer = Layer.mergeAll(NotesRepo.layer) // Context.Service classes, built once
+export const { runApp, runRead, runWithEnv, callServicesLayer } = createRunner({ resources, layer: AppLayer })
+
+// src/server/programs/notes.programs.ts: decode the raw input first
+export const getNoteProgram = (raw: unknown) =>
+    Effect.gen(function* () {
+        const id = yield* decodeInput(IdInput, 'note id')(raw)
+        return yield* (yield* NotesRepo).get(id)
+    })
+
+// src/server/functions/notes.server.ts: every export is a public endpoint
+export const loadNote = GET(async (id: string) => {
+    'use server'
+    return runRead(PRIVATE_READ, getNoteProgram(id))
+})
+export async function saveNote(input: SaveNoteInput) {
+    'use server'
+    return runApp(saveNoteProgram(input))
+}
+```
+
+**4. Registries**: the only importers of server functions.
+
+```ts
+export const notesQueries = createQueryRegistry('notes', { note: loadNote })
+export const notesMutations = createMutationRegistry('notes', {
+    save: { run: saveNote, invalidates: [notesQueries.note] },
+})
+```
+
+**5. A model, a view, an island.**
+
+```ts
+// src/models/notes.model.ts: pure; tested with story()
+export const initNotes = { draft: Draft.None, saveState: SaveState.Idle }
+export function updateNotes(model, msg) {
+    return matchTag(msg, {
+        Edited: ({ text }) => [{ ...model, draft: Draft.editing(text) }, [{ _tag: 'Save', text }]],
+        Saved: ({ result }) => [{ ...model, saveState: savedStateOf(result) }, []],
+    })
+}
+
+// src/commands/notes.commands.ts
+export const notesCommands: CommandHandlers<NotesCommand, NotesMsg> = {
+    Save: (cmd, ctx) => ctx.mutate(notesMutations.save, { text: cmd.text }, (result) => ({ _tag: 'Saved', result })),
+}
+
+// src/islands/notes-island.tsx: reads state, sends Messages, decides nothing
+export default function NotesIsland(props: { readonly noteId: string }) {
+    const [model, send] = createModel({ init: initNotes, update: updateNotes, commands: notesCommands })
+    return (
+        <Query query={notesQueries.note} input={props.noteId} pending={<Spinner label="Loading..." />}
+            ok={(note) => <NoteEditor text={shownText(model(), note)} send={send} />} />
+    )
+}
+
+// src/islands.ts
+export const islands = defineIslands({
+    notes: { wake: 'load', load: () => import('./islands/notes-island.tsx') },
+})
+
+// src/pages/home-page.tsx: static server HTML around the island
+export default function HomePage() {
+    return <Stack gap="lg"><Header title="Notes" /><Island of={islands.notes} props={{ noteId: 'first' }} /></Stack>
+}
+```
+
+Islands that share state use a page model: `definePageModel({ name, init: ({ url }) => ..., update, commands })` in `src/page-models/`, read with `usePageModel(def)` in each island.
+
+**6. The shell and entries.** `src/app.tsx` (`<AppScope>` + `createRoutePages(routes)`), `src/document.tsx` (the HTML document, `<PageNavigation routes>` in the head), `src/entry-client.tsx` (`startIslands(islands, siteSettings)`) and `src/entry-server.tsx` (`createPageRenderer({ manifest, Document, App })`). Copy the demo's: they are a few lines each.
+
+**7. The Worker** (`worker/server-app.ts`, `worker/index.ts`).
+
+```ts
+export const serverApp = defineServerApp({
+    routes,
+    resources,
+    runner: { runApp, runRead, runWithEnv, callServicesLayer },
+    sessions, // createSessions({ resources, lookupUser, onEnded }): the app owns users
+})
+
+import { handleRequest } from 'virtual:solid-ssr-handler'
+export default createWorker({ app: serverApp, render: handleRequest })
+```
+
+An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](../../docs/guides/ui-kit-live-rooms.md)).
+
+**8. Vite and Alchemy.**
+
+```ts
+// vite.config.ts
+export default defineConfig({ plugins: [uiKit({ resources })] })
+
+// alchemy.run.ts: deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
+export default uiKitApp(resources, { appDir: import.meta.dirname })
+```
+
+**9. Scripts** (`package.json`):
+
+```json
+{
+    "dev": "vite",
+    "build": "vite build && ui-kit prerender && ui-kit seo-files",
+    "preview": "ui-kit preview",
+    "check": "ui-kit check"
+}
+```
+
+- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects from the declaration (migrated on first use), and writes `.ui-kit/` (keep it out of git).
+- `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
+- `ui-kit preview [--port N]` runs the built Worker on local workerd with every binding.
+- `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
+
+## Testing
+
+- **Models:** `story(update, init).send(msg).expectModel(...).expectCommands([...])` from `/test`: pure, no DOM, milliseconds. Tests sit next to the code (`src/models/planner.model.test.ts`).
+- **Programs:** run with fake Layers; `fakeD1` (real SQLite, the kit's migrations applied), `fakeR2` and `fakeRateLimit` from `/test` stand in for bindings.
+- **Live rooms:** `fakeRoom`, `fakeSocket`, `connect` and `yClient` from `/test` drive a room with real SQLite and real Yjs.
+- **Kit runtime behavior** (reactivity, hydration ids, fine-grained updates) is tested with probes: a `<name>.probe.ts` that its `<name>.test.ts` runs under `bun --conditions=browser`, since plain `bun test` loads Solid's server build.
+- **Type-level rules** (closed JSX, typed island props and room refs) are `*.check.tsx` files checked by `tsc`.
+- **Build and workerd checks** are `*.e2e.test.ts` (the repo's `slow_test`).
+
+## Lint
+
+Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Rules that need the whole import graph run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (part of the repo's `bun run lint`) and its package contents by `scripts/check-pack.ts`.
+
+## Develop
+
+From the repo root: `bun test packages/ui-kit`, `bunx --bun tsc --noEmit -p packages/ui-kit`, `bun run lint`. `bun run build` in this folder builds `dist/`; packing (`prepack`) points `exports` at it.

@@ -7,9 +7,16 @@ Start with `GLOSSARY.md` for the domain words, then read the README of the packa
 | [../GLOSSARY.md](../GLOSSARY.md) | The domain words: spec, ticket, run, engine, gate, journal, board, and the rest |
 | [../packages/engine/README.md](../packages/engine/README.md) | The engine: how a run moves, crash recovery, reviews, stuck work, the `luca-run` command line, memory, tests |
 | [../packages/board/README.md](../packages/board/README.md) | The board, the Paseo plugin `luca-board`: `/luca-run`, the `engine.event` contract, settings, install, develop |
+| [../packages/ui-kit/README.md](../packages/ui-kit/README.md) | The UI kit (`@alecsibilia/ui-kit`): a Solid 2 + Effect 4 kit for Cloudflare Workers apps. Its stack, install, subpaths, a minimal app, testing and lint |
+| [../packages/ui-kit-demo/README.md](../packages/ui-kit-demo/README.md) | The UI kit's demo app: what each page proves, how to run it, its layout and tests |
 | [agents/](agents/) | How agents use this repo: the [issue tracker](agents/issue-tracker.md), [triage labels](agents/triage-labels.md), and [domain docs](agents/domain.md) |
 | [feature-map/](feature-map/index.md) | The features a user would recognise, how a user reaches each, and the test files that cover it, one page per area. The red check refuses a new test file no page lists (#583, #597) |
 | [guides/coding-standards.md](guides/coding-standards.md) | Coding standards. One of the engine's rule files in `.luca/config.json` |
+| [guides/ui-kit-rules.md](guides/ui-kit-rules.md) | The UI kit's framework rules and the owner's decisions behind them |
+| [guides/ui-kit-architecture.md](guides/ui-kit-architecture.md) | The app architecture the UI kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
+| [guides/ui-kit-structure.md](guides/ui-kit-structure.md) | The UI kit's packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` on the wire |
+| [guides/ui-kit-live-rooms.md](guides/ui-kit-live-rooms.md) | UI kit live rooms: presence, live cursors and collaborative docs on Durable Objects, their protocol and costs |
+| [guides/ui-kit-page-transitions.md](guides/ui-kit-page-transitions.md) | UI kit page transitions: view transitions and speculation rules on every page, client navigation by named section |
 | [migrating-to-v14.md](migrating-to-v14.md) | For v13 users: what's gone, what replaced it, and `luca doctor --fix` |
 
 ## Old Luca
