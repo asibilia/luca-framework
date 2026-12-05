@@ -1,0 +1,30 @@
+{
+    // The demo's type check (TypeScript 7): `bunx --bun tsc --noEmit -p
+    // packages/ui-kit-demo`. App JSX is the kit's closed set: raw HTML tags
+    // are type errors (`jsxImportSource`).
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "allowImportingTsExtensions": true,
+        "jsx": "preserve",
+        "jsxImportSource": "@alecsibilia/ui-kit/ui",
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true,
+        "types": ["bun"]
+    },
+    "include": [
+        "src",
+        "tests",
+        "worker",
+        "scripts",
+        "vite.config.ts",
+        "alchemy.run.ts"
+    ],
+    // Browser checks run against a live server with Playwright, which is not
+    // a repo dependency.
+    "exclude": ["tests/e2e", ".hold"]
+}

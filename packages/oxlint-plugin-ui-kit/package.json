@@ -1,0 +1,48 @@
+{
+    "name": "@alecsibilia/oxlint-plugin-ui-kit",
+    "description": "oxlint rules for apps built on @alecsibilia/ui-kit: dumb views, pure models, layer-first folders and their imports, snake_case schemas",
+    "version": "0.0.0",
+    "license": "Apache-2.0",
+    "author": "Alec Sibilia <sibilia.alec@gmail.com>",
+    "homepage": "https://github.com/asibilia/luca-framework/tree/main/packages/oxlint-plugin-ui-kit#readme",
+    "bugs": {
+        "url": "https://github.com/asibilia/luca-framework/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/asibilia/luca-framework.git",
+        "directory": "packages/oxlint-plugin-ui-kit"
+    },
+    "type": "module",
+    "main": "./src/index.js",
+    "exports": {
+        ".": "./src/index.js",
+        "./recommended.json": "./recommended.json",
+        "./all.json": "./all.json",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "src/",
+        "!src/**/*.test.ts",
+        "recommended.json",
+        "all.json",
+        "README.md",
+        "LICENSE",
+        "CHANGELOG.md"
+    ],
+    "scripts": {
+        "test": "bun test"
+    },
+    "peerDependencies": {
+        "oxlint": ">=1.94.0"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "keywords": [
+        "oxlint",
+        "oxlint-plugin",
+        "ui-kit",
+        "solid"
+    ]
+}

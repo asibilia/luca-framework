@@ -1,0 +1,23 @@
+{
+    // `scripts/build.ts`: emits `dist/` (JS + `.d.ts`) from `src/`. Solid
+    // JSX is kept (`preserve`, as `.jsx` files) for the `solid` export
+    // condition: the app's Solid compiler builds it. Tests, probes, type
+    // checks and fixtures never ship.
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "noEmit": false,
+        "declaration": true,
+        "outDir": "dist",
+        "rootDir": "src",
+        "rewriteRelativeImportExtensions": true,
+        "types": ["bun", "vite/client"]
+    },
+    "include": ["src"],
+    "exclude": [
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+        "src/**/*.probe.ts",
+        "src/**/*.check.tsx",
+        "src/**/fixtures/**"
+    ]
+}

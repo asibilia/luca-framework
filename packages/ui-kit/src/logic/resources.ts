@@ -1,0 +1,217 @@
+import type { AnyLiveRoomsDecl } from '../live/declaration.ts'
+
+/**
+ * The app's Cloudflare resources, declared once (`src/resources.ts`). Pure
+ * data: the Alchemy stack (`uiKitApp`, `@alecsibilia/ui-kit/alchemy`), the
+ * local workerd config (`vite dev` bindings and `ui-kit preview`) and the
+ * server's typed `env` (`bindingsOf`, `@alecsibilia/ui-kit/server`) are all
+ * derived from it, so deploy, dev and code can't drift apart.
+ *
+ * Kit features turn their resources on here:
+ * - `sessions`: the kit's `sessions` table (its migration is applied to the
+ *   named D1 database next to the app's own) and the hourly cleanup cron.
+ * - `liveRooms`: the room Durable Object namespace and its connect limit,
+ *   from the live rooms declaration (`declareLiveRooms`).
+ * - `readCache`: Workers Cache in front of the Worker (shared GET reads).
+ *
+ * @example
+ * ```ts
+ * export const resources = defineResources({
+ *     name: 'my-app',
+ *     compatibility: { date: '2026-11-01', flags: ['nodejs_compat'] },
+ *     d1: { DB: { migrations: 'migrations' } },
+ *     r2: { FILES: {} },
+ *     sessions: { database: 'DB' },
+ *     readCache: true,
+ * })
+ * ```
+ */
+
+/** The slice of Cloudflare's `D1Database` server code uses (structural, so tests pass fakes). */
+export interface D1Binding {
+    prepare(query: string): D1Statement
+    /** Runs the statements in one transaction (all or none). */
+    batch(statements: D1Statement[]): Promise<unknown[]>
+}
+
+/** The slice of D1's prepared statement server code uses. */
+export interface D1Statement {
+    bind(...values: unknown[]): D1Statement
+    first<T = Record<string, unknown>>(): Promise<T | null>
+    /** Runs a write; resolves when it committed. */
+    run(): Promise<unknown>
+    /** Every row (a `SELECT`, or a write with `RETURNING`). */
+    all<T = Record<string, unknown>>(): Promise<{ readonly results: T[] }>
+}
+
+/** The slice of Cloudflare's `R2Bucket` server code uses. */
+export interface R2Binding {
+    put(
+        key: string,
+        value: string,
+        options?: {
+            readonly httpMetadata?: { readonly contentType?: string }
+        }
+    ): Promise<unknown>
+    head(key: string): Promise<unknown>
+}
+
+/** The Workers Rate Limiting binding: counts one call for `key`. */
+export interface RateLimitBinding {
+    limit(options: {
+        readonly key: string
+    }): Promise<{ readonly success: boolean }>
+}
+
+/** The slice of a Durable Object namespace the Worker uses to route to an object. */
+export interface DurableObjectNamespaceBinding {
+    idFromName(name: string): unknown
+    get(id: unknown): { fetch(request: Request): Promise<Response> }
+}
+
+/** A D1 database. `migrations`: the app's SQL folder (relative to the app). */
+export interface D1Decl {
+    readonly migrations?: string
+}
+
+/** A Workers Rate Limiting binding (no backing resource). */
+export interface RateLimitDecl {
+    /** Account-unique namespace id (a positive integer, as a string). */
+    readonly namespaceId: string
+    readonly limit: number
+    /** Seconds: Cloudflare allows 10 or 60. */
+    readonly period: 10 | 60
+}
+
+/** A SQLite-backed Durable Object class the Worker exports. */
+export interface DurableObjectDecl {
+    readonly className: string
+    /** The class migration's tag (`v1`, `v2`, ...); migrations run in tag order. */
+    readonly migrationTag: string
+}
+
+/** Everything an app declares. */
+export interface ResourcesDecl {
+    /** The Worker's name and every resource's base name (stages add `-<stage>`). */
+    readonly name: string
+    readonly compatibility: {
+        readonly date: string
+        readonly flags: readonly string[]
+    }
+    readonly d1?: { readonly [binding: string]: D1Decl }
+    readonly r2?: { readonly [binding: string]: Readonly<Record<never, never>> }
+    readonly rateLimits?: { readonly [binding: string]: RateLimitDecl }
+    readonly durableObjects?: { readonly [binding: string]: DurableObjectDecl }
+    /** The app's own cron triggers (the sessions cleanup adds its own). */
+    readonly crons?: readonly string[]
+    /** Kit sessions: the D1 binding that holds the kit's `sessions` table. */
+    readonly sessions?: {
+        readonly database: string
+        /** The expired-session cleanup's cron (default hourly at :17). */
+        readonly cron?: string
+    }
+    readonly liveRooms?: AnyLiveRoomsDecl
+    /** Workers Cache in front of the Worker. */
+    readonly readCache?: boolean
+}
+
+/** What the sessions cleanup cron defaults to. */
+export const DEFAULT_SESSIONS_CRON = '17 * * * *'
+
+type KeysOf<T> = T extends Readonly<Record<string, unknown>> ? keyof T : never
+
+type LiveRoomBindings<L> = L extends {
+    readonly durableObject: { readonly binding: infer B extends string }
+}
+    ? { readonly [K in B]: DurableObjectNamespaceBinding } & (L extends {
+          readonly connectLimit: { readonly binding: infer C extends string }
+      }
+          ? { readonly [K in C]: RateLimitBinding }
+          : unknown)
+    : unknown
+
+/** The Worker `env` a declaration gives: one typed binding per declared resource. */
+export type EnvOf<R extends ResourcesDecl> = {
+    readonly [K in KeysOf<R['d1']>]: D1Binding
+} & { readonly [K in KeysOf<R['r2']>]: R2Binding } & {
+    readonly [K in KeysOf<R['rateLimits']>]: RateLimitBinding
+} & {
+    readonly [K in KeysOf<R['durableObjects']>]: DurableObjectNamespaceBinding
+} & LiveRoomBindings<R['liveRooms']>
+
+/** One binding's kind, and a method that proves a value is one. */
+export interface BindingSpec {
+    readonly kind: 'D1' | 'R2' | 'rate limit' | 'Durable Object namespace'
+    readonly method: string
+}
+
+/** Every binding a declaration gives, by name (what `bindingsOf` checks). */
+export function bindingSpecsOf(
+    resources: ResourcesDecl
+): Readonly<Record<string, BindingSpec>> {
+    const specs: Record<string, BindingSpec> = {}
+    for (const name of Object.keys(resources.d1 ?? {}))
+        specs[name] = { kind: 'D1', method: 'prepare' }
+    for (const name of Object.keys(resources.r2 ?? {}))
+        specs[name] = { kind: 'R2', method: 'put' }
+    for (const name of Object.keys(resources.rateLimits ?? {}))
+        specs[name] = { kind: 'rate limit', method: 'limit' }
+    for (const name of Object.keys(resources.durableObjects ?? {}))
+        specs[name] = { kind: 'Durable Object namespace', method: 'idFromName' }
+    const rooms = resources.liveRooms
+    if (rooms) {
+        specs[rooms.durableObject.binding] = {
+            kind: 'Durable Object namespace',
+            method: 'idFromName',
+        }
+        if (rooms.connectLimit)
+            specs[rooms.connectLimit.binding] = {
+                kind: 'rate limit',
+                method: 'limit',
+            }
+    }
+    return specs
+}
+
+/**
+ * Checks a declaration: the sessions database must be a declared D1
+ * binding, and no binding name may be declared twice. Returns the problems
+ * (empty when none); `uiKitApp` and the Vite plugin fail on any.
+ */
+export function resourceProblems(resources: ResourcesDecl): string[] {
+    const problems: string[] = []
+    const seen = new Map<string, string>()
+    const groups: [string, Readonly<Record<string, unknown>> | undefined][] = [
+        ['d1', resources.d1],
+        ['r2', resources.r2],
+        ['rateLimits', resources.rateLimits],
+        ['durableObjects', resources.durableObjects],
+    ]
+    for (const [group, entries] of groups) {
+        for (const name of Object.keys(entries ?? {})) {
+            const before = seen.get(name)
+            if (before)
+                problems.push(
+                    `binding "${name}" is declared in both ${before} and ${group}`
+                )
+            seen.set(name, group)
+        }
+    }
+    const db = resources.sessions?.database
+    if (db !== undefined && !(db in (resources.d1 ?? {}))) {
+        problems.push(
+            `sessions.database "${db}" is not a D1 binding declared in d1`
+        )
+    }
+    return problems
+}
+
+/**
+ * Declares the app's resources. Returns the declaration unchanged, typed
+ * exactly (`const`), so `EnvOf<typeof resources>` names every binding.
+ */
+export function defineResources<const R extends ResourcesDecl>(
+    resources: R
+): R {
+    return resources
+}

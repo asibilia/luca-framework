@@ -1,0 +1,229 @@
+/** @jsxImportSource @solidjs/web */
+
+import { getRequestEvent, isServer } from '@solidjs/web'
+import {
+    createContext,
+    createMemo,
+    useContext,
+    type Accessor,
+    type Element as SolidElement,
+} from 'solid-js'
+
+import { currentUrl } from './router.ts'
+
+import {
+    fieldErrorOf,
+    flashViewFor,
+    formFieldsOf,
+    formMessageOf,
+    isFormPending,
+    type FlashView,
+    type FormFields,
+    type FormFlash,
+    type FormStatus,
+} from '../logic/form-state.ts'
+import type { MutationDef } from '../logic/mutation-def.ts'
+import type { Tagged } from '../logic/result.ts'
+import {
+    Field,
+    FormFrame,
+    HiddenInput,
+    Notice,
+    SubmitButton,
+    TextInput,
+} from '../ui/index.ts'
+
+interface FormContextValue {
+    /** The status the form shows: the model's, or a no-JS submission's while the model is Idle. */
+    readonly status: Accessor<FormStatus>
+    /** The value a field renders with (what a no-JS submission typed). */
+    readonly value: (name: string) => string | undefined
+    readonly idPrefix: string
+}
+
+const FormContext = createContext<FormContextValue | null>(null, {
+    name: 'KitForm',
+})
+
+function useForm(part: string): FormContextValue {
+    const form = useContext(FormContext)
+    if (!form) throw new Error(`<${part}> must be inside a kit <Form>.`)
+    return form
+}
+
+/**
+ * This request's no-JS form outcome (`locals.flash`, decoded from Solid's
+ * flash cookie by the Worker / dev middleware). Server only.
+ */
+function requestFlash(): FormFlash | undefined {
+    if (!isServer) return undefined
+    const flash = getRequestEvent()?.locals?.formFlash as FormFlash | undefined
+    return flash && typeof flash === 'object' ? flash : undefined
+}
+
+export interface FormProps<Input, T, E extends Tagged> {
+    /** The registered mutation this form runs (`featureMutations.key`). */
+    readonly mutation: MutationDef<Input, T, E>
+    /** The form's status from its model (`formSubmitting`, `formStatusOf(result)`). */
+    readonly status: FormStatus
+    /** With JS: the form's fields; send a Message (`(fields) => send({ _tag: "Submitted", fields })`). */
+    readonly onSubmit: (fields: FormFields) => void
+    /**
+     * Where a no-JS submission goes after success (the `_next` hidden field
+     * the server's `formActionHandler` reads; built with `hrefFor`). Without
+     * it, success comes back to this page (`_return`). With JS, `update`
+     * decides (a `navigate` Command).
+     */
+    readonly next?: string
+    /**
+     * Shown while the form's status is `Succeeded`: after a JS submit (the
+     * model's status) and after a no-JS post that came back to this page
+     * (the flash outcome), so both ways show the same confirmation.
+     */
+    readonly success?: SolidElement
+    readonly testId?: string
+    readonly children: SolidElement
+}
+
+/**
+ * A form bound to a registered mutation. Works without JS and is enhanced
+ * when JS runs:
+ *
+ * - **Without JS**, it is a real `<form method="post" action={mutation.url}>`:
+ *   the browser posts the fields to the server function; the server's
+ *   `formActionHandler` answers 303 to `_next` on success, else back to
+ *   this page (`_return`), with the outcome in a one-shot flash
+ *   (`locals.formFlash`), and this form renders that outcome:
+ *   field errors from `ValidationFailed.field_errors` at their fields, other
+ *   failures as a notice, the typed values back in their inputs, and
+ *   `success` after a success that came back to this page.
+ * - **With JS**, a submit sends `onSubmit(fields)` (a Message). The model
+ *   returns a Command that runs the mutation (`ctx.mutate`), and its result
+ *   comes back as a Message whose `update` sets `status`
+ *   (`formStatusOf(result)`): pending, field errors and the notice all
+ *   come from `status`, as data, and so does `success`.
+ *
+ * Fields are `<FormField name label />`; the button is `<FormSubmit>`.
+ * Both read this form's status (closed parts: no error props to wire).
+ *
+ * @example
+ * ```tsx
+ * <Form mutation={accountMutations.signIn} status={signIn().form}
+ *   onSubmit={(fields) => send({ _tag: "SignInSubmitted", fields })} next={nextHref(signIn())}>
+ *   <FormField name="displayName" label="Display name" autocomplete="nickname" />
+ *   <FormSubmit pendingLabel="Signing in...">Sign in</FormSubmit>
+ * </Form>
+ * ```
+ */
+export function Form<Input, T, E extends Tagged>(
+    props: FormProps<Input, T, E>
+): SolidElement {
+    const url = props.mutation.url
+    // Serialized into the hydration payload: the browser adopts what the
+    // server rendered (a no-JS outcome), so hydration matches.
+    const flash = createMemo(
+        async (): Promise<FlashView> => flashViewFor(requestFlash(), url),
+        {
+            ssrSource: 'server',
+        }
+    )
+    const status = createMemo<FormStatus>(() =>
+        props.status._tag === 'Idle' ? flash().status : props.status
+    )
+    // Stable for the form's life (the flash never changes after render), so
+    // an input's server value never resets what the user typed since.
+    const value = (name: string): string | undefined => flash().values[name]
+    const context: FormContextValue = {
+        status,
+        value,
+        idPrefix: `form-${props.mutation.id.replace(/[^A-Za-z0-9_-]/g, '-')}`,
+    }
+    const message = () => formMessageOf(status())
+    // Where the server's form handler sends a no-JS post back to (pages send
+    // no Referer: `Referrer-Policy: no-referrer`).
+    const returnTo = currentUrl()
+
+    return (
+        <FormContext value={context}>
+            <FormFrame
+                action={url}
+                testId={props.testId}
+                busy={isFormPending(status())}
+                onSubmit={(data) => props.onSubmit(formFieldsOf(data))}
+            >
+                {message() ? (
+                    <Notice
+                        tone="danger"
+                        title="Couldn't submit"
+                        description={message()}
+                    />
+                ) : null}
+                {status()._tag === 'Succeeded' ? props.success : null}
+                <HiddenInput name="_return" value={returnTo} />
+                {props.next ? (
+                    <HiddenInput name="_next" value={props.next} />
+                ) : null}
+                {props.children}
+            </FormFrame>
+        </FormContext>
+    )
+}
+
+/**
+ * A labelled text field of the enclosing `<Form>`: its error (from the
+ * form's status) shows under it, and a no-JS re-render keeps what was typed
+ * (never for `type="password"`).
+ */
+export function FormField(props: {
+    readonly name: string
+    readonly label: string
+    readonly type?: 'text' | 'email' | 'password' | 'search'
+    readonly autocomplete?: string
+    readonly hint?: string
+    readonly required?: boolean
+    /** Prefilled value when the form has nothing typed (e.g. the current display name). */
+    readonly initial?: string
+    readonly testId?: string
+}): SolidElement {
+    const form = useForm('FormField')
+    const id = `${form.idPrefix}-${props.name}`
+    const error = () => fieldErrorOf(form.status(), props.name)
+    const typed = () =>
+        props.type === 'password'
+            ? undefined
+            : (form.value(props.name) ?? props.initial)
+    return (
+        <Field label={props.label} for={id} hint={props.hint} error={error()}>
+            <TextInput
+                id={id}
+                name={props.name}
+                type={props.type}
+                autocomplete={props.autocomplete}
+                required={props.required}
+                defaultValue={typed()}
+                invalid={error() !== undefined}
+                testId={props.testId}
+            />
+        </Field>
+    )
+}
+
+/** The enclosing `<Form>`'s submit button: disabled, with `pendingLabel`, while it submits. */
+export function FormSubmit(props: {
+    readonly pendingLabel: string
+    readonly variant?: 'primary' | 'default' | 'danger'
+    readonly testId?: string
+    readonly children: SolidElement
+}): SolidElement {
+    const form = useForm('FormSubmit')
+    const pending = () => isFormPending(form.status())
+    return (
+        <SubmitButton
+            variant={props.variant}
+            disabled={pending()}
+            testId={props.testId}
+        >
+            {pending() ? props.pendingLabel : props.children}
+        </SubmitButton>
+    )
+}

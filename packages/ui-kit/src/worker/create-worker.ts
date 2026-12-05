@@ -1,0 +1,159 @@
+import { RenderMode, renderModeFor } from './page-routes.ts'
+import { ensureCacheControl, finishPage } from './request-prelude.ts'
+import {
+    BASE_HEADERS,
+    contentSecurityPolicy,
+    makeNonce,
+    notFoundResponse,
+    scriptHashes,
+    stripDevHeaders,
+    withHeaders,
+    withStatus,
+} from './security.ts'
+import {
+    prepareAppRequest,
+    runScheduled,
+    type ServerApp,
+} from './server-app.ts'
+
+/** The slice of the Workers `ExecutionContext` the kit passes along. */
+export interface WorkerContext {
+    waitUntil(promise: Promise<unknown>): void
+    /** Workers Cache purge API (present when Workers Cache is on). */
+    readonly cache?: unknown
+}
+
+/** Solid's request handler (`handleRequest` from `virtual:solid-ssr-handler`). */
+export type RenderHandler = (
+    request: Request,
+    options: {
+        readonly event: { readonly locals: Record<string, unknown> }
+        readonly nonce: string | null
+        readonly renderMode: 'stream' | 'async'
+    }
+) => Promise<Response>
+
+/** Routes the Worker hands to Durable Objects (WebSocket upgrades): an answer, or `undefined` to go on. */
+export type LiveRouter = (
+    request: Request,
+    env: unknown
+) => Promise<Response> | undefined
+
+/**
+ * The app's Worker (`worker/index.ts`'s default export). It owns the
+ * request: it passes `env` / `ctx` into Solid's request event (`locals`),
+ * makes the CSP nonce and sets the security headers.
+ *
+ * Static assets (the client build, prerendered pages) are served before
+ * the Worker runs; their headers come from `_headers`. What reaches it, in
+ * order:
+ * 1. `live`: the app's Durable Object routes (live rooms, channels);
+ * 2. `/_server`: Solid's server functions (`Server-Timing` stripped);
+ * 3. a page in the route table: rendered (whole by default, streamed when
+ *    the route opts in); `auth: "required"` without a session redirects to
+ *    sign-in first; a page whose primary record is missing is a 404;
+ * 4. an unknown page path (GET/HEAD): the table's `NotFound` page, 404;
+ * 5. anything else: a short static 404.
+ *
+ * `scheduled` runs the sessions cleanup and the app's jobs on their crons.
+ *
+ * @example
+ * ```ts
+ * import { handleRequest } from 'virtual:solid-ssr-handler'
+ * export { FeedChannel, LiveRoom } from './objects.ts'
+ * export default createWorker({ app: serverApp, render: handleRequest, live: routeLive })
+ * ```
+ */
+export function createWorker<R>({
+    app,
+    render,
+    live,
+}: {
+    app: ServerApp<R>
+    render: RenderHandler
+    live?: LiveRouter
+}) {
+    /**
+     * A prerendered page (only in the prerender build: the deployed Worker
+     * stubs these pages out and static assets serve them), rendered whole
+     * with no nonce and a CSP of its inline scripts' hashes.
+     */
+    const renderPrerendered = async (
+        request: Request,
+        locals: Record<string, unknown>
+    ): Promise<Response> => {
+        const response = await render(request, {
+            event: { locals },
+            renderMode: 'async',
+            nonce: null,
+        })
+        const html = await response.text()
+        const csp = contentSecurityPolicy(
+            { _tag: 'Hashes', scriptHashes: await scriptHashes(html) },
+            app.cspHosts
+        )
+        return withHeaders(new Response(html, response), {
+            ...BASE_HEADERS,
+            'Content-Security-Policy': csp,
+        })
+    }
+
+    return {
+        async fetch(
+            request: Request,
+            env: unknown,
+            ctx: WorkerContext
+        ): Promise<Response> {
+            const routed = live?.(request, env)
+            if (routed) return routed
+
+            const { kind, prelude, status } = await prepareAppRequest(
+                app,
+                request,
+                env
+            )
+            if (kind._tag === 'NotFoundStatic') return notFoundResponse()
+            if (
+                kind._tag === 'Page' &&
+                kind.route.mode === RenderMode.Prerender
+            ) {
+                return renderPrerendered(request, { env, ctx })
+            }
+            if (prelude._tag === 'Respond') return prelude.response
+            const locals = {
+                env,
+                ctx,
+                session: prelude.session,
+                formFlash: prelude.formFlash,
+            }
+            const nonce = makeNonce()
+            const response = await render(request, {
+                event: { locals },
+                nonce,
+                renderMode: renderModeFor(kind),
+            })
+            const answered = stripDevHeaders(
+                withHeaders(response, {
+                    ...BASE_HEADERS,
+                    'Content-Security-Policy': contentSecurityPolicy(
+                        { _tag: 'Nonce', nonce },
+                        app.cspHosts
+                    ),
+                })
+            )
+            if (kind._tag === 'ServerFunction')
+                return ensureCacheControl(answered)
+            const page = finishPage(answered, prelude)
+            return kind._tag === 'NotFoundPage' || status === 404
+                ? withStatus(page, 404)
+                : page
+        },
+
+        async scheduled(
+            controller: { readonly cron: string },
+            env: unknown
+        ): Promise<void> {
+            await runScheduled(app, controller.cron, env)
+        },
+    }
+}

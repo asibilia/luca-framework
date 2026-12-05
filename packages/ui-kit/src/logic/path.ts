@@ -1,0 +1,53 @@
+/**
+ * Import-free URL path helpers. Safe for `.model.ts` files (no Solid, no
+ * DOM, no Effect): route models use them to turn a pathname into a route.
+ */
+
+/**
+ * Normalizes a pathname: drops query/hash, ensures a leading slash and
+ * removes a trailing slash (except for the root).
+ *
+ * @param raw - A pathname or URL path (`/architecture/?x=1#y`).
+ * @returns The normalized pathname (`/architecture`).
+ *
+ * @example
+ * ```ts
+ * normalizePathname("architecture/"); // "/architecture"
+ * ```
+ */
+export function normalizePathname(raw: string): string {
+    const withoutQuery = raw.split('?')[0]?.split('#')[0] ?? '/'
+    const trimmed = withoutQuery.trim()
+    if (!trimmed || trimmed === '/') return '/'
+    const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+    return withLeading.length > 1 && withLeading.endsWith('/')
+        ? withLeading.slice(0, -1)
+        : withLeading
+}
+
+/**
+ * Picks the route whose normalized path equals the normalized `pathname`.
+ *
+ * @param pathname - The current pathname.
+ * @param routes - Known route paths.
+ * @param fallback - Returned when no route matches.
+ * @returns The matching route path, else `fallback`.
+ *
+ * @example
+ * ```ts
+ * resolveRoute("/architecture/", ["/", "/architecture"], "/"); // "/architecture"
+ * ```
+ */
+export function resolveRoute<R extends string>(
+    pathname: string,
+    routes: readonly R[],
+    fallback: R
+): R {
+    const normalized = normalizePathname(pathname)
+    for (const route of routes) {
+        if (normalizePathname(route) === normalized) {
+            return route
+        }
+    }
+    return fallback
+}
