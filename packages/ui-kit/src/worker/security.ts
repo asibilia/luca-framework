@@ -1,0 +1,186 @@
+/**
+ * Security headers for the Worker's responses and the prerendered pages'
+ * `_headers`. Pure functions: `createWorker` and `ui-kit prerender` share
+ * them.
+ */
+
+/**
+ * Third-party hosts a page may load scripts from and connect to. The kit's
+ * default is Cloudflare Web Analytics only (the beacon script and where it
+ * reports). An app lists any other host in one place (its server app's
+ * `cspHosts`), and only with the owner's approval.
+ */
+export interface CspHosts {
+    readonly script: readonly string[]
+    readonly connect: readonly string[]
+}
+
+/** Cloudflare Web Analytics: the only third party by default. */
+export const DEFAULT_CSP_HOSTS: CspHosts = {
+    script: ['https://static.cloudflareinsights.com'],
+    connect: ['https://cloudflareinsights.com'],
+}
+
+/** The asset file a prerendered path is written to (`/docs` → `docs.html`). */
+export function prerenderedFile(path: string): string {
+    return `${path.slice(1)}.html`
+}
+
+/** A fresh base64 nonce (128 bits) for one request's CSP. */
+export function makeNonce(): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary)
+}
+
+/** What a page's inline scripts and styles are allowed by. */
+export type InlinePolicy =
+    /** A per-request SSR page: one nonce for `<script>` and `<style>`. */
+    | { readonly _tag: 'Nonce'; readonly nonce: string }
+    /**
+     * A prerendered page: its inline scripts' hashes. Styles there are
+     * `'unsafe-inline'`: CodeMirror injects `<style>` elements on
+     * a prerendered page and a static page has no nonce to give it.
+     */
+    | { readonly _tag: 'Hashes'; readonly scriptHashes: readonly string[] }
+
+/**
+ * The CSP for one page. Never `'unsafe-inline'` for scripts. On SSR pages
+ * `style-src` takes the nonce and `style-src-attr 'unsafe-inline'` allows
+ * the UI kit's `style` attributes (BarChart widths), which nonces and
+ * hashes can't cover.
+ */
+export function contentSecurityPolicy(
+    policy: InlinePolicy,
+    hosts: CspHosts = DEFAULT_CSP_HOSTS
+): string {
+    const scriptSources =
+        policy._tag === 'Nonce'
+            ? [`'nonce-${policy.nonce}'`]
+            : policy.scriptHashes
+    const styleDirectives =
+        policy._tag === 'Nonce'
+            ? [
+                  `style-src 'self' 'nonce-${policy.nonce}'`,
+                  "style-src-attr 'unsafe-inline'",
+              ]
+            : ["style-src 'self' 'unsafe-inline'"]
+    return [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'self'",
+        ["script-src 'self'", ...scriptSources, ...hosts.script].join(' '),
+        ...styleDirectives,
+        "img-src 'self' data:",
+        "font-src 'self'",
+        ["connect-src 'self'", ...hosts.connect].join(' '),
+    ].join('; ')
+}
+
+/**
+ * Hashed build output (`/assets/<name>-<hash>.js|css`): a new build gets
+ * new names, so browsers and the edge may keep these forever.
+ */
+export const IMMUTABLE_ASSET_HEADERS: Readonly<Record<string, string>> = {
+    'Cache-Control': 'public, max-age=31536000, immutable',
+}
+
+/** `sitemap.xml` / `robots.txt` (rebuilt each deploy): an hour at the edge and in browsers. */
+export const SEO_FILE_HEADERS: Readonly<Record<string, string>> = {
+    'Cache-Control': 'public, max-age=3600',
+}
+
+/** Headers every response carries, Worker or static asset. */
+export const BASE_HEADERS: Readonly<Record<string, string>> = {
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+}
+
+const INLINE_SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi
+
+/**
+ * The bodies of the HTML's inline, executable `<script>` elements (no
+ * `src`, not a JSON data block), which a hash-based CSP must list.
+ */
+export function inlineScripts(html: string): string[] {
+    const scripts: string[] = []
+    for (const match of html.matchAll(INLINE_SCRIPT)) {
+        const attributes = match[1] ?? ''
+        const body = match[2] ?? ''
+        if (/\bsrc\s*=/i.test(attributes)) continue
+        if (/\btype\s*=\s*["']?application\/(ld\+)?json/i.test(attributes))
+            continue
+        if (body.length === 0) continue
+        scripts.push(body)
+    }
+    return scripts
+}
+
+/** `'sha256-…'` CSP sources for each distinct inline script in `html`. */
+export async function scriptHashes(html: string): Promise<string[]> {
+    const hashes = new Set<string>()
+    for (const body of inlineScripts(html)) {
+        const digest = await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(body)
+        )
+        let binary = ''
+        for (const byte of new Uint8Array(digest))
+            binary += String.fromCharCode(byte)
+        hashes.add(`'sha256-${btoa(binary)}'`)
+    }
+    return [...hashes]
+}
+
+/** Copies `response` with `headers` added (Worker responses' headers may be immutable). */
+export function withHeaders(
+    response: Response,
+    headers: Readonly<Record<string, string>>
+): Response {
+    const copy = new Response(response.body, response)
+    for (const [name, value] of Object.entries(headers)) {
+        copy.headers.set(name, value)
+    }
+    return copy
+}
+
+/** The same response with another status (the body still streams). */
+export function withStatus(response: Response, status: number): Response {
+    return new Response(response.body, { status, headers: response.headers })
+}
+
+/**
+ * Response headers the deployed Worker drops: Solid's runtime writes
+ * `Server-Timing` (`solid-shell`, `solid-boundary`, and `solid-invocation`
+ * naming each server function by id) for the dev performance tracks.
+ * Production shouldn't tell visitors its server function ids and timings.
+ * `vite dev` keeps them.
+ */
+export const PRODUCTION_STRIPPED_HEADERS: readonly string[] = ['Server-Timing']
+
+/** Drops {@link PRODUCTION_STRIPPED_HEADERS} from a (mutable) response's headers. */
+export function stripDevHeaders(response: Response): Response {
+    for (const name of PRODUCTION_STRIPPED_HEADERS)
+        response.headers.delete(name)
+    return response
+}
+
+/** The Worker's short static 404 (unknown asset paths, non-GET): no render, a short static body, the base headers. */
+export function notFoundResponse(): Response {
+    return new Response(
+        '<!doctype html><meta charset="utf-8"><title>Not found</title><h1>Not found</h1><p><a href="/">Back to the home page</a></p>',
+        {
+            status: 404,
+            headers: {
+                ...BASE_HEADERS,
+                'Content-Type': 'text/html; charset=utf-8',
+                'Content-Security-Policy':
+                    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+                'Cache-Control': 'public, max-age=300',
+            },
+        }
+    )
+}

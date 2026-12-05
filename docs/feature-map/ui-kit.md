@@ -1,0 +1,143 @@
+# UI kit
+
+The UI kit (`packages/ui-kit`, published as `@alecsibilia/ui-kit`): Foldkit-style models on Solid 2 and Effect 4, queries and mutations, islands, client navigation, forms, live rooms, and the server, Worker, Vite, build and Alchemy plumbing an app runs on. Its tests sit beside the code they test, with small fixture tables (routes, islands, live rooms) in `fixtures/` folders and shared test helpers in `packages/ui-kit/testing/`. Checks that need Solid's client reactive graph spawn a `*.probe.ts` beside the test under `bun --conditions=browser`.
+
+## Models and commands
+
+A model's `update` returns its next state and its Commands; the command runner runs them (queries, mutations, timers, subscriptions with jittered reconnects) and commits their messages back in order. `<Match>` renders one case per tag and updates its bindings in place.
+
+Reached by: `@alecsibilia/ui-kit/logic` and `@alecsibilia/ui-kit/view` (`createModel`, `Match`), and `bun test packages/ui-kit/`.
+
+Tests:
+
+- `packages/ui-kit/src/view/command-runner.test.ts`
+- `packages/ui-kit/src/view/match.test.ts`
+- `packages/ui-kit/src/logic/draft-rebase.test.ts`
+
+## Queries and mutations
+
+The kit scope: the shared query cache, outcome channel and invalidations, `listen` and `refetch`. A query read is shared between views, `QueryOk` updates in place on the client and renders on the server, and query reads keep stable hydration ids.
+
+Reached by: `@alecsibilia/ui-kit/view` (`Query`, `QueryOk`) and the kit scope an app's views run in.
+
+Tests:
+
+- `packages/ui-kit/src/runtime/query-scope.test.ts`
+- `packages/ui-kit/src/view/query-hydration-ids.test.ts`
+- `packages/ui-kit/src/view/query-ok-in-place.test.ts`
+- `packages/ui-kit/src/view/query-ok-ssr.test.ts`
+- `packages/ui-kit/src/view/query-shared-read.test.ts`
+
+## Islands and hydration
+
+An app's island table (`defineIslands`), server rendering of island roots, the hydration pass that wakes each island on the client, stable hydration ids, and the pinned Solid versions the hydration reset relies on. `island-api.check.tsx` type-checks the island props and live room refs against a fixture table.
+
+Reached by: `@alecsibilia/ui-kit/client` (the hydration pass), `@alecsibilia/ui-kit/render`, and an app's `islands.ts`.
+
+Tests:
+
+- `packages/ui-kit/src/client/hydration-pass.test.ts`
+- `packages/ui-kit/src/client/hydration-reset.test.ts`
+- `packages/ui-kit/src/render/index.test.ts`
+- `packages/ui-kit/src/view/island-hydration-ids.test.ts`
+
+## Client navigation and routes
+
+Route tables, page routes and the paths they match (`pageRoute`, `classifyPath`, render modes), and where a signed-out visitor is sent (`signInLocation`).
+
+Reached by: an app's `routes.ts` and `@alecsibilia/ui-kit/client` navigation.
+
+Tests:
+
+- `packages/ui-kit/src/worker/page-routes.test.ts`
+
+## Head, SEO and agents
+
+Head tags from a route's head and the site settings, the sitemap and robots files, and agent actions: their tool descriptors and the checks before an action sends a message.
+
+Reached by: `@alecsibilia/ui-kit/logic` (`head`, `seo`, agent actions) and `ui-kit build` writing the SEO files.
+
+Tests:
+
+- `packages/ui-kit/src/logic/head.test.ts`
+- `packages/ui-kit/src/logic/seo.test.ts`
+- `packages/ui-kit/src/logic/agent-actions.test.ts`
+- `packages/ui-kit/src/build/seo-files.test.ts`
+
+## Forms
+
+Form state as data (`FormStatus`, `field_errors` from `ValidationFailed`), decoding inputs (`decodeInput`, `formInput`, `NoInput`, `IdInput`), and the no-JS form protocol (`formActionHandler`).
+
+Reached by: `@alecsibilia/ui-kit/view` (`Form`) and `@alecsibilia/ui-kit/server` (`formActionHandler`, inputs).
+
+Tests:
+
+- `packages/ui-kit/src/logic/form-state.test.ts`
+- `packages/ui-kit/src/server/inputs.test.ts`
+- `packages/ui-kit/src/server/form-actions.test.ts`
+
+## Live rooms
+
+A live room declaration and its typed refs and wire protocol; the client room hub, the `presence` and `roomSaved` subscriptions, the collaborative doc provider and its status, and the LiveCursors engine; the server side: the Worker route, the room's presence and cursors, collaborative docs, and the startup checks.
+
+Reached by: `@alecsibilia/ui-kit/live`, `/live/server`, `/live/cursors` and `/live/collab`.
+
+Tests:
+
+- `packages/ui-kit/src/live/declaration.test.ts`
+- `packages/ui-kit/src/live/protocol.test.ts`
+- `packages/ui-kit/src/runtime/room-hub.test.ts`
+- `packages/ui-kit/src/logic/subscriptions.test.ts`
+- `packages/ui-kit/src/live/collab/doc-provider.test.ts`
+- `packages/ui-kit/src/live/collab-status.test.ts`
+- `packages/ui-kit/src/live/cursors/cursor-engine.test.ts`
+- `packages/ui-kit/src/live/server/index.test.ts`
+- `packages/ui-kit/src/live/server/route.test.ts`
+- `packages/ui-kit/src/live/server/room-presence.test.ts`
+- `packages/ui-kit/src/live/server/room.test.ts`
+
+## Server runner and sessions
+
+The app's resources and the bindings checked against them (`defineResources`, `bindingSpecsOf`, `resourceProblems`, `bindingsOf`), the runner (`runApp`, `runRead` cache headers, `runWithEnv`), read caching, rate limits, kit errors, and sessions over the kit's `sessions` table (sign in, lazy resolve, sign out, `purgeExpired`).
+
+Reached by: `@alecsibilia/ui-kit/server` (`createRunner`, `createSessions`) and an app's server functions.
+
+Tests:
+
+- `packages/ui-kit/src/logic/resources.test.ts`
+- `packages/ui-kit/src/server/bindings.test.ts`
+- `packages/ui-kit/src/server/run.test.ts`
+- `packages/ui-kit/src/server/read-cache.test.ts`
+- `packages/ui-kit/src/server/rate-limit.test.ts`
+- `packages/ui-kit/src/server/errors.test.ts`
+- `packages/ui-kit/src/server/session.test.ts`
+
+## The Worker
+
+`createWorker` and `prepareAppRequest`: the request prelude and route guard, the 404 split and page status probe, the auth redirect, the prerender path, the security headers (CSP nonce or hashes, immutable assets, Server-Timing stripped), and `runScheduled` cleaning up sessions on its cron.
+
+Reached by: `@alecsibilia/ui-kit/worker` in an app's Worker entry.
+
+Tests:
+
+- `packages/ui-kit/src/worker/create-worker.test.ts`
+- `packages/ui-kit/src/worker/server-app.test.ts`
+- `packages/ui-kit/src/worker/request-prelude.test.ts`
+- `packages/ui-kit/src/worker/security.test.ts`
+
+## Local tooling, build and Alchemy
+
+`ui-kit check` (`checkApp`: the import graph rules for browser folders and models, and snake_case migrations), feature folders, the local Vite config, the wrangler config and migrations an app deploys with, Alchemy stage names, and the kit's own pack and structure checks.
+
+Reached by: `ui-kit check`, `@alecsibilia/ui-kit/vite`, `/build` and `/alchemy`, and `bun packages/ui-kit/scripts/check-structure.ts`.
+
+Tests:
+
+- `packages/ui-kit/src/build/check.test.ts`
+- `packages/ui-kit/src/build/feature.test.ts`
+- `packages/ui-kit/src/vite/local-config.test.ts`
+- `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
+- `packages/ui-kit/src/alchemy/migrations.test.ts`
+- `packages/ui-kit/src/alchemy/stage.test.ts`
+- `packages/ui-kit/scripts/check-pack.test.ts`
+- `packages/ui-kit/scripts/check-structure.test.ts`

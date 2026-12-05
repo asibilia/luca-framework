@@ -1,0 +1,11 @@
+import { matchTag } from "@alecsibilia/ui-kit/logic";
+import { roomRef } from "@alecsibilia/ui-kit/live";
+import type { View } from "@alecsibilia/ui-kit/view";
+import type { Plan } from "../schemas/planner.schema";
+import type { plannerQueries } from "../queries/planner.queries.ts";
+import { GEAR } from "../lib/gear-catalog.ts";
+import { formatDps } from "./format.model.ts";
+import { SNIPPETS } from "../lib/snippets.lazy.ts?raw";
+import { helper } from "lodash-es";
+export const used = [matchTag, roomRef, GEAR, formatDps, SNIPPETS, helper];
+export type T = [View, Plan, typeof plannerQueries];

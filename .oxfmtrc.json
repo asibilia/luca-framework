@@ -63,6 +63,9 @@
         ".cursor/**",
         ".github/**",
         "**/.pi/**",
-        "packages/engine/skills/luca-pr-prep/scripts/pr-story.js"
+        "packages/engine/skills/luca-pr-prep/scripts/pr-story.js",
+        // Lint fixtures: code written to fail the UI kit's rules, linted
+        // only by the plugin's own test (src/rules.test.ts).
+        "packages/oxlint-plugin-ui-kit/fixtures/**"
     ]
 }

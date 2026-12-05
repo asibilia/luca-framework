@@ -1,0 +1,55 @@
+import type { CommandHandlers } from '@alecsibilia/ui-kit/logic'
+
+import type {
+    AccountCommand,
+    AccountMsg,
+    SignInCommand,
+    SignInMsg,
+} from '../models/account.model.ts'
+import { accountMutations } from '../mutations/account.mutations.ts'
+
+/** The mutation registry the handlers use (a fake one in tests). */
+export interface AccountApi {
+    readonly mutations: typeof accountMutations
+}
+
+const REAL: AccountApi = { mutations: accountMutations }
+
+/** Sign-in: runs `signIn`; the result returns as `Finished` (decided in `update`). */
+export function createSignInCommands(
+    api: AccountApi = REAL
+): CommandHandlers<SignInCommand, SignInMsg> {
+    return {
+        SubmitSignIn: (cmd, ctx) => {
+            ctx.mutate(api.mutations.signIn, cmd.input, (result) => ({
+                _tag: 'Finished',
+                result,
+            }))
+        },
+    }
+}
+
+/** Account page: rename and sign-out. */
+export function createAccountCommands(
+    api: AccountApi = REAL
+): CommandHandlers<AccountCommand, AccountMsg> {
+    return {
+        SubmitRename: (cmd, ctx) => {
+            ctx.mutate(
+                api.mutations.updateDisplayName,
+                cmd.input,
+                (result) => ({
+                    _tag: 'RenameFinished',
+                    result,
+                })
+            )
+        },
+        SubmitSignOut: (cmd, ctx) => {
+            ctx.mutate(api.mutations.signOut, undefined, (result) => ({
+                _tag: 'SignOutFinished',
+                result,
+                next: cmd.next,
+            }))
+        },
+    }
+}

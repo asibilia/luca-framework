@@ -6,6 +6,7 @@
 
 - **Old Luca (v13) is gone.** Its CLI and packages (`luca-cli`, `luca-core`, `luca-tools`, `luca-code`, and v13's `packages/luca` umbrella) have been deleted, along with its release workflow and changesets. The last old-Luca code is at the tag `old-luca-final`. To read or copy from it, run `git show old-luca-final:<path>`, or check the tag out in a separate worktree.
 - **New work goes in `packages/engine`** (the engine and the `luca` command) and `packages/board` (the Paseo board plugin). Both are private.
+- **The UI kit** is three packages: `packages/ui-kit` (`@alecsibilia/ui-kit`, publishable, not published yet: Solid 2 + Effect 4 apps on Cloudflare Workers, one folder per subpath under `src/`), `packages/oxlint-plugin-ui-kit` (`@alecsibilia/oxlint-plugin-ui-kit`, its lint rules, `ui-kit/*`) and `packages/ui-kit-demo` (private: the demo app, laid out layer-first). They are one `fixed` changeset group of their own. Start with `packages/ui-kit/README.md` and the `docs/guides/ui-kit-*.md` guides. Each has its own type check (`-p packages/<name>`); the demo's lint config extends the plugin's preset (`packages/ui-kit-demo/.oxlintrc.json`); `bun run lint` also runs the kit's structure check (`packages/ui-kit/scripts/check-structure.ts`).
 - **`packages/luca` is v14's publish package**, `@alecsibilia/luca` on npm. It holds no source of its own: at pack time it copies in the engine's source and the board's folder (`packages/luca/scripts/copy-sources.ts`). It's released with changesets and `.github/workflows/release.yml`.
 - **Changesets are back, fresh**, in pre mode `alpha` (`.changeset/`). A PR that changes a package needs a changeset (`bunx changeset`). `@alecsibilia/luca`, `@luca/engine`, and `@luca/board` are one `fixed` group, so a changeset for the private engine or board bumps the published package too (it ships their files but doesn't depend on them). The gate (`.github/workflows/gate.yml`, the PR check, on Linux, with Bun pinned in `.bun-version`; it skips draft PRs) runs the checks in `.luca/config.json` (`bun scripts/run-checks.ts`, the same code as `luca check`), packs the publish package (`bun packages/luca/scripts/check-pack.ts`), and runs `changeset status`.
 - **Read these before you build.** `GLOSSARY.md` has the domain words. The plan is the wayfinder map, issue #325, "Map: Luca v1 on Paseo + Claude Code".
@@ -20,7 +21,7 @@
 | Action | Command |
 | ------ | ------- |
 | Install deps | `bun install` |
-| Type check (TypeScript 7) | `bunx --bun tsc --noEmit` |
+| Type check (TypeScript 7) | `bunx --bun tsc --noEmit` (plus `-p packages/board`, `-p packages/ui-kit`, `-p packages/ui-kit-demo`, `-p packages/oxlint-plugin-ui-kit`; all are in `.luca/config.json`'s `types`) |
 | Lint (oxlint, the format check, the file size and private path checks) | `bun run lint` |
 | Fix what the lint and the formatter can | `bun run lint:fix` |
 | Format (oxfmt, which also sorts imports) | `bun run format` |
