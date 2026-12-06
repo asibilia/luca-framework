@@ -1,0 +1,38 @@
+/* Document defaults, island roots and screen-reader-only text. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Island roots (kit `<Island of>`, hydrated at load): layout-neutral, so an
+ * island can be a grid or flex item of the static page around it.
+ */
+.kit-island {
+  display: contents;
+}
+
+/* Screen-reader-only text (the kit's client navigation announces each new page title here). */
+.kit-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

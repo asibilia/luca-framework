@@ -1,0 +1,33 @@
+{
+    "name": "@luca/ui-kit-demo",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite --host 127.0.0.1 --port 5400 --strictPort",
+        "build": "vite build && ui-kit prerender && ui-kit seo-files",
+        "preview": "ui-kit preview --port 5401",
+        "feedback:pull": "bun scripts/pull-feedback.ts",
+        "measure:cpu": "ui-kit measure-cpu",
+        "check": "ui-kit check",
+        "test": "bun test",
+        "typecheck": "bunx --bun tsc --noEmit -p ."
+    },
+    "dependencies": {
+        "@alecsibilia/ui-kit": "workspace:*",
+        "@solidjs/web": "2.0.4",
+        "effect": "4.2.0",
+        "solid-js": "2.0.4"
+    },
+    "devDependencies": {
+        "@alchemy.run/cloudflare": "2.0.0-beta.87",
+        "@alecsibilia/oxlint-plugin-ui-kit": "workspace:*",
+        "@effect/platform-node": "4.1.7",
+        "@solidjs/vite-plugin": "3.0.1",
+        "@types/bun": "latest",
+        "alchemy": "2.0.0-beta.87",
+        "typescript": "catalog:",
+        "vite": "8.4.1",
+        "wrangler": "4.158.0"
+    }
+}

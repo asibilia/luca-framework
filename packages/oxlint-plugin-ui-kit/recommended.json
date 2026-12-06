@@ -1,0 +1,229 @@
+{
+    "jsPlugins": [
+        {
+            "name": "ui-kit",
+            "specifier": "@alecsibilia/oxlint-plugin-ui-kit"
+        }
+    ],
+    "overrides": [
+        {
+            "files": [
+                "**/src/**/*.tsx"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/no-logic-in-jsx": "error",
+                "ui-kit/component-body-bindings-only": "error",
+                "ui-kit/no-destructure-props": "error",
+                "ui-kit/no-show-or-errored": "error",
+                "ui-kit/for-requires-keyed": "error",
+                "ui-kit/no-raw-style-props": "error",
+                "ui-kit/jsx-calls-send-or-selector": "error",
+                "ui-kit/jsx-handler-sends-message": "error",
+                "ui-kit/no-model-init-from-query": "error",
+                "ui-kit/form-mutation-from-registry": "error",
+                "ui-kit/interactive-only-in-islands": "error",
+                "ui-kit/island-props-json": "error",
+                "ui-kit/island-persist": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/**/*.ts",
+                "**/src/**/*.tsx",
+                "**/worker/**/*.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/no-solid-imports": "error",
+                "ui-kit/no-module-level-mutable-state": "error",
+                "ui-kit/no-switch-on-tag": "error",
+                "ui-kit/use-server-decodes-input": "error",
+                "ui-kit/writes-only-via-mutations": "error",
+                "ui-kit/client-only-dynamic-import": "error",
+                "ui-kit/locale-format-in-model": "error",
+                "ui-kit/no-raw-cookies": "error",
+                "ui-kit/no-hardcoded-route-strings": "error",
+                "ui-kit/island-state-via-page-model": "error",
+                "ui-kit/persist-in-client-section": "warn",
+                "ui-kit/no-late-hydration": "error",
+                "ui-kit/live-room-authorize": "error",
+                "ui-kit/no-raw-websocket": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/**/*.ts",
+                "**/src/**/*.tsx"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/src/server/**",
+                "**/src/schemas/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/no-effect-value-import": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/models/**/*.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/model-imports-pure": "error",
+                "ui-kit/no-nullable-in-model": "error",
+                "ui-kit/no-boolean-in-model": "error",
+                "ui-kit/no-impure-call-in-model": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/server/**/*.ts",
+                "**/worker/**/*.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/no-module-scope-impure-call": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/server/**/*.ts",
+                "**/src/queries/**/*.ts",
+                "**/worker/**/*.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/no-public-cache-with-session": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/routes.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**"
+            ],
+            "rules": {
+                "ui-kit/route-table-literal-paths": "error",
+                "ui-kit/route-head-required": "error",
+                "ui-kit/route-navigation": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/routes.ts",
+                "**/src/islands.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**"
+            ],
+            "rules": {
+                "ui-kit/table-targets": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/schemas/**/*.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.probe.ts",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/schema-snake-case": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/**/*.ts",
+                "**/src/**/*.tsx"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**"
+            ],
+            "rules": {
+                "ui-kit/layer-placement": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/**/*.ts",
+                "**/src/**/*.tsx",
+                "**/worker/**/*.ts",
+                "**/alchemy.run.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**"
+            ],
+            "rules": {
+                "ui-kit/layer-imports": "error"
+            }
+        },
+        {
+            "files": [
+                "**/src/**/*.ts",
+                "**/src/**/*.tsx"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**"
+            ],
+            "rules": {
+                "ui-kit/feature-name": "warn",
+                "ui-kit/feature-wiring": "warn"
+            }
+        }
+    ]
+}

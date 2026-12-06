@@ -61,6 +61,9 @@ jobs:
       - name: Pack the publish package
         run: bun packages/luca/scripts/check-pack.ts
 
+      - name: Pack the UI kit and its lint plugin
+        run: bun packages/ui-kit/scripts/check-pack.ts
+
       - name: No private paths in the commit messages
         run: bun scripts/check-private-paths.ts --commits origin/main..HEAD
 

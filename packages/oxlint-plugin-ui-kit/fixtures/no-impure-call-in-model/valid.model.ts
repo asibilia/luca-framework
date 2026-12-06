@@ -1,0 +1,11 @@
+export const format = (ms: number) => new Date(ms).toISOString();
+export const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+export const update = (model: { at: number }, msg: { at: number }) => ({ ...model, at: msg.at });
+export const pick = (document: { title: string }) => document.title;
+export const total = (xs: number[]) => Math.max(0, ...xs);
+const { UTC, parse } = Date;
+export const utc = () => UTC(2026, 0, 1) + parse("2026-01-01");
+export const absolute = (n: number) => Math.abs(n);
+export type Stamp = ReturnType<typeof Date.UTC>;
+export const shadow = (Date: { now: () => number }) => Date.now();
+export const obj = { fetch: 1, now: 2 };

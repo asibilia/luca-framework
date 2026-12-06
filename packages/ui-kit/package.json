@@ -1,0 +1,223 @@
+{
+    "name": "@alecsibilia/ui-kit",
+    "description": "A UI kit for Cloudflare Workers apps on Solid 2 and Effect 4: Foldkit-style models, islands, live rooms, and the Worker, Vite and Alchemy plumbing",
+    "version": "0.0.0",
+    "license": "Apache-2.0",
+    "author": "Alec Sibilia <sibilia.alec@gmail.com>",
+    "homepage": "https://github.com/asibilia/luca-framework/tree/main/packages/ui-kit#readme",
+    "bugs": {
+        "url": "https://github.com/asibilia/luca-framework/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/asibilia/luca-framework.git",
+        "directory": "packages/ui-kit"
+    },
+    "type": "module",
+    "sideEffects": [
+        "**/*.css",
+        "./src/server/form-actions-setup.ts",
+        "./dist/server/form-actions-setup.js"
+    ],
+    "exports": {
+        "./logic": {
+            "types": "./src/logic/index.ts",
+            "default": "./src/logic/index.ts"
+        },
+        "./view": {
+            "types": "./src/view/index.ts",
+            "default": "./src/view/index.ts"
+        },
+        "./ui": {
+            "types": "./src/ui/index.ts",
+            "default": "./src/ui/index.ts"
+        },
+        "./ui/jsx-runtime": {
+            "types": "./src/ui/jsx-runtime.ts",
+            "default": "./src/ui/jsx-runtime.ts"
+        },
+        "./ui/jsx-dev-runtime": {
+            "types": "./src/ui/jsx-runtime.ts",
+            "default": "./src/ui/jsx-runtime.ts"
+        },
+        "./ui/code-editor": {
+            "types": "./src/ui/code-editor/index.tsx",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/ui/code-editor/index.tsx"
+        },
+        "./ui/collab-text": {
+            "types": "./src/ui/collab-text/index.tsx",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/ui/collab-text/index.tsx"
+        },
+        "./client": {
+            "types": "./src/client/index.ts",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/client/index.ts"
+        },
+        "./render": {
+            "types": "./src/render/index.ts",
+            "workerd": "./src/render/index.ts",
+            "browser": "./guards/server-only.js",
+            "default": "./src/render/index.ts"
+        },
+        "./server": {
+            "types": "./src/server/index.ts",
+            "workerd": "./src/server/index.ts",
+            "browser": "./src/server/browser.ts",
+            "default": "./src/server/index.ts"
+        },
+        "./server/form-actions-setup": {
+            "types": "./src/server/form-actions-setup.ts",
+            "workerd": "./src/server/form-actions-setup.ts",
+            "browser": "./guards/server-only.js",
+            "default": "./src/server/form-actions-setup.ts"
+        },
+        "./live": {
+            "types": "./src/live/index.ts",
+            "default": "./src/live/index.ts"
+        },
+        "./live/server": {
+            "types": "./src/live/server/index.ts",
+            "workerd": "./src/live/server/index.ts",
+            "browser": "./guards/server-only.js",
+            "default": "./src/live/server/index.ts"
+        },
+        "./live/cursors": {
+            "types": "./src/live/cursors/index.tsx",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/live/cursors/index.tsx"
+        },
+        "./live/collab": {
+            "types": "./src/live/collab/index.tsx",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/live/collab/index.tsx"
+        },
+        "./worker": {
+            "types": "./src/worker/index.ts",
+            "workerd": "./src/worker/index.ts",
+            "browser": "./guards/server-only.js",
+            "default": "./src/worker/index.ts"
+        },
+        "./vite": {
+            "types": "./src/vite/index.ts",
+            "workerd": "./guards/node-only.js",
+            "browser": "./guards/node-only.js",
+            "default": "./src/vite/index.ts"
+        },
+        "./build": {
+            "types": "./src/build/index.ts",
+            "workerd": "./guards/node-only.js",
+            "browser": "./guards/node-only.js",
+            "default": "./src/build/index.ts"
+        },
+        "./alchemy": {
+            "types": "./src/alchemy/index.ts",
+            "workerd": "./guards/node-only.js",
+            "browser": "./guards/node-only.js",
+            "default": "./src/alchemy/index.ts"
+        },
+        "./test": {
+            "types": "./src/test/index.ts",
+            "workerd": "./guards/node-only.js",
+            "browser": "./guards/node-only.js",
+            "default": "./src/test/index.ts"
+        },
+        "./test/probe": {
+            "types": "./src/test/probe.ts",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/test/probe.ts"
+        },
+        "./ui/styles.css": "./src/ui/styles.css",
+        "./migrations/*": "./migrations/*",
+        "./package.json": "./package.json"
+    },
+    "bin": {
+        "ui-kit": "./bin/ui-kit.js"
+    },
+    "files": [
+        "dist/",
+        "guards/",
+        "bin/",
+        "migrations/",
+        "README.md",
+        "LICENSE",
+        "CHANGELOG.md"
+    ],
+    "scripts": {
+        "build": "bun scripts/build.ts",
+        "check:pack": "bun scripts/check-pack.ts",
+        "check:structure": "bun scripts/check-structure.ts",
+        "prepack": "bun scripts/build.ts --pack",
+        "postpack": "bun scripts/build.ts --unpack",
+        "test": "bun test",
+        "typecheck": "bunx --bun tsc --noEmit -p ."
+    },
+    "dependencies": {
+        "@codemirror/commands": "6.11.2",
+        "@codemirror/lang-javascript": "6.2.5",
+        "@codemirror/language": "6.13.1",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "@lezer/highlight": "1.2.5",
+        "lib0": "0.2.120",
+        "y-codemirror.next": "0.3.6",
+        "y-protocols": "1.0.7",
+        "yjs": "13.6.33"
+    },
+    "peerDependencies": {
+        "@alchemy.run/cloudflare": "2.0.0-beta.87",
+        "@effect/platform-node": "4.1.7",
+        "@solidjs/vite-plugin": "3.0.1",
+        "@solidjs/web": "2.0.4",
+        "alchemy": "2.0.0-beta.87",
+        "effect": "4.2.0",
+        "solid-js": "2.0.4",
+        "vite": "^8.4.1",
+        "wrangler": "4.158.0"
+    },
+    "peerDependenciesMeta": {
+        "@alchemy.run/cloudflare": {
+            "optional": true
+        },
+        "@effect/platform-node": {
+            "optional": true
+        },
+        "@solidjs/vite-plugin": {
+            "optional": true
+        },
+        "alchemy": {
+            "optional": true
+        },
+        "vite": {
+            "optional": true
+        },
+        "wrangler": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@alchemy.run/cloudflare": "2.0.0-beta.87",
+        "@effect/platform-node": "4.1.7",
+        "@solidjs/vite-plugin": "3.0.1",
+        "@solidjs/web": "2.0.4",
+        "@types/bun": "latest",
+        "alchemy": "2.0.0-beta.87",
+        "effect": "4.2.0",
+        "solid-js": "2.0.4",
+        "typescript": "catalog:",
+        "vite": "8.4.1",
+        "wrangler": "4.158.0"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "keywords": [
+        "cloudflare-workers",
+        "effect",
+        "foldkit",
+        "islands",
+        "solid",
+        "ui-kit"
+    ]
+}

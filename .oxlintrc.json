@@ -41,6 +41,16 @@
         ],
         "typescript/no-explicit-any": "warn"
     },
+    // typescript-eslint's recommended set turns `no-redeclare` off for
+    // TypeScript files (its checker covers redeclaration, and a value and a
+    // type may share a name: `const Mode = {...} as const` + `type Mode`, the
+    // UI kit's enum idiom). It stays on for JavaScript.
+    "overrides": [
+        {
+            "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+            "rules": { "no-redeclare": "off" }
+        }
+    ],
     "ignorePatterns": [
         "**/node_modules/**",
         "**/dist/**",
@@ -56,6 +66,9 @@
         ".github/**",
         "**/.pi/**",
         // Built by packages/engine/scripts/build-pr-story.ts.
-        "packages/engine/skills/luca-pr-prep/scripts/pr-story.js"
+        "packages/engine/skills/luca-pr-prep/scripts/pr-story.js",
+        // Lint fixtures: code written to fail the UI kit's rules, linted
+        // only by the plugin's own test (src/rules.test.ts).
+        "packages/oxlint-plugin-ui-kit/fixtures/**"
     ]
 }

@@ -1,0 +1,22 @@
+{
+    // The kit's own type check (TypeScript 7): `bunx --bun tsc --noEmit -p
+    // packages/ui-kit`. Solid JSX is kept (`preserve`) for the Solid
+    // compiler; `scripts/build.ts` emits `dist/` from `tsconfig.build.json`.
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "jsx": "preserve",
+        "jsxImportSource": "@solidjs/web",
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true,
+        
+        "types": ["bun"]
+    },
+    "include": ["src", "scripts", "testing"]
+}

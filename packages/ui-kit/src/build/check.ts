@@ -1,0 +1,221 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+
+/**
+ * `ui-kit check`: the import-graph checks lint can't do one file at a
+ * time, over a layer-first app's `src/`, plus its migrations' names.
+ *
+ * 1. No Effect is reachable from a browser folder: from every file in
+ *    `lib/`, `models/`, `commands/`, `page-models/`, `queries/`,
+ *    `mutations/`, `views/`, `islands/`, `pages/` and the root tables,
+ *    following value imports (type-only imports are erased; `import()` is
+ *    a lazy chunk, checked on its own; `server/functions/` are RPC stubs in
+ *    the browser), nothing reaches `effect` or a server-only kit subpath.
+ * 2. A model reaches nothing impure: from `models/`, no Solid, no Effect,
+ *    no `.tsx`, and only the kit's `/logic` and `/live`.
+ * 3. Migrations use `snake_case` table and column names.
+ *
+ * The built-bundle check (an app's `client-bundle` e2e test) stays as the
+ * final guard.
+ */
+
+const BROWSER_FOLDERS = [
+    'lib',
+    'models',
+    'commands',
+    'page-models',
+    'queries',
+    'mutations',
+    'views',
+    'islands',
+    'pages',
+] as const
+
+const ROOT_BROWSER_FILES = [
+    'routes.ts',
+    'islands.ts',
+    'live-rooms.ts',
+    'site.ts',
+    'app.tsx',
+    'document.tsx',
+    'entry-client.tsx',
+]
+
+const SERVER_ONLY =
+    /^(effect(\/.*)?|@alecsibilia\/ui-kit\/(server|worker|render|live\/server|alchemy|vite|build|test)(\/.*)?)$/
+const IMPURE_FOR_MODELS =
+    /^(effect(\/.*)?|solid-js(\/.*)?|@solidjs\/.*|@alecsibilia\/ui-kit\/(?!logic$|live$).*)$/
+
+const SNAKE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/
+
+const isTest = (file: string) =>
+    /\.(test|e2e\.test|probe|check)\.tsx?$/.test(file)
+
+function sourceFiles(dir: string): string[] {
+    if (!existsSync(dir)) return []
+    return readdirSync(dir).flatMap((name) => {
+        const full = join(dir, name)
+        if (statSync(full).isDirectory()) return sourceFiles(full)
+        return /\.(ts|tsx)$/.test(name) &&
+            !name.endsWith('.d.ts') &&
+            !isTest(name)
+            ? [full]
+            : []
+    })
+}
+
+/** A relative specifier resolved to a file (`.ts`, `.tsx`, `/index.ts`), or `undefined`. */
+function resolveFile(from: string, spec: string): string | undefined {
+    const base = resolve(dirname(from), spec)
+    for (const candidate of [
+        base,
+        `${base}.ts`,
+        `${base}.tsx`,
+        join(base, 'index.ts'),
+    ]) {
+        if (existsSync(candidate) && statSync(candidate).isFile())
+            return candidate
+    }
+    return undefined
+}
+
+interface Edge {
+    readonly spec: string
+    readonly file: string | undefined
+}
+
+/** The value imports of every file (static ones; `import()` is left out). */
+function importGraph(files: readonly string[]): Map<string, Edge[]> {
+    const ts = new Bun.Transpiler({ loader: 'ts' })
+    const tsx = new Bun.Transpiler({ loader: 'tsx' })
+    const graph = new Map<string, Edge[]>()
+    for (const file of files) {
+        const transpiler = file.endsWith('.tsx') ? tsx : ts
+        const imports = transpiler
+            .scanImports(readFileSync(file, 'utf8'))
+            .filter((entry) => entry.kind !== 'dynamic-import')
+        graph.set(
+            file,
+            imports.map((entry) => ({
+                spec: entry.path,
+                file: entry.path.startsWith('.')
+                    ? resolveFile(file, entry.path)
+                    : undefined,
+            }))
+        )
+    }
+    return graph
+}
+
+/** The first path from `start` to a package matching `banned`, or `undefined`. */
+function reach(
+    graph: Map<string, Edge[]>,
+    start: string,
+    banned: RegExp,
+    stop: (file: string) => boolean,
+    bannedFile: (file: string) => boolean = () => false
+): string[] | undefined {
+    const seen = new Set<string>([start])
+    const queue: [string, string[]][] = [[start, [start]]]
+    while (queue.length > 0) {
+        const [file, path] = queue.shift() ?? ['', []]
+        for (const edge of graph.get(file) ?? []) {
+            if (edge.file === undefined) {
+                if (banned.test(edge.spec)) return [...path, edge.spec]
+                continue
+            }
+            if (bannedFile(edge.file)) return [...path, edge.file]
+            if (seen.has(edge.file) || stop(edge.file)) continue
+            seen.add(edge.file)
+            queue.push([edge.file, [...path, edge.file]])
+        }
+    }
+    return undefined
+}
+
+/** `snake_case` problems in a migration's `CREATE TABLE` / `ADD COLUMN` names. */
+export function migrationNameProblems(sql: string): string[] {
+    const problems: string[] = []
+    const body = sql.replace(/--.*$/gm, '')
+    for (const match of body.matchAll(
+        /CREATE TABLE(?: IF NOT EXISTS)?\s+(\w+)\s*\(([\s\S]*?)\);/gi
+    )) {
+        const table = match[1] ?? ''
+        if (!SNAKE.test(table)) problems.push(`table "${table}"`)
+        for (const line of (match[2] ?? '').split(',')) {
+            const column = /^\s*(\w+)/.exec(line)?.[1]
+            if (
+                column === undefined ||
+                /^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)$/i.test(column)
+            )
+                continue
+            if (!SNAKE.test(column))
+                problems.push(`column "${table}.${column}"`)
+        }
+    }
+    for (const match of body.matchAll(
+        /ALTER TABLE\s+(\w+)\s+ADD COLUMN\s+(\w+)/gi
+    )) {
+        if (!SNAKE.test(match[2] ?? ''))
+            problems.push(`column "${match[1]}.${match[2]}"`)
+    }
+    return problems
+}
+
+/** Every problem in the app at `appDir` (empty when it passes). */
+export function checkApp(appDir: string): string[] {
+    const src = resolve(appDir, 'src')
+    const files = sourceFiles(src)
+    const graph = importGraph(files)
+    const rel = (file: string) => relative(appDir, file)
+    // A file as a path relative to the app, a package as its specifier.
+    const show = (step: string) => (step.startsWith('/') ? rel(step) : step)
+    const problems: string[] = []
+    const isFunctions = (file: string) =>
+        rel(file).startsWith('src/server/functions/')
+
+    const browserRoots = files.filter((file) => {
+        const path = relative(src, file)
+        const folder = path.split('/')[0] ?? ''
+        return (
+            (BROWSER_FOLDERS as readonly string[]).includes(folder) ||
+            ROOT_BROWSER_FILES.includes(path)
+        )
+    })
+    for (const root of browserRoots) {
+        const path = reach(graph, root, SERVER_ONLY, isFunctions)
+        if (path)
+            problems.push(
+                `browser code reaches server-only ${show(path.at(-1) ?? '')}: ${path.map(show).join(' -> ')}`
+            )
+    }
+    for (const model of files.filter((f) =>
+        relative(src, f).startsWith('models/')
+    )) {
+        const path = reach(
+            graph,
+            model,
+            IMPURE_FOR_MODELS,
+            () => false,
+            (file) => file.endsWith('.tsx')
+        )
+        if (path)
+            problems.push(
+                `model reaches impure ${show(path.at(-1) ?? '')}: ${path.map(show).join(' -> ')}`
+            )
+    }
+    const migrations = resolve(appDir, 'migrations')
+    if (existsSync(migrations)) {
+        for (const file of readdirSync(migrations).filter((f) =>
+            f.endsWith('.sql')
+        )) {
+            for (const problem of migrationNameProblems(
+                readFileSync(join(migrations, file), 'utf8')
+            ))
+                problems.push(
+                    `migrations/${file}: ${problem} is not snake_case`
+                )
+        }
+    }
+    return problems
+}

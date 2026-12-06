@@ -1,7 +1,10 @@
 {
     "changelog": "@changesets/cli/changelog",
     "commit": false,
-    "fixed": [["@alecsibilia/luca", "@luca/engine", "@luca/board"]],
+    "fixed": [
+        ["@alecsibilia/luca", "@luca/engine", "@luca/board"],
+        ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
+    ],
     "linked": [],
     "access": "public",
     "baseBranch": "main",

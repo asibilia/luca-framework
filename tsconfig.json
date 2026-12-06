@@ -27,10 +27,17 @@
     "noPropertyAccessFromIndexSignature": false,
   },
   // The board plugin is checked on its own (`-p packages/board`): its
-  // React Native globals, such as AbortSignal, clash with Bun's.
+  // React Native globals, such as AbortSignal, clash with Bun's. The UI kit,
+  // its demo and its lint plugin are checked on their own too (Solid JSX,
+  // the kit's closed JSX): `-p packages/ui-kit`, `-p packages/ui-kit-demo`,
+  // `-p packages/oxlint-plugin-ui-kit`. The plugin's fixtures are code
+  // written to break its rules.
   "exclude": [
     "dist",
     "**/dist",
-    "packages/board"
+    "packages/board",
+    "packages/ui-kit",
+    "packages/ui-kit-demo",
+    "packages/oxlint-plugin-ui-kit"
   ]
 }
