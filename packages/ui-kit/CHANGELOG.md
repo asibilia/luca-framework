@@ -1,5 +1,11 @@
 # @alecsibilia/ui-kit
 
+## 0.1.0-alpha.2
+
+### Patch Changes
+
+- 201a13b: Releases now keep npm's `latest` tag on the newest alpha until a stable version ships, so `bun add @alecsibilia/ui-kit` (no tag) installs the newest kit. The README's install commands drop `@alpha`.
+
 ## 0.1.0-alpha.1
 
 ### Minor Changes
