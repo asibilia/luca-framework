@@ -14,7 +14,7 @@
     "scripts": {
         "test": "bun test",
         "typecheck": "bunx --bun tsc --noEmit -p .",
-        "lint": "eslint ."
+        "lint": "oxlint -c ../../.oxlintrc.json ."
     },
     "dependencies": {
         "zod": "catalog:"

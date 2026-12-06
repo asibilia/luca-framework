@@ -33,14 +33,13 @@ const SUM: TicketSnapshot = practiceTicket({ number: 11 })
 
 /** Intake passed on spec 10, its `run_started` naming `luca_version`. */
 const intakeOn = ({ version }: { version: string }): JournalEntry[] =>
-    intakePassed({ tickets: [SUM] }).map(
-        (entry): JournalEntry =>
-            entry.kind === 'run_started'
-                ? {
-                      ...entry,
-                      content: { ...entry.content, luca_version: version },
-                  }
-                : entry
+    intakePassed({ tickets: [SUM] }).map((entry): JournalEntry =>
+        entry.kind === 'run_started'
+            ? {
+                  ...entry,
+                  content: { ...entry.content, luca_version: version },
+              }
+            : entry
     )
 
 /** The engine started again on the run's journal, on `version`. */

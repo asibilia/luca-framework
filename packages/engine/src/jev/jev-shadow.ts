@@ -70,13 +70,11 @@ const askWithTimeout = async ({
         .then(() =>
             jev.ask({ request: ask.request, signal: controller.signal })
         )
-        .catch(
-            (error: unknown): DecisionModelReply => ({
-                ok: false,
-                reason: 'error',
-                error: `The decision model threw: ${String(error)}`,
-            })
-        )
+        .catch((error: unknown): DecisionModelReply => ({
+            ok: false,
+            reason: 'error',
+            error: `The decision model threw: ${String(error)}`,
+        }))
     try {
         return await Promise.race([called, timedOut])
     } finally {

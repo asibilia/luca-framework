@@ -1,0 +1,68 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    // Luca's formatting (it was Prettier, run through ESLint). Run:
+    // `bun run format` to write, `bun run format:check` (part of
+    // `bun run lint`) to check.
+    "semi": false,
+    "singleQuote": true,
+    "trailingComma": "es5",
+    "endOfLine": "lf",
+    "printWidth": 80,
+    "tabWidth": 4,
+    "sortPackageJson": false,
+    // Import order, as ESLint's `import/order` had it: Node builtins, then
+    // `bun`, `react`, the other packages (with `bun:*`), `~/` paths, then
+    // relative paths. A blank line between groups, A to Z inside each.
+    "sortImports": {
+        "customGroups": [
+            { "groupName": "bun", "elementNamePattern": ["bun"] },
+            { "groupName": "react", "elementNamePattern": ["react"] },
+            { "groupName": "bun-modules", "elementNamePattern": ["bun:*"] }
+        ],
+        "groups": [
+            "builtin",
+            "bun",
+            "react",
+            ["external", "bun-modules"],
+            "internal",
+            "sibling",
+            ["parent", "index", "subpath", "style", "unknown"]
+        ],
+        "internalPattern": ["~/"],
+        "ignoreCase": true,
+        "newlinesBetween": true
+    },
+    // Only JavaScript and TypeScript are formatted, as before. The rest
+    // copies the lint's ignores.
+    "ignorePatterns": [
+        "*.md",
+        "*.mdx",
+        "*.json",
+        "*.jsonc",
+        "*.json5",
+        "*.yml",
+        "*.yaml",
+        "*.toml",
+        "*.css",
+        "*.scss",
+        "*.html",
+        "*.vue",
+        "*.svelte",
+        "*.astro",
+        "*.graphql",
+        "*.hbs",
+        "**/dist/**",
+        "**/.next/**",
+        "**/_generated/**",
+        "**/coverage/**",
+        "**/next-env.d.ts",
+        ".planning/**",
+        ".luca/**",
+        ".changeset/**",
+        ".claude/**",
+        ".cursor/**",
+        ".github/**",
+        "**/.pi/**",
+        "packages/engine/skills/luca-pr-prep/scripts/pr-story.js"
+    ]
+}

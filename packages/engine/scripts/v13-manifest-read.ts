@@ -53,13 +53,8 @@ export const sha256Of = async ({ path }: { path: string }): Promise<string> =>
         .update(await Bun.file(path).arrayBuffer())
         .digest('hex')
 
-export const hasMarker = ({
-    code,
-    marker,
-}: {
-    code: string
-    marker: Marker
-}) => (typeof marker === 'string' ? code.includes(marker) : marker.test(code))
+export const hasMarker = ({ code, marker }: { code: string; marker: Marker }) =>
+    typeof marker === 'string' ? code.includes(marker) : marker.test(code)
 
 /**
  * Whether a version's install code has a feature. The first marker says

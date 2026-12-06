@@ -91,14 +91,12 @@ const resumeArgsSchema = ({ cwd }: { cwd: string }) =>
         .refine(({ board_plugin, token }) => board_plugin === null || token, {
             message: BOARD_TOKEN_MESSAGE,
         })
-        .transform(
-            ({ resume, repo, board_plugin, token }): RunArgs => ({
-                mode: 'resume',
-                run_id: resume,
-                repo,
-                board: boardOf({ board_plugin, token }),
-            })
-        )
+        .transform(({ resume, repo, board_plugin, token }): RunArgs => ({
+            mode: 'resume',
+            run_id: resume,
+            repo,
+            board: boardOf({ board_plugin, token }),
+        }))
 
 const UNFINISHED_ALONE = '--unfinished takes no other flags.'
 

@@ -1,0 +1,61 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    // Luca's lint, ported rule for rule from its ESLint setup
+    // (`@eslint/js` recommended, typescript-eslint recommended, and luca's
+    // own rules): about 45 of those are in oxlint's `correctness` set, the
+    // rest are turned on by name below. `import/order` is oxfmt's import
+    // sorting now (`.oxfmtrc.json`), and Prettier is oxfmt. Run:
+    // `bun run lint` (with the format check, file size and private paths)
+    // or `bun run lint:fix`.
+    //
+    // Only the `typescript` plugin: oxlint's default `unicorn` and `oxc`
+    // plugins would add warnings luca never had. `eslint` rules are always on.
+    "plugins": ["typescript"],
+    "categories": { "correctness": "error" },
+    "rules": {
+        // ESLint recommended rules oxlint keeps outside `correctness`.
+        "no-case-declarations": "error",
+        "no-empty": "error",
+        "no-fallthrough": "error",
+        "no-prototype-builtins": "error",
+        "no-regex-spaces": "error",
+        "no-unexpected-multiline": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error",
+        "no-redeclare": "error",
+        // typescript-eslint recommended rules outside `correctness`.
+        "no-array-constructor": "error",
+        "no-unused-expressions": "error",
+        "typescript/ban-ts-comment": "error",
+        "typescript/no-empty-object-type": "error",
+        "typescript/no-namespace": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unsafe-function-type": "error",
+        // Luca's own settings.
+        "no-unused-vars": [
+            "warn",
+            { "argsIgnorePattern": "^_", "varsIgnorePattern": "^(_|Html$)" }
+        ],
+        "typescript/no-explicit-any": "warn"
+    },
+    "ignorePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/.next/**",
+        "**/_generated/**",
+        "**/coverage/**",
+        "**/next-env.d.ts",
+        ".planning/**",
+        ".luca/**",
+        ".changeset/**",
+        ".claude/**",
+        ".cursor/**",
+        ".github/**",
+        "**/.pi/**",
+        // Built by packages/engine/scripts/build-pr-story.ts.
+        "packages/engine/skills/luca-pr-prep/scripts/pr-story.js"
+    ]
+}

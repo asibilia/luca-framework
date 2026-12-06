@@ -94,7 +94,7 @@ const descendantsOf = async (pid: number): Promise<ProcessEntry[]> => {
     const table = await listProcessTable()
     const found: ProcessEntry[] = []
     const parents = new Set([pid])
-    for (let grew = true; grew; ) {
+    for (let grew = true; grew;) {
         grew = false
         for (const entry of table) {
             if (!parents.has(entry.ppid) || parents.has(entry.pid)) continue

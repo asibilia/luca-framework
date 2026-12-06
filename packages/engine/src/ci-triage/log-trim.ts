@@ -26,7 +26,7 @@ const TIMESTAMP = /^\uFEFF?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z ?/
  * ANSI color and cursor codes: the real escape byte, or the literal `^[`
  * that `gh run view --log-failed` prints in its place.
  */
-// eslint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex
 const ANSI = /(?:\u001b|\^\[)\[[0-9;?]*[A-Za-z]/g
 
 /** Lines that say nothing about a failure. */

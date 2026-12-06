@@ -24,9 +24,10 @@ const inputsFor = ({
     named?: string[]
     leftover_allow?: string[]
 }) => ({
-    changes: paths.map(
-        (path): FileChange => ({ path, change: 'added' as const })
-    ),
+    changes: paths.map((path): FileChange => ({
+        path,
+        change: 'added' as const,
+    })),
     test_files: [],
     mention_text: '',
     used_code: {},

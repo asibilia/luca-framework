@@ -80,14 +80,12 @@ export const intakePassed = ({
             closed_tickets: [],
         },
     },
-    ...tickets.map(
-        (ticket): JournalEntry => ({
-            kind: 'ticket_snapshot',
-            ticket: ticket.number,
-            role: null,
-            content: ticket,
-        })
-    ),
+    ...tickets.map((ticket): JournalEntry => ({
+        kind: 'ticket_snapshot',
+        ticket: ticket.number,
+        role: null,
+        content: ticket,
+    })),
 ]
 
 export const RUN_BRANCH = 'luca/spec-10-run'
