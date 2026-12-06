@@ -54,7 +54,7 @@ Key patterns:
 - `snake_case` for database/API object keys
 - `camelCase` for React component props (convert at data boundary)
 - Zod schemas with `z.infer<>` for types (never separate interface + schema)
-- The UI kit coming into this repo uses Effect Schema for its schemas and Effect `Context.Service` classes for its services, the one place classes are accepted. Luca's own Zod code moves to Effect Schema later, in its own tickets.
+- The UI kit coming into this repo uses Effect Schema for its schemas and Effect `Context.Service` classes for its services, the one place classes are accepted. Zod is luca's schema library (engine, board, walk, the `luca` command): agent SDKs such as the Claude Agent SDK's `tool()` take Zod. Effect Schema is used only in the UI kit and the apps built on it. If a schema ever has to cross between luca and the kit, the two meet at [Standard Schema](https://standardschema.dev), which both implement, and neither side converts.
 - No `any` type, no `as` type casting, no `!` assertions
 - File names: `kebab-case.ts`
 - Formatting is oxfmt with `.oxfmtrc.json` (no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents) and its import sorting: Node builtins, `bun`, `react`, other packages, `~/` paths, then relative paths, a blank line between groups, A to Z inside each. Lint rules are in `.oxlintrc.json`. Don't format by hand: run `bun run lint:fix`.
