@@ -25,14 +25,16 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every par
 
 ## Install
 
-Not published yet (`0.0.0`); inside this repo, apps use `workspace:*`. Once published:
+Published to npm as alphas, under the `alpha` tag (inside this repo, apps use `workspace:*`; how it's released: [docs/guides/ui-kit-publishing.md](../../docs/guides/ui-kit-publishing.md)):
 
 ```bash
-bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
+bun add @alecsibilia/ui-kit@alpha solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
 bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
     alchemy@2.0.0-beta.87 @alchemy.run/cloudflare@2.0.0-beta.87 \
-    oxlint @alecsibilia/oxlint-plugin-ui-kit
+    oxlint @alecsibilia/oxlint-plugin-ui-kit@alpha @solidjs/compiler@2.0.3
 ```
+
+A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha; add both packages to its `minimumReleaseAgeExcludes`.
 
 Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (the client navigation's hydration reset is checked against them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers (Vite, the Solid plugin, wrangler, Alchemy) are optional for code that doesn't build or deploy. Yjs and CodeMirror are the kit's own dependencies, reachable only through browser-only subpaths.
 
@@ -219,6 +221,7 @@ export default uiKitApp(resources, { appDir: import.meta.dirname })
 - **Programs:** run with fake Layers; `fakeD1` (real SQLite, the kit's migrations applied), `fakeR2` and `fakeRateLimit` from `/test` stand in for bindings.
 - **Live rooms:** `fakeRoom`, `fakeSocket`, `connect` and `yClient` from `/test` drive a room with real SQLite and real Yjs.
 - **Kit runtime behavior** (reactivity, hydration ids, fine-grained updates) is tested with probes: a `<name>.probe.ts` that its `<name>.test.ts` runs under `bun --conditions=browser`, since plain `bun test` loads Solid's server build.
+- **Views under plain Bun:** the published kit keeps its views as Solid JSX (`.jsx`) for the app's Vite build to compile. Where Bun imports `/view`, `/ui` or a browser-only subpath without Vite (`bun test`, a script), preload the kit's compile step in `bunfig.toml`: `[test]` `preload = ["@alecsibilia/ui-kit/test/solid-preload"]`. It needs `@solidjs/compiler` 2.0.3 and compiles server-side (`ssr`) output.
 - **Type-level rules** (closed JSX, typed island props and room refs) are `*.check.tsx` files checked by `tsc`.
 - **Build and workerd checks** are `*.e2e.test.ts` (the repo's `slow_test`).
 

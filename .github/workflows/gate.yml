@@ -64,6 +64,11 @@ jobs:
       - name: Pack the UI kit and its lint plugin
         run: bun packages/ui-kit/scripts/check-pack.ts
 
+      # Installs the packed kit and plugin into a throwaway project outside
+      # the repo, imports every subpath and lints with the plugin's preset.
+      - name: Install the UI kit into a consumer project
+        run: bun packages/ui-kit/scripts/check-install.ts
+
       - name: No private paths in the commit messages
         run: bun scripts/check-private-paths.ts --commits origin/main..HEAD
 
