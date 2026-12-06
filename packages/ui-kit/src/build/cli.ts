@@ -3,7 +3,13 @@ import { resolve } from 'node:path'
 
 import { loadSeoTables } from './app-modules.ts'
 import { checkApp } from './check.ts'
-import { featureFiles } from './feature.ts'
+import {
+    applyFeaturePlan,
+    describeFeaturePlan,
+    planFeatureAdd,
+    planFeatureRemove,
+} from './feature-scaffold.ts'
+import { featureFiles, readAppFeatures } from './feature.ts'
 import { measureCpu } from './measure-cpu.ts'
 import { prerender } from './prerender.ts'
 import { preview } from './preview.ts'
@@ -21,10 +27,63 @@ import { PRERENDER_BUILD_ENV } from '../vite/worker-build.ts'
  * - `ui-kit measure-cpu [path] [count] | --cold [runs] [path]`: CPU per
  *   request on local workerd;
  * - `ui-kit check`: the import-graph and migration checks;
- * - `ui-kit feature <name>`: a feature's files across the layers.
+ * - `ui-kit feature <name>`: a feature's files across the layers;
+ *   `--add` scaffolds a new feature's starter files and wires them in;
+ *   `--remove` shows what deleting the feature would do, and `--remove
+ *   --yes` does it.
  */
 const USAGE =
-    'usage: ui-kit prerender | seo-files | preview [--port N] | measure-cpu [args] | check | feature <name>'
+    'usage: ui-kit prerender | seo-files | preview [--port N] | measure-cpu [args] | check | feature <name> [--add | --remove [--yes]]'
+
+const FEATURE_USAGE = 'usage: ui-kit feature <name> [--add | --remove [--yes]]'
+
+/** `ui-kit feature <name> [--add | --remove [--yes]]`. */
+function feature(appDir: string, args: readonly string[]): number {
+    const flags = new Set(args.filter((a) => a.startsWith('--')))
+    const names = args.filter((a) => !a.startsWith('--'))
+    const known = new Set(['--add', '--remove', '--yes'])
+    const name = names[0]
+    if (
+        name === undefined ||
+        names.length > 1 ||
+        [...flags].some((f) => !known.has(f)) ||
+        (flags.has('--add') && flags.has('--remove')) ||
+        (flags.has('--yes') && !flags.has('--remove'))
+    ) {
+        console.error(FEATURE_USAGE)
+        return 1
+    }
+    if (flags.has('--add') || flags.has('--remove')) {
+        const plan = flags.has('--add')
+            ? planFeatureAdd({ appDir, name })
+            : planFeatureRemove({ appDir, name })
+        // Adding only writes new files (never over one), so it runs at
+        // once; removing deletes, so without `--yes` it is a dry run.
+        const apply = flags.has('--add') || flags.has('--yes')
+        if (plan.problems.length === 0 && apply) {
+            applyFeaturePlan({ appDir, plan })
+        }
+        const report = describeFeaturePlan({ plan, applied: apply })
+        if (plan.problems.length > 0) {
+            console.error(report)
+            return 1
+        }
+        console.log(report)
+        if (!apply)
+            console.log(
+                `Run \`ui-kit feature ${name} --remove --yes\` to do it.`
+            )
+        else if (flags.has('--add')) {
+            console.log('Run your formatter and `bun test` on the new files.')
+        }
+        return 0
+    }
+    const features = readAppFeatures(appDir)
+    for (const file of featureFiles(appDir, name, { features })) {
+        console.log(file)
+    }
+    return 0
+}
 
 export async function main(args: readonly string[]): Promise<number> {
     const appDir = process.cwd()
@@ -69,15 +128,8 @@ export async function main(args: readonly string[]): Promise<number> {
             )
             return problems.length === 0 ? 0 : 1
         }
-        case 'feature': {
-            const name = rest[0]
-            if (name === undefined) {
-                console.error('usage: ui-kit feature <name>')
-                return 1
-            }
-            for (const file of featureFiles(appDir, name)) console.log(file)
-            return 0
-        }
+        case 'feature':
+            return feature(appDir, rest)
         default:
             console.error(USAGE)
             return 1

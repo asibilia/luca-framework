@@ -135,6 +135,8 @@ Tests:
 
 - `packages/ui-kit/src/build/check.test.ts`
 - `packages/ui-kit/src/build/feature.test.ts`
+- `packages/ui-kit/src/build/feature-registry.test.ts`
+- `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit/src/vite/local-config.test.ts`
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`

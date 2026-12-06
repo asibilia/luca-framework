@@ -119,6 +119,23 @@ src/server/functions/planner.server.ts  programs/planner.programs.ts  services/p
 
 **What layer-first costs.** One feature is spread over up to a dozen folders; deleting or reviewing it means visiting each; a PR's diff is scattered; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
 
+**Adding and removing a feature.** `ui-kit feature <name> --add` writes the smallest feature that passes `tsc`, the preset and `ui-kit check`, one file per layer it needs, and wires it in:
+
+```
+src/models/<name>.model.ts        Model, Msg, Command, initial model, pure update, a selector
+src/models/<name>.model.test.ts   story(update, init) over the Messages
+src/views/<name>-panel.tsx        dumb JSX: reads selectors, sends Messages
+src/islands/<name>-island.tsx     owns the model (createModel), renders the panel
+src/pages/<name>-page.tsx         static HTML around <Island of={islands.<nameCamel>}>
+src/islands.ts                    + <nameCamel>: { wake: 'load', load: () => import(...) }
+src/routes.ts                     + <NamePascal>: { path: '/<name>', render: 'ssr', head (noindex), page }
+.oxlintrc.json                    + "<name>" in settings["ui-kit"].features
+```
+
+Layers a feature may grow into later (schemas, commands, page models, queries, mutations, server functions, programs, services) are not scaffolded: each needs app decisions (wire shapes, the server layer) a starter can't make. The registry edits are made only where the tables have the documented shape (`defineIslands({ ... })`, `export const routes = { ... }`, a `"features": [...]` array); otherwise the command prints the entry to add by hand. Nothing is overwritten: an existing starter file or table key refuses the whole add.
+
+`ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (as `ui-kit feature <name>` does, leaving out files of a longer registered feature, so removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
+
 **Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp(resources, { appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 
 ## Import boundaries
