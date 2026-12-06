@@ -72,7 +72,7 @@ export default {
             serverImport:
                 '`{{source}}` is a `"use server"` module. Only `*.queries.ts` / `*.mutations.ts` registries import server functions; read through a query registry (`<Query>`) and write through a mutation registry (`mutate(...)`).',
             perform:
-                '`perform` is kit-internal. Command handlers only `mutate(registry.key, input)` or `Refetch(registry.key)`, so every write goes through the mutation registry and invalidates its queries.',
+                '`perform` is kit-internal. Command handlers only `mutate({ mutation: registry.key, input, toMessage })` or `Refetch(registry.key)`, so every write goes through the mutation registry and invalidates its queries.',
         },
         schema: [],
     },

@@ -10,7 +10,7 @@ import { FIXTURE_ISLANDS } from '../view/fixtures/islands.ts'
 describe('island hydration pass (late hydration is impossible)', () => {
     it('hydrates once; a second pass throws (no late hydrate through the kit)', async () => {
         const scope = createKitScope()
-        const pass = createHydrationPass(scope, null)
+        const pass = createHydrationPass({ scope, site: null })
         pass.hydrateAll([])
         expect(() => pass.hydrateAll([])).toThrow(/late hydration/)
         // No roots: the page counts as hydrated at once (page models may start).

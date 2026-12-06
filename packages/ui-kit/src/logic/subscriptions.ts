@@ -5,7 +5,7 @@
  *
  * ```ts
  * subscriptions: (model) =>
- *   model.mode === "Live" ? [channel("/api/live-feed", decodeFeedFrame, (f) => ({ _tag: "FramePushed", f }))] : [],
+ *   model.mode === "Live" ? [channel({ url: "/api/live-feed", decode: decodeFeedFrame, toMessage: (f) => ({ _tag: "FramePushed", f }) })] : [],
  * ```
  *
  * Identity: a subscription's `key`. Between two lists, same key = keep
@@ -106,7 +106,7 @@ export type Subscription<Msg> =
     | RoomSubscription<Msg>
 
 /**
- * Who is in a room, as a model sees it (`presence(room, toMessage)`).
+ * Who is in a room, as a model sees it (`presence({ room, toMessage })`).
  *
  * - `Connecting`: the socket is (re)connecting; no list yet.
  * - `Here`: the latest list. `peers` dedupes a signed-in user's tabs (each
@@ -133,18 +133,21 @@ export type RoomPresence =
  * Cursor frames never reach `toMessage` (they are drawn by `<LiveCursors>`
  * and stay out of the Message trace).
  *
- * @param room - A declared room (`roomRef(LIVE_ROOMS, type, key)`).
- * @param toMessage - Presence -> Message. Keep it a plain wrapper; decide in `update`.
+ * @param args.room - A declared room (`roomRef({ decl: LIVE_ROOMS, type, key })`).
+ * @param args.toMessage - Presence -> Message. Keep it a plain wrapper; decide in `update`.
  *
  * @example
  * ```ts
- * subscriptions: (model) => [presence(model.room, (p) => ({ _tag: "PresenceChanged", presence: p }))]
+ * subscriptions: (model) => [presence({ room: model.room, toMessage: (p) => ({ _tag: "PresenceChanged", presence: p }) })]
  * ```
  */
-export function presence<Msg>(
-    room: RoomRef,
-    toMessage: (presence: RoomPresence) => Msg
-): RoomSubscription<Msg> {
+export function presence<Msg>({
+    room,
+    toMessage,
+}: {
+    readonly room: RoomRef
+    readonly toMessage: (presence: RoomPresence) => Msg
+}): RoomSubscription<Msg> {
     return {
         _tag: 'Room',
         key: `room:${room.path}:presence`,
@@ -185,14 +188,17 @@ export interface RoomDocSaved {
  *
  * @example
  * ```ts
- * subscriptions: (model) => [roomSaved(planRoom(model.planId), (saved) => ({ _tag: "NotesSaved", doc: saved.doc }))]
+ * subscriptions: (model) => [roomSaved({ room: planRoom(model.planId), toMessage: (saved) => ({ _tag: "NotesSaved", doc: saved.doc }) })]
  * // update: NotesSaved -> [model, [refetch<typeof planCollabQueries>("planCollab")("notes")]]
  * ```
  */
-export function roomSaved<Msg>(
-    room: RoomRef,
-    toMessage: (saved: RoomDocSaved) => Msg
-): RoomSubscription<Msg> {
+export function roomSaved<Msg>({
+    room,
+    toMessage,
+}: {
+    readonly room: RoomRef
+    readonly toMessage: (saved: RoomDocSaved) => Msg
+}): RoomSubscription<Msg> {
     return {
         _tag: 'Room',
         key: `room:${room.path}:saved`,
@@ -211,15 +217,19 @@ export function roomSaved<Msg>(
  *
  * @example
  * ```ts
- * every(1000, (now) => ({ _tag: "ClockTicked", now }))
+ * every({ ms: 1000, toMessage: (now) => ({ _tag: "ClockTicked", now }) })
  * ```
  */
-export function every<Msg>(
-    ms: number,
-    toMessage: (now: number) => Msg,
-    options?: { readonly key?: string }
-): EverySubscription<Msg> {
-    const explicit = options?.key
+export function every<Msg>({
+    ms,
+    toMessage,
+    key: explicit,
+}: {
+    readonly ms: number
+    readonly toMessage: (now: number) => Msg
+    /** Pins identity (two `every` with the same `ms` and key are one). */
+    readonly key?: string
+}): EverySubscription<Msg> {
     return explicit === undefined
         ? {
               _tag: 'Every',
@@ -240,43 +250,49 @@ export function every<Msg>(
 /**
  * Listens to a WebSocket channel while it is in the list.
  *
- * @param url - `ws(s)://...` or a same-origin path.
- * @param decode - Schema-ish decoder over the frame (parsed JSON, or the raw
+ * @param args.url - `ws(s)://...` or a same-origin path.
+ * @param args.decode - Schema-ish decoder over the frame (parsed JSON, or the raw
  *   text with `frames: "text"`); `undefined` drops it.
- * @param toMessage - Decoded frame -> Message.
- * @param options - `onStatus` (connection state -> Message), `frames`, `key`
- *   (pins identity; the URL stays part of the key).
+ * @param args.toMessage - Decoded frame -> Message.
+ * @param args.onStatus - Connection state -> Message (optional).
+ * @param args.frames - `"json"` (default) or `"text"`.
+ * @param args.key - Pins identity (optional; the URL stays part of the key).
  *
  * @example
  * ```ts
- * channel("/api/live-feed", decodeLiveFeedFrame, (frame) => ({ _tag: "FramePushed", frame }), {
+ * channel({ url: {
+ *   url: "/api/live-feed",
+ *   decode: decodeLiveFeedFrame,
+ *   toMessage: (frame) => ({ _tag: "FramePushed", frame }),
  *   onStatus: (status) => ({ _tag: "ChannelStatusChanged", status }),
- * })
+ * } })
  * ```
  */
-export function channel<T, Msg, Raw = unknown>(
-    url: string,
-    decode: (raw: Raw) => T | undefined,
-    toMessage: (value: T) => Msg,
-    options?: {
-        readonly onStatus?: (status: ChannelStatus) => Msg
-        readonly frames?: 'json' | 'text'
-        readonly key?: string
-    }
-): ChannelSubscription<Msg> {
+export function channel<T, Msg, Raw = unknown>({
+    url,
+    decode,
+    toMessage,
+    onStatus,
+    frames,
+    key,
+}: {
+    readonly url: string
+    readonly decode: (raw: Raw) => T | undefined
+    readonly toMessage: (value: T) => Msg
+    readonly onStatus?: (status: ChannelStatus) => Msg
+    readonly frames?: 'json' | 'text'
+    readonly key?: string
+}): ChannelSubscription<Msg> {
     return {
         _tag: 'Channel',
-        key:
-            options?.key === undefined
-                ? `channel:${url}`
-                : `channel:${url}:${options.key}`,
-        keySource: options?.key === undefined ? 'derived' : 'explicit',
+        key: key === undefined ? `channel:${url}` : `channel:${url}:${key}`,
+        keySource: key === undefined ? 'derived' : 'explicit',
         url,
-        frames: options?.frames ?? 'json',
+        frames: frames ?? 'json',
         receive: (raw) => {
             const value = decode(raw as Raw)
             return value === undefined ? undefined : toMessage(value)
         },
-        onStatus: options?.onStatus,
+        onStatus,
     }
 }

@@ -16,21 +16,21 @@ export const loadMine = GET(
   { cache: { scope: "private", maxAge: 60 } },
 );
 
-export const registry = createQueryRegistry("x", {
+export const registry = createQueryRegistry({ id: "x", queries: {
   catalog: { run: loadCatalog, cache: { scope: "public", sMaxAge: 60 } },
   mine: { run: loadMine, cache: "private, no-store" },
-});
+} });
 
 export const disabled = GET(() => getMyPlanProgram("x"), { cache: publicCache(0) });
 export const message = "public endpoints decode their input, max-age is set by the kit";
 
 declare const runRead: (...args: unknown[]) => unknown;
 export const catalogPolicy = { _tag: "Shared", maxAgeSec: 10, staleWhileRevalidateSec: 60, tags: () => ["catalog"] };
-export const readCatalog = () => runRead(getCatalogProgram("c"), catalogPolicy);
-export const readMine = () => runRead(getMyPlanProgram("p"), { _tag: "Private" });
-export const readMine2 = () => runRead(getMyPlanProgram("p"), { _tag: "Private", maxAgeSec: 5 });
+export const readCatalog = () => runRead({ policy: catalogPolicy, program: getCatalogProgram("c") });
+export const readMine = () => runRead({ policy: { _tag: "Private" }, program: getMyPlanProgram("p") });
+export const readMine2 = () => runRead({ policy: { _tag: "Private", maxAgeSec: 5 }, program: getMyPlanProgram("p") });
 
 import { READ_CACHE } from "./read-cache.ts";
-export const r1 = () => runRead(getCatalogProgram("c"), READ_CACHE.loadCatalog);
-export const r2 = () => runRead(getMyPlanProgram("p"), READ_CACHE.loadMyPlan);
-export const r3 = () => runRead(getMyPlanProgram("p"), READ_CACHE.loadOff);
+export const r1 = () => runRead({ policy: READ_CACHE.loadCatalog, program: getCatalogProgram("c") });
+export const r2 = () => runRead({ policy: READ_CACHE.loadMyPlan, program: getMyPlanProgram("p") });
+export const r3 = () => runRead({ policy: READ_CACHE.loadOff, program: getMyPlanProgram("p") });

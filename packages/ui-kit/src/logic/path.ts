@@ -28,21 +28,25 @@ export function normalizePathname(raw: string): string {
 /**
  * Picks the route whose normalized path equals the normalized `pathname`.
  *
- * @param pathname - The current pathname.
- * @param routes - Known route paths.
- * @param fallback - Returned when no route matches.
+ * @param args.pathname - The current pathname.
+ * @param args.routes - Known route paths.
+ * @param args.fallback - Returned when no route matches.
  * @returns The matching route path, else `fallback`.
  *
  * @example
  * ```ts
- * resolveRoute("/architecture/", ["/", "/architecture"], "/"); // "/architecture"
+ * resolveRoute({ pathname: "/architecture/", routes: ["/", "/architecture"], fallback: "/" }); // "/architecture"
  * ```
  */
-export function resolveRoute<R extends string>(
-    pathname: string,
-    routes: readonly R[],
-    fallback: R
-): R {
+export function resolveRoute<R extends string>({
+    pathname,
+    routes,
+    fallback,
+}: {
+    readonly pathname: string
+    readonly routes: readonly R[]
+    readonly fallback: R
+}): R {
     const normalized = normalizePathname(pathname)
     for (const route of routes) {
         if (normalizePathname(route) === normalized) {

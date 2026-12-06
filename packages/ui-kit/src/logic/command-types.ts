@@ -38,13 +38,19 @@ export interface CommandContext<Msg> {
      * a plain wrapper (`(result) => ({ _tag: "Saved", result })`): the
      * decision belongs in `update`.
      */
-    readonly mutate: <Input, T, E extends Tagged>(
-        mutation: MutationDef<Input, T, E>,
-        input: Input,
-        toMessage: (result: ResultValue<T, E | UnexpectedQueryError>) => Msg
-    ) => void
+    readonly mutate: <Input, T, E extends Tagged>(args: {
+        readonly mutation: MutationDef<Input, T, E>
+        readonly input: Input
+        readonly toMessage: (
+            result: ResultValue<T, E | UnexpectedQueryError>
+        ) => Msg
+    }) => void
     /** Calls `fn` after `ms` unless the same key is scheduled again or cancelled. */
-    readonly debounce: (key: string, ms: number, fn: () => void) => void
+    readonly debounce: (args: {
+        readonly key: string
+        readonly ms: number
+        readonly fn: () => void
+    }) => void
     readonly cancel: (key: string) => void
 }
 

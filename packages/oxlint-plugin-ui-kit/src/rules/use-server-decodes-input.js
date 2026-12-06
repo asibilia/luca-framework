@@ -18,7 +18,7 @@ import {
  * What counts as decoding: the first statement that mentions a parameter must
  * pass that parameter straight into either
  * - a decoder: any call whose callee (or curried callee, as in
- *   `Schema.decodeUnknownSync(S)(raw)` / `decodeInput(S, "x")(raw)`) is named
+ *   `Schema.decodeUnknownSync(S)(raw)` / `decodeInput({ schema: S, what: "x" })(raw)`) is named
  *   `decode*`, or is listed in `options.decoders`; or
  * - a delegate: a call whose callee name matches one of `options.delegates`
  *   (regexes, default `["Program$"]`), e.g. `getPlanProgram(raw)`.

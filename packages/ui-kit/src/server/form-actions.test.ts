@@ -66,12 +66,20 @@ describe('no-JS form protocol (formActionHandler)', () => {
         })
         const response = await formActionHandler(ok(1), request, [form])
         expect(response.headers.get('Location')).toBe('/')
-        expect(safeLocalPath('/a?b#c', 'https://x.example')).toBe('/a?b#c')
         expect(
-            safeLocalPath('/\\evil.example', 'https://x.example')
+            safeLocalPath({ raw: '/a?b#c', origin: 'https://x.example' })
+        ).toBe('/a?b#c')
+        expect(
+            safeLocalPath({
+                raw: '/\\evil.example',
+                origin: 'https://x.example',
+            })
         ).toBeUndefined()
         expect(
-            safeLocalPath('javascript:alert(1)', 'https://x.example')
+            safeLocalPath({
+                raw: 'javascript:alert(1)',
+                origin: 'https://x.example',
+            })
         ).toBeUndefined()
     })
 

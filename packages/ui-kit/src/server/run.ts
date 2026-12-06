@@ -51,15 +51,15 @@ export interface Runner<ROut> {
         program: Effect.Effect<A, E, ROut | CallServices>
     ) => Promise<Result<A, PlainTaggedError<E>>>
     /** Runs one GET read and sets its cache headers from `policy`. */
-    readonly runRead: <A, E extends Tagged>(
-        policy: ReadCachePolicy<NoInfer<A>>,
-        program: Effect.Effect<A, E, ROut | CallServices>
-    ) => Promise<Result<A, PlainTaggedError<E>>>
+    readonly runRead: <A, E extends Tagged>(args: {
+        readonly policy: ReadCachePolicy<NoInfer<A>>
+        readonly program: Effect.Effect<A, E, ROut | CallServices>
+    }) => Promise<Result<A, PlainTaggedError<E>>>
     /** Runs a program outside a server-function call (a cron, a page status probe): signed out, no edge cache. */
-    readonly runWithEnv: <A, E extends Tagged>(
-        env: unknown,
-        program: Effect.Effect<A, E, ROut | CallServices>
-    ) => Promise<Result<A, PlainTaggedError<E>>>
+    readonly runWithEnv: <A, E extends Tagged>(args: {
+        readonly env: unknown
+        readonly program: Effect.Effect<A, E, ROut | CallServices>
+    }) => Promise<Result<A, PlainTaggedError<E>>>
     /** The per-call services from explicit inputs (tests). */
     readonly callServicesLayer: (
         inputs: CallInputs,
@@ -142,40 +142,46 @@ export function createRunner<ROut>({
         callServicesLayer,
         runApp: async (program) => {
             const record = fresh()
-            const result = await runEffectResult(
-                program,
+            const result = await runEffectResult({
+                effect: program,
                 layer,
-                callLayer(record)
-            )
-            return withResponseHeaders(result, cookieHeaders(record.cookies))
+                requestLayer: callLayer(record),
+            })
+            return withResponseHeaders({
+                value: result,
+                headers: cookieHeaders(record.cookies),
+            })
         },
-        runRead: async (policy, program) => {
+        runRead: async ({ policy, program }) => {
             const record = fresh()
-            const result = await runEffectResult(
-                program,
+            const result = await runEffectResult({
+                effect: program,
                 layer,
-                callLayer(record)
-            )
+                requestLayer: callLayer(record),
+            })
             const outcome: Result<unknown, Tagged> = result
-            return withResponseHeaders(result, [
-                ...Object.entries(
-                    readCacheHeaders(
-                        policy as ReadCachePolicy<unknown>,
-                        outcome,
-                        record
-                    )
-                ),
-                ...cookieHeaders(record.cookies),
-            ])
+            return withResponseHeaders({
+                value: result,
+                headers: [
+                    ...Object.entries(
+                        readCacheHeaders({
+                            policy: policy as ReadCachePolicy<unknown>,
+                            result: outcome,
+                            read: record,
+                        })
+                    ),
+                    ...cookieHeaders(record.cookies),
+                ],
+            })
         },
-        runWithEnv: (env, program) =>
-            runEffectResult(
-                program,
+        runWithEnv: ({ env, program }) =>
+            runEffectResult({
+                effect: program,
                 layer,
-                callServicesLayer(
+                requestLayer: callServicesLayer(
                     { env, requestUrl: new URL('http://localhost/') },
                     fresh()
-                )
-            ),
+                ),
+            }),
     }
 }

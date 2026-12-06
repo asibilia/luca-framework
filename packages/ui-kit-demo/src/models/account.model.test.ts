@@ -49,9 +49,9 @@ describe('account forms (FormStatus as data)', () => {
                 },
             })
             .expectModel((m) =>
-                expect(fieldErrorOf(m.form, 'display_name')).toBe(
-                    'Use 2 to 32 characters.'
-                )
+                expect(
+                    fieldErrorOf({ status: m.form, field: 'display_name' })
+                ).toBe('Use 2 to 32 characters.')
             )
             .send({
                 _tag: 'Submitted',

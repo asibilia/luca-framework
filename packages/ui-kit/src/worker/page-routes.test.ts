@@ -14,17 +14,23 @@ import { routes } from '../../testing/worker-fixture-app.ts'
 
 describe('page routes from the route table', () => {
     it('knows its pages; nothing else is a page', () => {
-        expect(pageRoute(routes, '/')?.mode).toBe(RenderMode.Ssr)
-        expect(pageRoute(routes, '/docs')?.mode).toBe(RenderMode.Prerender)
-        expect(pageRoute(routes, '/docs/')?.mode).toBe(RenderMode.Prerender)
-        expect(pageRoute(routes, '/nope')).toBeUndefined()
-        expect(pageRoute(routes, '/favicon.ico')).toBeUndefined()
+        expect(pageRoute({ routes, pathname: '/' })?.mode).toBe(RenderMode.Ssr)
+        expect(pageRoute({ routes, pathname: '/docs' })?.mode).toBe(
+            RenderMode.Prerender
+        )
+        expect(pageRoute({ routes, pathname: '/docs/' })?.mode).toBe(
+            RenderMode.Prerender
+        )
+        expect(pageRoute({ routes, pathname: '/nope' })).toBeUndefined()
+        expect(pageRoute({ routes, pathname: '/favicon.ico' })).toBeUndefined()
         expect(isServerFunctionPath('/_server')).toBe(true)
         expect(isServerFunctionPath('/_serverless')).toBe(false)
     })
 
     it('classifies paths: pages, server functions, the NotFound page for page paths, a static 404 otherwise; whole unless the route streams', () => {
-        expect(classifyPath(routes, '/account', 'GET')).toEqual({
+        expect(
+            classifyPath({ routes, pathname: '/account', method: 'GET' })
+        ).toEqual({
             _tag: 'Page',
             route: {
                 tag: 'Account',
@@ -33,15 +39,23 @@ describe('page routes from the route table', () => {
                 ssr: 'whole',
             },
         })
-        expect(renderModeFor(classifyPath(routes, '/', 'GET'))).toBe('async')
-        expect(renderModeFor(classifyPath(routes, '/nope', 'GET'))).toBe(
-            'async'
-        )
-        expect(renderModeFor(classifyPath(routes, '/live', 'GET'))).toBe(
-            'stream'
-        )
+        expect(
+            renderModeFor(
+                classifyPath({ routes, pathname: '/', method: 'GET' })
+            )
+        ).toBe('async')
+        expect(
+            renderModeFor(
+                classifyPath({ routes, pathname: '/nope', method: 'GET' })
+            )
+        ).toBe('async')
+        expect(
+            renderModeFor(
+                classifyPath({ routes, pathname: '/live', method: 'GET' })
+            )
+        ).toBe('stream')
         const tag = (path: string, method = 'GET') =>
-            classifyPath(routes, path, method)._tag
+            classifyPath({ routes, pathname: path, method })._tag
         expect(tag('/nope')).toBe('NotFoundPage')
         expect(tag('/a/b/', 'HEAD')).toBe('NotFoundPage')
         expect(tag('/plans/a%2Fb')).toBe('NotFoundPage')
@@ -56,18 +70,18 @@ describe('page routes from the route table', () => {
 
     it('signInLocation: the sign-in path with the original path and search as ?next=, or a throw without one', () => {
         expect(
-            signInLocation(
+            signInLocation({
                 routes,
-                DEFAULT_SIGN_IN,
-                new URL('https://x.example/account?tab=1')
-            )
+                signIn: DEFAULT_SIGN_IN,
+                url: new URL('https://x.example/account?tab=1'),
+            })
         ).toBe('/sign-in?next=%2Faccount%3Ftab%3D1')
         expect(() =>
-            signInLocation(
+            signInLocation({
                 routes,
-                { route: 'Login', nextParam: 'next' },
-                new URL('https://x.example/account')
-            )
+                signIn: { route: 'Login', nextParam: 'next' },
+                url: new URL('https://x.example/account'),
+            })
         ).toThrow('no "Login" route')
     })
 })

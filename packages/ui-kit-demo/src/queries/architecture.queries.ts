@@ -23,6 +23,9 @@ async function loadArchitectureContent(): Promise<
     return ok(mod.ARCHITECTURE_CONTENT)
 }
 
-export const architectureQueries = createQueryRegistry('architecture', {
-    content: loadArchitectureContent,
+export const architectureQueries = createQueryRegistry({
+    id: 'architecture',
+    queries: {
+        content: loadArchitectureContent,
+    },
 })

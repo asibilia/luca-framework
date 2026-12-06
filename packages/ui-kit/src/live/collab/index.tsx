@@ -68,7 +68,7 @@ export {
 } from '../collab-status.ts'
 
 export interface CollabTextProps {
-    /** A declared doc of a declared room (`docRef(LIVE_ROOMS, room, "notes")`). */
+    /** A declared doc of a declared room (`docRef({ decl: LIVE_ROOMS, room, doc: "notes" })`). */
     readonly doc: DocRef
     /** The host model's `send` (the island's `props.send`). */
     readonly send: (msg: CollabStatusChanged) => void
@@ -93,7 +93,7 @@ export function CollabText(props: CollabTextProps): SolidElement {
     let refused = false
     let reported: CollabStatus | undefined
     const report = () => {
-        const status = collabStatusOf(connection, welcomed, access, refused)
+        const status = collabStatusOf({ connection, welcomed, access, refused })
         if (status === reported) return
         reported = status
         props.send({ _tag: 'CollabStatusChanged', status })

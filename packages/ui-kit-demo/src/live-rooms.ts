@@ -59,20 +59,20 @@ export function isPageRoomKey(route: string): route is PageRoomKey {
 
 /** Presence for a page (by route name). */
 export function pageRoom(route: PageRoomKey) {
-    return roomRef(LIVE_ROOMS, 'page', route)
+    return roomRef({ decl: LIVE_ROOMS, type: 'page', key: route })
 }
 
 /** A plan's room (presence, cursors, notes). */
 export function planRoom(planId: string) {
-    return roomRef(LIVE_ROOMS, 'plan', planId)
+    return roomRef({ decl: LIVE_ROOMS, type: 'plan', key: planId })
 }
 
 /** Where a plan's notes doc socket lives (`y-websocket` serverPath + roomname). */
 export function planNotesSocket(planId: string) {
-    return docSocket(LIVE_ROOMS, planRoom(planId), 'notes')
+    return docSocket({ decl: LIVE_ROOMS, room: planRoom(planId), doc: 'notes' })
 }
 
 /** The plan notes doc (the kit's collab part takes it as island props). */
 export function planNotesDoc(planId: string) {
-    return docRef(LIVE_ROOMS, planRoom(planId), 'notes')
+    return docRef({ decl: LIVE_ROOMS, room: planRoom(planId), doc: 'notes' })
 }

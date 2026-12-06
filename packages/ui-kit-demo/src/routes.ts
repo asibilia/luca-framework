@@ -17,7 +17,7 @@ import {
  * import (one client chunk per page).
  *
  * Read by:
- * - the Worker (`worker/`): `routeEntryFor(routes, url)` gives the entry,
+ * - the Worker (`worker/`): `routeEntryFor({ table: routes, url })` gives the entry,
  *   tag and decoded params; `auth: "required"` routes redirect to `SignIn`
  *   when there is no session, before any render; prerendered paths are
  *   static assets; anything else is the NotFound page with status 404;
@@ -98,7 +98,12 @@ export const routes = {
     },
     PlanDetail: {
         path: '/plans/:planId',
-        search: { tab: searchParam.oneOf(['gear', 'stats'], 'gear') },
+        search: {
+            tab: searchParam.oneOf({
+                values: ['gear', 'stats'],
+                fallback: 'gear',
+            }),
+        },
         render: 'ssr',
         navigation: { client: 'app' },
         presence: true,
@@ -129,7 +134,7 @@ export const routes = {
     SignIn: {
         path: '/sign-in',
         /** Where to go after signing in (a path in this table; anything else goes to `/account`). */
-        search: { next: searchParam.text('', 200) },
+        search: { next: searchParam.text({ fallback: '', maxLength: 200 }) },
         render: 'ssr',
         ssr: 'whole',
         navigation: { client: 'account' },

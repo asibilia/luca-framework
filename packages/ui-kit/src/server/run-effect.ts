@@ -104,15 +104,19 @@ export const UNEXPECTED_SERVER_ERROR_MESSAGE = 'Unexpected server error'
  *
  * @example
  * ```ts
- * const result = await runEffectResult(getPlanProgram("x"), AppLayer, Bindings.layer(env));
+ * const result = await runEffectResult({ effect: getPlanProgram("x"), layer: AppLayer, requestLayer: Bindings.layer(env) });
  * // { _tag: "Err", error: { _tag: "PlanNotFound", planId: "x", message: "..." } }
  * ```
  */
-export async function runEffectResult<A, E extends Tagged, R, R2 = never>(
-    effect: Effect.Effect<A, E, R | R2>,
-    layer: Layer.Layer<R>,
-    requestLayer?: Layer.Layer<R2>
-): Promise<Result<A, PlainTaggedError<E>>> {
+export async function runEffectResult<A, E extends Tagged, R, R2 = never>({
+    effect,
+    layer,
+    requestLayer,
+}: {
+    readonly effect: Effect.Effect<A, E, R | R2>
+    readonly layer: Layer.Layer<R>
+    readonly requestLayer?: Layer.Layer<R2>
+}): Promise<Result<A, PlainTaggedError<E>>> {
     const withServices = Effect.provide(effect, layer) as Effect.Effect<
         A,
         E,

@@ -9,7 +9,7 @@ import {
 /**
  * "N people here" for one live room (the page's room on every page, the
  * plan's room on a plan page). Server data arriving as Messages: the kit's
- * `presence(room, toMessage)` subscription, over the page's one shared
+ * `presence({ room, toMessage })` subscription, over the page's one shared
  * socket for that room. Cursor frames on the same socket never reach
  * `update` (the kit draws them in `<LiveCursors>`).
  *
@@ -43,10 +43,13 @@ export function presenceSubscriptions(
     model: PresenceModel
 ): readonly Subscription<PresenceMsg>[] {
     return [
-        presence(model.room, (next): PresenceMsg => ({
-            _tag: 'PresenceChanged',
-            presence: next,
-        })),
+        presence({
+            room: model.room,
+            toMessage: (next): PresenceMsg => ({
+                _tag: 'PresenceChanged',
+                presence: next,
+            }),
+        }),
     ]
 }
 

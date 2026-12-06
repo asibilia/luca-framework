@@ -271,7 +271,7 @@ export function planFeatureRemove({
     const bad = nameProblems(name)
     if (bad.length > 0) return { ...empty, problems: bad }
     const features = readAppFeatures(appDir)
-    const remove = featureFiles(appDir, name, { features })
+    const remove = featureFiles({ appDir, name, features })
     const edit: FeaturePlan['edit'][number][] = []
     const gone = new Set(
         remove.map((p) => withoutExtension(resolve(appDir, p)))

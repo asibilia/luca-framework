@@ -173,10 +173,13 @@ export interface RoomCapabilities {
 }
 
 /** {@link RoomCapabilities} of a declared type, or `undefined` for an undeclared one. */
-export function roomCapabilities(
-    decl: AnyLiveRoomsDecl,
-    type: string
-): RoomCapabilities | undefined {
+export function roomCapabilities({
+    decl,
+    type,
+}: {
+    readonly decl: AnyLiveRoomsDecl
+    readonly type: string
+}): RoomCapabilities | undefined {
     if (!Object.hasOwn(decl.types, type)) return undefined
     const spec = decl.types[type] ?? {}
     return {

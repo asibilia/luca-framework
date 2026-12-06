@@ -22,14 +22,16 @@ const belongsTo = (entry: string, name: string) =>
  * this one's, so `plan` does not list `plan-detail-page.tsx` when
  * `plan-detail` is registered (the same rule as lint's `feature-name`).
  */
-export function featureFiles(
-    appDir: string,
-    name: string,
-    options: { readonly features?: readonly string[] } = {}
-): string[] {
-    const longer = (options.features ?? []).filter(
-        (f) => f !== name && belongsTo(f, name)
-    )
+export function featureFiles({
+    appDir,
+    name,
+    features = [],
+}: {
+    readonly appDir: string
+    readonly name: string
+    readonly features?: readonly string[]
+}): string[] {
+    const longer = features.filter((f) => f !== name && belongsTo(f, name))
     const owned = (entry: string) =>
         belongsTo(entry, name) && !longer.some((f) => belongsTo(entry, f))
     const all = (dir: string): string[] =>

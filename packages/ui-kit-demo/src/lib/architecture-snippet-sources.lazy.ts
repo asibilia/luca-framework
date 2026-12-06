@@ -103,7 +103,7 @@ export const CONTROL_MAP_ROWS: readonly ControlMapRow[] = [
             'Live Market & Raid Feed (~60ms, then Durable Object pushes)',
         renderingMode: 'SSR whole (first frame) + channel subscription',
         primitives:
-            "createModel({ subscriptions, listens }), channel('/live/feed', parseLiveFeedMessage, ...), FeedMode enum (Pause = no subscription), Poll Now -> kit Refetch of planner/liveFeed (Polling... = meta.isPending())",
+            "createModel({ subscriptions, listens }), channel({ url: '/live/feed', decode: parseLiveFeedMessage, ... }), FeedMode enum (Pause = no subscription), Poll Now -> kit Refetch of planner/liveFeed (Polling... = meta.isPending())",
         sourceFiles: 'live-feed-panel.tsx, live-feed.model.ts',
         targetSnippetId: 'kit-model',
     },
@@ -113,7 +113,7 @@ export const CONTROL_MAP_ROWS: readonly ControlMapRow[] = [
         renderingMode:
             'Two islands, one page model + listen (Way 2) + agent actions (planner.*)',
         primitives:
-            "definePageModel / usePageModel (planner + trace islands share one model), matchTag, listen('planner'), <Match on={plan().availability}>, ctx.mutate(plannerMutations.saveDraft) -> SaveFinished decided in update -> refetch planner/plan; SaveConflict -> rebaseDraft (edits on top) -> save again",
+            "definePageModel / usePageModel (planner + trace islands share one model), matchTag, listen('planner'), <Match on={plan().availability}>, ctx.mutate({ mutation: plannerMutations.saveDraft }) -> SaveFinished decided in update -> refetch planner/plan; SaveConflict -> rebaseDraft (edits on top) -> save again",
         sourceFiles:
             'planner.page-model.ts, planner.model.ts, planner-island.tsx, trace-island.tsx, planner-workspace.tsx',
         targetSnippetId: 'kit-island',
@@ -136,7 +136,7 @@ export const CONTROL_MAP_ROWS: readonly ControlMapRow[] = [
         renderingMode:
             'Hydrated islands over one shared room socket per room; the editor is a nested client-only island',
         primitives:
-            'presence(room, toMessage) + roomSaved(...) subscriptions, <LiveCursors room> (kit island part, cursors: true rooms only), <CollabText doc send> (Yjs, CodeMirror; status Messages only), <Form mutation={planCollabMutations.invite}> (changesAccess)',
+            'presence({ room, toMessage }) + roomSaved(...) subscriptions, <LiveCursors room> (kit island part, cursors: true rooms only), <CollabText doc send> (Yjs, CodeMirror; status Messages only), <Form mutation={planCollabMutations.invite}> (changesAccess)',
         sourceFiles:
             'shared/live-rooms.ts, presence.model.ts, plan-notes.model.ts, plan-notes-island.tsx, kit/src/live/client/*',
         targetSnippetId: 'live-rooms',

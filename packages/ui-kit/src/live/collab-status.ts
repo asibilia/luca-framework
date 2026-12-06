@@ -25,12 +25,17 @@ export interface CollabStatusChanged {
  * room's `welcome` has said who we are, the room's access, and whether the
  * room refused a write. Kit-internal (exported for tests).
  */
-export function collabStatusOf(
-    connection: 'Connecting' | 'Synced' | 'Offline',
-    welcomed: boolean,
-    access: 'Editor' | 'Reader',
-    refused: boolean
-): CollabStatus {
+export function collabStatusOf({
+    connection,
+    welcomed,
+    access,
+    refused,
+}: {
+    readonly connection: 'Connecting' | 'Synced' | 'Offline'
+    readonly welcomed: boolean
+    readonly access: 'Editor' | 'Reader'
+    readonly refused: boolean
+}): CollabStatus {
     if (connection !== 'Synced') return connection
     if (!welcomed) return 'Connecting'
     return access === 'Editor' && !refused ? 'Synced' : 'ReadOnly'

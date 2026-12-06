@@ -150,7 +150,13 @@ export function initArchitecture(): readonly [
 ] {
     return [
         initialArchitectureModel,
-        [readStorage([NOTES_KEY], localDraftsRead, [DRAFT_KEY_PREFIX])],
+        [
+            readStorage({
+                keys: [NOTES_KEY],
+                toMessage: localDraftsRead,
+                prefixes: [DRAFT_KEY_PREFIX],
+            }),
+        ],
     ]
 }
 
@@ -324,13 +330,23 @@ export function updateArchitecture(
                 delete nextDrafts[snippetId]
                 return [
                     { ...model, drafts: nextDrafts },
-                    [writeStorage(draftStorageKey(snippetId), null)],
+                    [
+                        writeStorage({
+                            key: draftStorageKey(snippetId),
+                            value: null,
+                        }),
+                    ],
                 ]
             }
             if (model.drafts[snippetId] === code) return [model, []]
             return [
                 { ...model, drafts: { ...model.drafts, [snippetId]: code } },
-                [writeStorage(draftStorageKey(snippetId), code)],
+                [
+                    writeStorage({
+                        key: draftStorageKey(snippetId),
+                        value: code,
+                    }),
+                ],
             ]
         },
 
@@ -340,7 +356,12 @@ export function updateArchitecture(
             delete nextDrafts[snippetId]
             return [
                 { ...model, drafts: nextDrafts },
-                [writeStorage(draftStorageKey(snippetId), null)],
+                [
+                    writeStorage({
+                        key: draftStorageKey(snippetId),
+                        value: null,
+                    }),
+                ],
             ]
         },
 
@@ -348,7 +369,12 @@ export function updateArchitecture(
             if (model.notes === notes) return [model, []]
             return [
                 { ...model, notes },
-                [writeStorage(NOTES_KEY, notes.length === 0 ? null : notes)],
+                [
+                    writeStorage({
+                        key: NOTES_KEY,
+                        value: notes.length === 0 ? null : notes,
+                    }),
+                ],
             ]
         },
 

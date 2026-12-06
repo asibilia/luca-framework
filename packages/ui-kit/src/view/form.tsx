@@ -122,7 +122,8 @@ export function Form<Input, T, E extends Tagged>(
     // Serialized into the hydration payload: the browser adopts what the
     // server rendered (a no-JS outcome), so hydration matches.
     const flash = createMemo(
-        async (): Promise<FlashView> => flashViewFor(requestFlash(), url),
+        async (): Promise<FlashView> =>
+            flashViewFor({ flash: requestFlash(), formUrl: url }),
         {
             ssrSource: 'server',
         }
@@ -187,7 +188,8 @@ export function FormField(props: {
 }): SolidElement {
     const form = useForm('FormField')
     const id = `${form.idPrefix}-${props.name}`
-    const error = () => fieldErrorOf(form.status(), props.name)
+    const error = () =>
+        fieldErrorOf({ status: form.status(), field: props.name })
     const typed = () =>
         props.type === 'password'
             ? undefined

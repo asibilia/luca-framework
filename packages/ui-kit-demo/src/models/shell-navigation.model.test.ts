@@ -89,20 +89,28 @@ describe('speculation rules from the route table', () => {
 describe('which pages get client navigation (named sections)', () => {
     it("a page in a section lists its section and only that section's routes", () => {
         const app = { section: 'app', client: ['/', '/plans/:planId'] }
-        expect(clientNavigationFor(routes, '/')).toEqual(app)
+        expect(clientNavigationFor({ table: routes, url: '/' })).toEqual(app)
         expect(
-            clientNavigationFor(routes, '/plans/voltar-main?tab=stats')
+            clientNavigationFor({
+                table: routes,
+                url: '/plans/voltar-main?tab=stats',
+            })
         ).toEqual(app)
         const account = { section: 'account', client: ['/account', '/sign-in'] }
-        expect(clientNavigationFor(routes, '/account')).toEqual(account)
-        expect(clientNavigationFor(routes, '/sign-in?next=%2Faccount')).toEqual(
+        expect(clientNavigationFor({ table: routes, url: '/account' })).toEqual(
             account
         )
+        expect(
+            clientNavigationFor({
+                table: routes,
+                url: '/sign-in?next=%2Faccount',
+            })
+        ).toEqual(account)
     })
 
     it('everything else is a plain document (prerendered, 404)', () => {
         for (const url of ['/architecture', '/nope']) {
-            expect(clientNavigationFor(routes, url)).toBeUndefined()
+            expect(clientNavigationFor({ table: routes, url })).toBeUndefined()
         }
     })
 
@@ -144,32 +152,60 @@ describe('which pages get client navigation (named sections)', () => {
 
     it('the runtime swaps only within its section: elsewhere is a full load', () => {
         const m = (pattern: string, path: string) =>
-            matchPattern(pattern, path) !== undefined
+            matchPattern({ pattern, pathname: path }) !== undefined
         const app = { section: 'app', client: ['/', '/plans/:planId'] }
         const account = { section: 'account', client: ['/account', '/sign-in'] }
-        expect(navigationDecision(app, '/plans/x', app, m)).toEqual({
+        expect(
+            navigationDecision({
+                here: app,
+                finalPath: '/plans/x',
+                next: app,
+                matches: m,
+            })
+        ).toEqual({
             swap: true,
         })
-        expect(navigationDecision(app, '/account', account, m)).toEqual({
+        expect(
+            navigationDecision({
+                here: app,
+                finalPath: '/account',
+                next: account,
+                matches: m,
+            })
+        ).toEqual({
             swap: false,
             reason: 'outside the section',
         })
-        expect(navigationDecision(app, '/architecture', undefined, m)).toEqual({
+        expect(
+            navigationDecision({
+                here: app,
+                finalPath: '/architecture',
+                next: undefined,
+                matches: m,
+            })
+        ).toEqual({
             swap: false,
             reason: 'outside the section',
         })
-        expect(navigationDecision(app, '/', undefined, m)).toEqual({
+        expect(
+            navigationDecision({
+                here: app,
+                finalPath: '/',
+                next: undefined,
+                matches: m,
+            })
+        ).toEqual({
             swap: false,
             reason: 'the page has no client navigation',
         })
         // Same path, but the server now says it is another section (a deploy moved it).
         expect(
-            navigationDecision(
-                app,
-                '/',
-                { section: 'marketing', client: ['/'] },
-                m
-            )
+            navigationDecision({
+                here: app,
+                finalPath: '/',
+                next: { section: 'marketing', client: ['/'] },
+                matches: m,
+            })
         ).toEqual({
             swap: false,
             reason: 'another section',

@@ -8,7 +8,7 @@
  * 2. On `SaveConflict`, `update` keeps the draft (never throws the user's
  *    edits away), shows a notice, and returns a kit `Refetch` of the query.
  * 3. When the refetched value (version >= `actual_version`) arrives as a
- *    Message (`listen`), `update` calls `rebaseDraft(base, mine, theirs)`:
+ *    Message (`listen`), `update` calls `rebaseDraft({ base, mine, theirs })`:
  *    a three-way merge per field. Fields the user changed keep the user's
  *    value (their edits on top); fields they didn't touch take the server's
  *    new value. The merged draft is based on the new version and is saved
@@ -51,17 +51,25 @@ function same(a: unknown, b: unknown): boolean {
  *
  * @example
  * ```ts
- * const r = rebaseDraft({ head: "a", hands: "b" }, { head: "x", hands: "b" }, { head: "a", hands: "y" });
+ * const r = rebaseDraft({ base: {
+ *     base: { head: "a", hands: "b" },
+ *     mine: { head: "x", hands: "b" },
+ *     theirs: { head: "a", hands: "y" },
+ * } });
  * r.merged; // { head: "x", hands: "y" }: my head edit on top, their hands change kept
  * r.kept;   // ["head"]
  * r.took;   // ["hands"]
  * ```
  */
-export function rebaseDraft<T extends Readonly<Record<string, unknown>>>(
-    base: T,
-    mine: T,
-    theirs: T
-): Rebased<T> {
+export function rebaseDraft<T extends Readonly<Record<string, unknown>>>({
+    base,
+    mine,
+    theirs,
+}: {
+    readonly base: T
+    readonly mine: T
+    readonly theirs: T
+}): Rebased<T> {
     const merged: Record<string, unknown> = { ...theirs }
     const kept: string[] = []
     const overrode: string[] = []
@@ -94,9 +102,12 @@ export function rebaseDraft<T extends Readonly<Record<string, unknown>>>(
 }
 
 /** Whether a refetched server value is new enough to rebase a conflicted draft on. */
-export function caughtUpWith(
-    conflict: { readonly actual_version: number },
-    server: { readonly version: number }
-): boolean {
+export function caughtUpWith({
+    conflict,
+    server,
+}: {
+    readonly conflict: { readonly actual_version: number }
+    readonly server: { readonly version: number }
+}): boolean {
     return server.version >= conflict.actual_version
 }

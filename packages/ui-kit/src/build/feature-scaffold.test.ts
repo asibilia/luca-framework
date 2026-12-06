@@ -103,7 +103,7 @@ describe('ui-kit feature --add', () => {
         expect(plan.problems).toEqual([])
         expect(plan.manual).toEqual([])
         applyFeaturePlan({ appDir, plan })
-        expect(featureFiles(appDir, 'reading-list')).toEqual([
+        expect(featureFiles({ appDir, name: 'reading-list' })).toEqual([
             'src/islands/reading-list-island.tsx',
             'src/models/reading-list.model.test.ts',
             'src/models/reading-list.model.ts',
@@ -175,7 +175,7 @@ describe('ui-kit feature --add', () => {
             'refusing to apply'
         )
         expect(text('src/views/notes-panel.tsx')).toBe('keep me\n')
-        expect(featureFiles(appDir, 'notes')).toEqual([
+        expect(featureFiles({ appDir, name: 'notes' })).toEqual([
             'src/views/notes-panel.tsx',
         ])
         expect(planFeatureAdd({ appDir, name: 'nav' }).problems).toEqual([
@@ -226,9 +226,9 @@ describe('ui-kit feature --remove', () => {
             'remove "notes" from settings["ui-kit"].features',
         ])
         expect(plan.importers).toEqual([])
-        expect(featureFiles(appDir, 'notes')).toHaveLength(5)
+        expect(featureFiles({ appDir, name: 'notes' })).toHaveLength(5)
         applyFeaturePlan({ appDir, plan })
-        expect(featureFiles(appDir, 'notes')).toEqual([])
+        expect(featureFiles({ appDir, name: 'notes' })).toEqual([])
         expect(snapshot()).toEqual(before)
     })
 
@@ -269,7 +269,7 @@ export const lazy = () => import('../models/plan.model')
         )
         applyFeaturePlan({ appDir, plan })
         expect(
-            featureFiles(appDir, 'plan', { features: ['plan-detail'] })
+            featureFiles({ appDir, name: 'plan', features: ['plan-detail'] })
         ).toEqual([])
         expect(() => text('src/views/plan/plan-summary.tsx')).toThrow()
         expect(existsSync(join(appDir, 'src/views/plan'))).toBe(false)

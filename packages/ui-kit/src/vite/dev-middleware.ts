@@ -20,11 +20,11 @@ import { prepareAppRequest } from '../worker/server-app.ts'
  */
 const devMiddleware: StartMiddleware = async (event, next) => {
     const { env, ctx } = await devPlatform(config.local, config.names)
-    const { kind, prelude, status } = await prepareAppRequest(
-        serverApp,
-        event.request,
-        env
-    )
+    const { kind, prelude, status } = await prepareAppRequest({
+        app: serverApp,
+        request: event.request,
+        env,
+    })
     if (kind._tag === 'NotFoundStatic') return notFoundResponse()
     if (prelude._tag === 'Respond') return prelude.response
     event.locals.env = env
@@ -35,9 +35,12 @@ const devMiddleware: StartMiddleware = async (event, next) => {
     if (kind._tag === 'Page') event.renderMode = renderModeFor(kind)
     const response = await next()
     if (kind._tag === 'ServerFunction') return response
-    const page = finishPage(new Response(response.body, response), prelude)
+    const page = finishPage({
+        response: new Response(response.body, response),
+        prelude,
+    })
     return kind._tag === 'NotFoundPage' || status === 404
-        ? withStatus(page, 404)
+        ? withStatus({ response: page, status: 404 })
         : page
 }
 

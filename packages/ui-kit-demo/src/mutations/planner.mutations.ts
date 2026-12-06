@@ -10,6 +10,9 @@ import { saveDraft } from '../server/functions/planner.server.ts'
  * `planner/plan` everywhere on the page, and the planner model reconciles
  * from it (`PlanRefetched`).
  */
-export const plannerMutations = createMutationRegistry('planner', {
-    saveDraft: { run: saveDraft, invalidates: [plannerQueries.plan] },
+export const plannerMutations = createMutationRegistry({
+    id: 'planner',
+    mutations: {
+        saveDraft: { run: saveDraft, invalidates: [plannerQueries.plan] },
+    },
 })

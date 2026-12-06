@@ -65,20 +65,26 @@ describe('route table (routes.ts) and the kit matcher', () => {
             PATHS.Architecture.section,
         ]).toEqual(['document', null])
         expect(PATHS.Architecture.speculate).toBe('prerender')
-        expect(routeEntryFor(routes, '/sign-in').ssr).toBe('whole')
+        expect(routeEntryFor({ table: routes, url: '/sign-in' }).ssr).toBe(
+            'whole'
+        )
         expect(PATHS.Account.auth).toBe('required')
         expect(prerenderedPathsOf(routes)).toEqual(['/architecture'])
         expect(routes.NotFound.path).toBeNull()
-        expect(routeEntryFor(routes, '/architecture/').render).toBe('prerender')
-        expect(routeEntryFor(routes, '/nope').tag).toBe('NotFound')
-        expect(routeEntryFor(routes, '/nope').path).toBeNull()
+        expect(
+            routeEntryFor({ table: routes, url: '/architecture/' }).render
+        ).toBe('prerender')
+        expect(routeEntryFor({ table: routes, url: '/nope' }).tag).toBe(
+            'NotFound'
+        )
+        expect(routeEntryFor({ table: routes, url: '/nope' }).path).toBeNull()
     })
 
     it('routeEntryFor gives the Worker the entry, tag, auth and decoded params', () => {
-        const hit = routeEntryFor(
-            routes,
-            'https://x.test/plans/voltar-main?tab=stats&junk=1'
-        )
+        const hit = routeEntryFor({
+            table: routes,
+            url: 'https://x.test/plans/voltar-main?tab=stats&junk=1',
+        })
         expect(hit.tag).toBe('PlanDetail')
         expect(hit.render).toBe('ssr')
         expect(hit.route).toEqual({
@@ -86,59 +92,93 @@ describe('route table (routes.ts) and the kit matcher', () => {
             params: { planId: 'voltar-main' },
             search: { tab: 'stats' },
         })
-        expect(routeEntryFor(routes, '/account').auth).toBe('required')
-        expect(routeEntryFor(routes, '/sign-in?next=%2Faccount').route).toEqual(
-            {
-                _tag: 'SignIn',
-                params: {},
-                search: { next: '/account' },
-            }
+        expect(routeEntryFor({ table: routes, url: '/account' }).auth).toBe(
+            'required'
         )
+        expect(
+            routeEntryFor({ table: routes, url: '/sign-in?next=%2Faccount' })
+                .route
+        ).toEqual({
+            _tag: 'SignIn',
+            params: {},
+            search: { next: '/account' },
+        })
     })
 
     it('decodes path params (percent-decoded, one segment) and search params with fallbacks', () => {
-        expect(matchRoute(PATHS, '/plans/a%20b').params).toEqual({
+        expect(
+            matchRoute({ table: PATHS, url: '/plans/a%20b' }).params
+        ).toEqual({
             planId: 'a b',
         })
-        expect(matchRoute(PATHS, '/plans/voltar-main?tab=nope').search).toEqual(
-            { tab: 'gear' }
-        )
-        expect(matchRoute(PATHS, '/plans/voltar-main/').search).toEqual({
+        expect(
+            matchRoute({ table: PATHS, url: '/plans/voltar-main?tab=nope' })
+                .search
+        ).toEqual({ tab: 'gear' })
+        expect(
+            matchRoute({ table: PATHS, url: '/plans/voltar-main/' }).search
+        ).toEqual({
             tab: 'gear',
         })
         // Bad percent-encoding, extra segments or an empty param: not this route
-        expect(matchRoute(PATHS, '/plans/%E0%A4%A')._tag).toBe('NotFound')
-        expect(matchRoute(PATHS, '/plans/a/b')._tag).toBe('NotFound')
-        expect(matchRoute(PATHS, '/plans/')._tag).toBe('NotFound')
-        expect(matchRoute(PATHS, '/plans/a%2Fb')._tag).toBe('NotFound')
+        expect(matchRoute({ table: PATHS, url: '/plans/%E0%A4%A' })._tag).toBe(
+            'NotFound'
+        )
+        expect(matchRoute({ table: PATHS, url: '/plans/a/b' })._tag).toBe(
+            'NotFound'
+        )
+        expect(matchRoute({ table: PATHS, url: '/plans/' })._tag).toBe(
+            'NotFound'
+        )
+        expect(matchRoute({ table: PATHS, url: '/plans/a%2Fb' })._tag).toBe(
+            'NotFound'
+        )
         const spec = {
-            page: searchParam.int(1, 1, 50),
-            q: searchParam.text('', 5),
+            page: searchParam.int({ fallback: 1, min: 1, max: 50 }),
+            q: searchParam.text({ fallback: '', maxLength: 5 }),
         }
-        expect(decodeSearch(spec, 'page=3&q=%20hello%20world')).toEqual({
+        expect(
+            decodeSearch({ spec, query: 'page=3&q=%20hello%20world' })
+        ).toEqual({
             page: 3,
             q: 'hello',
         })
-        expect(decodeSearch(spec, 'page=0')).toEqual({ page: 1, q: '' })
-        expect(decodeSearch(spec, 'page=2.5')).toEqual({ page: 1, q: '' })
+        expect(decodeSearch({ spec, query: 'page=0' })).toEqual({
+            page: 1,
+            q: '',
+        })
+        expect(decodeSearch({ spec, query: 'page=2.5' })).toEqual({
+            page: 1,
+            q: '',
+        })
     })
 
     it('builds hrefs from route data (fallback search omitted) and round-trips', () => {
-        expect(hrefFor(PATHS, to.planDetail('voltar-main', 'gear'))).toBe(
-            '/plans/voltar-main'
-        )
-        expect(hrefFor(PATHS, to.planDetail('a b/c', 'stats'))).toBe(
-            '/plans/a%20b%2Fc?tab=stats'
-        )
         expect(
-            matchRoute(PATHS, hrefFor(PATHS, to.planDetail('a b/c', 'stats')))
-                ._tag
+            hrefFor({
+                table: PATHS,
+                route: to.planDetail('voltar-main', 'gear'),
+            })
+        ).toBe('/plans/voltar-main')
+        expect(
+            hrefFor({ table: PATHS, route: to.planDetail('a b/c', 'stats') })
+        ).toBe('/plans/a%20b%2Fc?tab=stats')
+        expect(
+            matchRoute({
+                table: PATHS,
+                url: hrefFor({
+                    table: PATHS,
+                    route: to.planDetail('a b/c', 'stats'),
+                }),
+            })._tag
         ).toBe('NotFound')
         const route = to.planDetail('a b', 'stats')
-        expect(matchRoute(PATHS, hrefFor(PATHS, route))).toEqual(route)
-        expect(hrefFor(PATHS, to.signIn('/plans/x?tab=stats'))).toBe(
-            '/sign-in?next=%2Fplans%2Fx%3Ftab%3Dstats'
-        )
+        expect(
+            matchRoute({ table: PATHS, url: hrefFor({ table: PATHS, route }) })
+        ).toEqual(route)
+        expect(
+            hrefFor({ table: PATHS, route: to.signIn('/plans/x?tab=stats') })
+        ).toBe('/sign-in?next=%2Fplans%2Fx%3Ftab%3Dstats')
     })
 })
 
@@ -374,50 +414,50 @@ describe("client-side auth guard (same behaviour as the Worker's redirect)", () 
             outcome,
         })
         expect(
-            messageForOutcome(
-                routeListens,
-                ev('account/viewer', {
+            messageForOutcome({
+                listens: routeListens,
+                event: ev('account/viewer', {
                     _tag: 'Succeeded',
                     value: { _tag: 'Anonymous' },
-                } as never)
-            )
+                } as never),
+            })
         ).toEqual({ _tag: 'ViewerSeen', who: 'Anonymous' })
         expect(
-            messageForOutcome(
-                routeListens,
-                ev('account/account', {
+            messageForOutcome({
+                listens: routeListens,
+                event: ev('account/account', {
                     _tag: 'Failed',
                     error: { _tag: 'Unauthorized', message: 'x' },
-                } as never)
-            )
+                } as never),
+            })
         ).toEqual({ _tag: 'ViewerSeen', who: 'Anonymous' })
         // Any read failing Unauthorized (not only the account query) means anonymous.
         expect(
-            messageForOutcome(
-                routeListens,
-                ev('planner/plan', {
+            messageForOutcome({
+                listens: routeListens,
+                event: ev('planner/plan', {
                     _tag: 'Failed',
                     error: { _tag: 'Unauthorized', message: 'x' },
-                } as never)
-            )
+                } as never),
+            })
         ).toEqual({ _tag: 'ViewerSeen', who: 'Anonymous' })
         expect(
-            messageForOutcome(
-                routeListens,
-                ev('account/viewer', {
+            messageForOutcome({
+                listens: routeListens,
+                event: ev('account/viewer', {
                     _tag: 'Succeeded',
                     value: { _tag: 'SignedIn', display_name: 'A' },
-                } as never)
-            )
+                } as never),
+            })
         ).toEqual({ _tag: 'ViewerSeen', who: 'SignedIn' })
         expect(
-            messageForOutcome(
-                routeListens,
-                ev('planner/plan', {
+            messageForOutcome({
+                listens: routeListens,
+                event: ev('planner/plan', {
                     _tag: 'Failed',
                     error: { _tag: 'PlanNotFound', message: 'x' },
-                } as never)
-            )
+                } as never),
+            })
         ).toBeUndefined()
     })
 
@@ -437,11 +477,14 @@ describe("client-side auth guard (same behaviour as the Worker's redirect)", () 
             }
         ).href
         expect(href).toBe(
-            signInLocation(
+            signInLocation({
                 routes,
-                { route: routeAuth.signIn, nextParam: routeAuth.nextParam },
-                new URL('https://x.test/account')
-            )
+                signIn: {
+                    route: routeAuth.signIn,
+                    nextParam: routeAuth.nextParam,
+                },
+                url: new URL('https://x.test/account'),
+            })
         )
     })
 })

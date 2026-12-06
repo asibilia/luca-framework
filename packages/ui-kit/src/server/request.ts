@@ -18,7 +18,7 @@ import { Effect, Layer } from 'effect'
  * @example
  * ```ts
  * const env = parseEnv(requestLocals().env);
- * return runEffectResult(program, makeLayer(env));
+ * return runEffectResult({ effect: program, layer: makeLayer(env) });
  * ```
  */
 export function requestLocals(): Readonly<Record<string, unknown>> {
@@ -45,7 +45,7 @@ export {
  *
  * @example
  * ```ts
- * sessionCookie(requestUrl(), token);
+ * sessionCookie({ url: requestUrl(), token });
  * ```
  */
 export function requestUrl(): URL {
@@ -72,13 +72,16 @@ export function requestHeader(name: string): string | undefined {
  *
  * @example
  * ```ts
- * return withResponseHeaders(result, [["Cache-Control", "private, no-store"]]);
+ * return withResponseHeaders({ value: result, headers: [["Cache-Control", "private, no-store"]] });
  * ```
  */
-export function withResponseHeaders<T>(
-    value: T,
-    headers: readonly (readonly [string, string])[]
-): T {
+export function withResponseHeaders<T>({
+    value,
+    headers,
+}: {
+    readonly value: T
+    readonly headers: readonly (readonly [string, string])[]
+}): T {
     if (headers.length === 0) return value
     return respond(value, {
         headers: headers.map(([name, v]) => [name, v] as [string, string]),

@@ -15,7 +15,7 @@ import type {
  *
  * ```ts
  * // worker/live.ts
- * export const liveRooms = createLiveRooms(LIVE_ROOMS, {
+ * export const liveRooms = createLiveRooms({ decl: LIVE_ROOMS, hooks: {
  *   resolveUser: (request, env) => ...,              // the app's session
  *   types: {
  *     page: { authorize: (_user, _room, action) => action === "join" },
@@ -24,7 +24,7 @@ import type {
  *       docs: { notes: { seed: ..., persist: { run: ... } } },
  *     },
  *   },
- * });
+ * } });
  * // worker/index.ts
  * export const LiveRoom = liveRooms.RoomObject;          // the declared className
  * const live = liveRooms.route(request, env); if (live) return live;
@@ -116,10 +116,13 @@ export interface LiveRooms<D extends AnyLiveRoomsDecl, Env> {
  * @param decl - `declareLiveRooms(...)` (shared with the client and Alchemy)
  * @param hooks - `resolveUser`, and per type `authorize` (+ `key`, doc `seed` / `persist`)
  */
-export function createLiveRooms<D extends AnyLiveRoomsDecl, Env>(
-    decl: D,
-    hooks: LiveRoomsHooks<D, Env>
-): LiveRooms<D, Env> {
+export function createLiveRooms<D extends AnyLiveRoomsDecl, Env>({
+    decl,
+    hooks,
+}: {
+    readonly decl: D
+    readonly hooks: LiveRoomsHooks<D, Env>
+}): LiveRooms<D, Env> {
     const declared = Object.keys(decl.types)
     const given = Object.keys(hooks.types)
     for (const type of declared) {
@@ -156,7 +159,13 @@ export function createLiveRooms<D extends AnyLiveRoomsDecl, Env>(
             ctx.setWebSocketAutoResponse(
                 runtime.autoResponse(LIVE_PING.request, LIVE_PING.response)
             )
-            this.core = createRoomCore(decl, hooks, ctx, env as Env, runtime)
+            this.core = createRoomCore({
+                decl,
+                hooks,
+                state: ctx,
+                env: env as Env,
+                runtime,
+            })
         }
         fetch(request: Request): Promise<Response> {
             return this.core.fetch(request)
@@ -178,5 +187,5 @@ export function createLiveRooms<D extends AnyLiveRoomsDecl, Env>(
         }
     }
 
-    return { decl, route: createLiveRoomsRoute(decl, hooks), RoomObject }
+    return { decl, route: createLiveRoomsRoute({ decl, hooks }), RoomObject }
 }

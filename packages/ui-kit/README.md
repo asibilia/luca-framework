@@ -108,14 +108,14 @@ export const { runApp, runRead, runWithEnv, callServicesLayer } = createRunner({
 // src/server/programs/notes.programs.ts: decode the raw input first
 export const getNoteProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const id = yield* decodeInput(IdInput, 'note id')(raw)
+        const id = yield* decodeInput({ schema: IdInput, what: 'note id' })(raw)
         return yield* (yield* NotesRepo).get(id)
     })
 
 // src/server/functions/notes.server.ts: every export is a public endpoint
 export const loadNote = GET(async (id: string) => {
     'use server'
-    return runRead(PRIVATE_READ, getNoteProgram(id))
+    return runRead({ policy: PRIVATE_READ, program: getNoteProgram(id) })
 })
 export async function saveNote(input: SaveNoteInput) {
     'use server'
@@ -126,10 +126,10 @@ export async function saveNote(input: SaveNoteInput) {
 **4. Registries**: the only importers of server functions.
 
 ```ts
-export const notesQueries = createQueryRegistry('notes', { note: loadNote })
-export const notesMutations = createMutationRegistry('notes', {
+export const notesQueries = createQueryRegistry({ id: 'notes', queries: { note: loadNote } })
+export const notesMutations = createMutationRegistry({ id: 'notes', mutations: {
     save: { run: saveNote, invalidates: [notesQueries.note] },
-})
+} })
 ```
 
 **5. A model, a view, an island.**
@@ -146,7 +146,7 @@ export function updateNotes(model, msg) {
 
 // src/commands/notes.commands.ts
 export const notesCommands: CommandHandlers<NotesCommand, NotesMsg> = {
-    Save: (cmd, ctx) => ctx.mutate(notesMutations.save, { text: cmd.text }, (result) => ({ _tag: 'Saved', result })),
+    Save: (cmd, ctx) => ctx.mutate({ mutation: notesMutations.save, input: { text: cmd.text }, toMessage: (result) => ({ _tag: 'Saved', result }) }),
 }
 
 // src/islands/notes-island.tsx: reads state, sends Messages, decides nothing
@@ -171,7 +171,7 @@ export default function HomePage() {
 
 Islands that share state use a page model: `definePageModel({ name, init: ({ url }) => ..., update, commands })` in `src/page-models/`, read with `usePageModel(def)` in each island.
 
-**6. The shell and entries.** `src/app.tsx` (`<AppScope>` + `createRoutePages(routes)`), `src/document.tsx` (the HTML document, `<PageNavigation routes>` in the head), `src/entry-client.tsx` (`startIslands(islands, siteSettings)`) and `src/entry-server.tsx` (`createPageRenderer({ manifest, Document, App })`). Copy the demo's: they are a few lines each.
+**6. The shell and entries.** `src/app.tsx` (`<AppScope>` + `createRoutePages(routes)`), `src/document.tsx` (the HTML document, `<PageNavigation routes>` in the head), `src/entry-client.tsx` (`startIslands({ table: islands, site: siteSettings })`) and `src/entry-server.tsx` (`createPageRenderer({ manifest, Document, App })`). Copy the demo's: they are a few lines each.
 
 **7. The Worker** (`worker/server-app.ts`, `worker/index.ts`).
 
@@ -196,7 +196,7 @@ An app with Durable Objects also exports their classes from `worker/objects.ts` 
 export default defineConfig({ plugins: [uiKit({ resources })] })
 
 // alchemy.run.ts: deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
-export default uiKitApp(resources, { appDir: import.meta.dirname })
+export default uiKitApp({ resources, appDir: import.meta.dirname })
 ```
 
 **9. Scripts** (`package.json`):

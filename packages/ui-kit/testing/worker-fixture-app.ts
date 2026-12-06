@@ -37,7 +37,12 @@ export const routes = {
     },
     Plan: {
         path: '/plans/:planId',
-        search: { tab: searchParam.oneOf(['gear', 'stats'], 'gear') },
+        search: {
+            tab: searchParam.oneOf({
+                values: ['gear', 'stats'],
+                fallback: 'gear',
+            }),
+        },
         render: 'ssr',
         head: ({ params }) => ({
             title: `Plan ${params.planId ?? ''}`,

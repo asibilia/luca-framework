@@ -100,7 +100,7 @@ function wireListens<Msg>(
     }
     start(() =>
         scope.outcomes.subscribe((event) => {
-            const msg = messageForOutcome(listens, event)
+            const msg = messageForOutcome({ listens, event })
             if (msg !== undefined) send(msg)
         })
     )
@@ -131,10 +131,10 @@ function wireSubscriptions<Model, Msg>(
 ): () => void {
     let runner: SubscriptionRunner<Msg> | undefined
     start(() => {
-        const started = createSubscriptionRunner(
+        const started = createSubscriptionRunner({
             send,
-            browserRunnerDeps(scope ? scope.rooms : undefined)
-        )
+            deps: browserRunnerDeps(scope ? scope.rooms : undefined),
+        })
         runner = started
         started.update(subscriptions(current()))
         return () => {

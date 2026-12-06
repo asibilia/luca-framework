@@ -17,7 +17,7 @@ import type { Result as ResultValue, Tagged } from './result.ts'
  * Submitted: ({ fields }) => [{ ...model, form: formSubmitting }, [{ _tag: "SubmitSignIn", fields }]],
  * Finished: ({ result }) => [
  *   { ...model, form: formStatusOf(result) },
- *   result._tag === "Ok" ? [navigate(model.next)] : [],
+ *   result._tag === "Ok" ? [navigate({ href: model.next })] : [],
  * ],
  * ```
  */
@@ -75,10 +75,13 @@ export function formStatusOf(
 }
 
 /** The first error for `field` in a status (`undefined` when none). */
-export function fieldErrorOf(
-    status: FormStatus,
-    field: string
-): string | undefined {
+export function fieldErrorOf({
+    status,
+    field,
+}: {
+    readonly status: FormStatus
+    readonly field: string
+}): string | undefined {
     if (status._tag !== 'Rejected') return undefined
     return status.field_errors.find((e) => e.field === field)?.message
 }
@@ -158,10 +161,13 @@ function isResult(value: unknown): value is ResultValue<unknown, FormFailure> {
  * The flash for the form posting to `formUrl` (its status and typed
  * values), or an idle view when the flash is for another form or absent.
  */
-export function flashViewFor(
-    flash: FormFlash | undefined,
-    formUrl: string
-): FlashView {
+export function flashViewFor({
+    flash,
+    formUrl,
+}: {
+    readonly flash: FormFlash | undefined
+    readonly formUrl: string
+}): FlashView {
     if (
         !flash ||
         typeof flash.action !== 'string' ||

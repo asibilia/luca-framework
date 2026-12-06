@@ -18,7 +18,7 @@ import {
  *   GET page links, prerender where a route opts in, never `auth:
  *   "required"` routes or `/_server`.
  * - Layer 2 (opt-in, `navigation: { client: "<section>" }`):
- *   `clientNavigationFor(table, url)` says whether the page at `url`
+ *   `clientNavigationFor({ table, url })` says whether the page at `url`
  *   installs the kit's client navigation runtime, its named section, and
  *   that section's route patterns (the only ones it may follow without a
  *   full load; `application/kit-nav+json` data block in the head).
@@ -149,16 +149,19 @@ export function inlineJson(value: unknown): string {
  *
  * @example
  * ```ts
- * clientNavigationFor(routes, "/plans/voltar-main"); // { section: "app", client: ["/", "/plans/:planId"] }
- * clientNavigationFor(routes, "/account");           // { section: "account", client: ["/account", "/sign-in"] }
- * clientNavigationFor(routes, "/architecture");      // undefined (prerendered, a document route)
+ * clientNavigationFor({ table: routes, url: "/plans/voltar-main" }); // { section: "app", client: ["/", "/plans/:planId"] }
+ * clientNavigationFor({ table: routes, url: "/account" });           // { section: "account", client: ["/account", "/sign-in"] }
+ * clientNavigationFor({ table: routes, url: "/architecture" });      // undefined (prerendered, a document route)
  * ```
  */
-export function clientNavigationFor(
-    table: RouteTable,
-    url: string
-): ClientNavigationData | undefined {
-    const matched = routeEntryFor(table, url)
+export function clientNavigationFor({
+    table,
+    url,
+}: {
+    readonly table: RouteTable
+    readonly url: string
+}): ClientNavigationData | undefined {
+    const matched = routeEntryFor({ table, url })
     const section = matched.path === null ? undefined : routeSection(matched)
     if (section === undefined) return undefined
     const client = pathEntries(table)

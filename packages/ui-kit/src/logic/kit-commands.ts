@@ -88,24 +88,31 @@ export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
  * @example
  * ```ts
  * const draftsLoaded = (values: Readonly<Record<string, string>>): Msg => ({ _tag: "DraftsLoaded", values });
- * init: () => [initialModel, [readStorage(["app:notes"], draftsLoaded)]],
+ * init: () => [initialModel, [readStorage({ keys: ["app:notes"], toMessage: draftsLoaded })]],
  * ```
  */
-export function readStorage<Msg>(
-    keys: readonly string[],
-    toMessage: (values: Readonly<Record<string, string>>) => Msg,
-    prefixes?: readonly string[]
-): StorageReadCommand<Msg> {
+export function readStorage<Msg>({
+    keys,
+    toMessage,
+    prefixes,
+}: {
+    readonly keys: readonly string[]
+    readonly toMessage: (values: Readonly<Record<string, string>>) => Msg
+    readonly prefixes?: readonly string[]
+}): StorageReadCommand<Msg> {
     return prefixes && prefixes.length > 0
         ? { _tag: 'StorageRead', keys, prefixes, toMessage }
         : { _tag: 'StorageRead', keys, toMessage }
 }
 
 /** `StorageWrite` Command; `null` removes the key. */
-export function writeStorage(
-    key: string,
-    value: string | null
-): StorageWriteCommand {
+export function writeStorage({
+    key,
+    value,
+}: {
+    readonly key: string
+    readonly value: string | null
+}): StorageWriteCommand {
     return { _tag: 'StorageWrite', key, value }
 }
 
@@ -115,14 +122,17 @@ export function writeStorage(
  * @example
  * ```ts
  * // in update, after a sign-in succeeded:
- * Ok: () => [model, [navigate(hrefFor(paths, { _tag: "Account", params: {}, search: {} }))]]
+ * Ok: () => [model, [navigate({ href: hrefFor({ table: paths, route: { _tag: "Account", params: {}, search: {} } }) })]]
  * ```
  */
-export function navigate(
-    href: string,
-    options?: { readonly replace?: boolean }
-): NavigateCommand {
-    return options?.replace
+export function navigate({
+    href,
+    replace,
+}: {
+    readonly href: string
+    readonly replace?: boolean
+}): NavigateCommand {
+    return replace
         ? { _tag: 'Navigate', href, replace: true }
         : { _tag: 'Navigate', href }
 }
@@ -137,9 +147,9 @@ export function scrollToTop(): ScrollToTopCommand {
  * registry type is explicit (`import type`), the id string and query name
  * are checked against it.
  *
- * @param registry - The registry id given to `createQueryRegistry(id, ...)`.
- * @returns `(name, input?) => RefetchCommand`; without `input`, every input
- *   of the query refetches.
+ * @param registry - The registry id given to `createQueryRegistry({ id, queries })`.
+ * @returns `({ name, input? }) => RefetchCommand`; without an `input` key,
+ *   every input of the query refetches.
  *
  * @example
  * ```ts
@@ -147,21 +157,20 @@ export function scrollToTop(): ScrollToTopCommand {
  * const plannerRefetch = refetch<typeof plannerQueries>("planner");
  *
  * // in update:
- * RetryRequested: () => [model, [plannerRefetch("simStats")]],
+ * RetryRequested: () => [model, [plannerRefetch({ name: "simStats" })]],
  * ```
  */
 export function refetch<R extends AnyQueryRegistry>(
     registry: RegistryIdOf<R>
 ): <K extends keyof R & string>(
-    name: K,
-    ...input: [] | [RegistryInputOf<R, K>]
+    args:
+        | { readonly name: K }
+        | { readonly name: K; readonly input: RegistryInputOf<R, K> }
 ) => RefetchCommand {
-    return (name, ...input) =>
-        input.length === 0
-            ? { _tag: 'Refetch', queryId: queryIdOf(registry, name) }
-            : {
-                  _tag: 'Refetch',
-                  queryId: queryIdOf(registry, name),
-                  inputKey: inputKeyOf(input[0]),
-              }
+    return (args) => {
+        const queryId = queryIdOf({ registry, name: args.name })
+        return 'input' in args
+            ? { _tag: 'Refetch', queryId, inputKey: inputKeyOf(args.input) }
+            : { _tag: 'Refetch', queryId }
+    }
 }

@@ -14,7 +14,7 @@ describe('security headers', () => {
     it("SSR pages: nonce for scripts and styles, never 'unsafe-inline' scripts; only Web Analytics as a third party", () => {
         const nonce = makeNonce()
         expect(nonce).not.toBe(makeNonce())
-        const csp = contentSecurityPolicy({ _tag: 'Nonce', nonce })
+        const csp = contentSecurityPolicy({ policy: { _tag: 'Nonce', nonce } })
         const directive = (name: string) =>
             csp.split('; ').find((d) => d.startsWith(`${name} `)) ?? ''
         expect(directive('script-src')).toBe(
@@ -27,10 +27,10 @@ describe('security headers', () => {
         expect(directive('connect-src')).toBe(
             "connect-src 'self' https://cloudflareinsights.com"
         )
-        const custom = contentSecurityPolicy(
-            { _tag: 'Nonce', nonce },
-            { script: ['https://cdn.example'], connect: [] }
-        )
+        const custom = contentSecurityPolicy({
+            policy: { _tag: 'Nonce', nonce },
+            hosts: { script: ['https://cdn.example'], connect: [] },
+        })
         expect(custom).toContain(
             `script-src 'self' 'nonce-${nonce}' https://cdn.example;`
         )
@@ -47,8 +47,7 @@ describe('security headers', () => {
         expect(hashes).toHaveLength(2)
         expect(hashes[0]).toMatch(/^'sha256-[A-Za-z0-9+/]+=*'$/)
         const csp = contentSecurityPolicy({
-            _tag: 'Hashes',
-            scriptHashes: hashes,
+            policy: { _tag: 'Hashes', scriptHashes: hashes },
         })
         expect(csp).toContain(`script-src 'self' ${hashes.join(' ')}`)
         expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/)

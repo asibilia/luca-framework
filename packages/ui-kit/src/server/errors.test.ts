@@ -25,7 +25,10 @@ const inStep: [
 ] = [true, true, true]
 
 const wire = async (error: ValidationFailed | Unauthorized | RateLimited) => {
-    const result = await runEffectResult(Effect.fail(error), Layer.empty)
+    const result = await runEffectResult({
+        effect: Effect.fail(error),
+        layer: Layer.empty,
+    })
     if (result._tag !== 'Err') throw new Error('expected an Err')
     return result.error
 }

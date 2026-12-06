@@ -18,15 +18,16 @@ import { fakeD1 } from '../test/fake-bindings.ts'
 const prelude = (request: Request, db = fakeD1()) =>
     prepareRequest({
         request,
-        kind: classifyPath(
+        kind: classifyPath({
             routes,
-            new URL(request.url).pathname,
-            request.method
-        ),
+            pathname: new URL(request.url).pathname,
+            method: request.method,
+        }),
         nowMs: Date.now(),
         sessions,
         db: () => db,
-        signInLocation: (url) => signInLocation(routes, DEFAULT_SIGN_IN, url),
+        signInLocation: (url) =>
+            signInLocation({ routes, signIn: DEFAULT_SIGN_IN, url }),
     })
 
 describe('route guard and page prelude', () => {
@@ -56,9 +57,10 @@ describe('route guard and page prelude', () => {
         })
         expect(db.sessionLookups()).toBe(1)
         expect(
-            finishPage(new Response('<html>'), result).headers.get(
-                'Cache-Control'
-            )
+            finishPage({
+                response: new Response('<html>'),
+                prelude: result,
+            }).headers.get('Cache-Control')
         ).toBe('private, no-store')
     })
 
@@ -66,9 +68,10 @@ describe('route guard and page prelude', () => {
         const anonymous = await prelude(new Request('http://127.0.0.1:4849/'))
         expect(anonymous).toMatchObject({ _tag: 'Render', session: SIGNED_OUT })
         expect(
-            finishPage(new Response('x'), anonymous).headers.get(
-                'Cache-Control'
-            )
+            finishPage({
+                response: new Response('x'),
+                prelude: anonymous,
+            }).headers.get('Cache-Control')
         ).toBe('private, no-cache')
 
         const db = fakeD1()
@@ -83,7 +86,10 @@ describe('route guard and page prelude', () => {
             session: { _tag: 'Lazy' },
         })
         expect(
-            finishPage(new Response('x'), lazy).headers.get('Cache-Control')
+            finishPage({
+                response: new Response('x'),
+                prelude: lazy,
+            }).headers.get('Cache-Control')
         ).toBe('private, no-store')
         expect(db.sessionLookups()).toBe(0)
         expect(

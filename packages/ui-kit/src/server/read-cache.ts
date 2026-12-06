@@ -58,15 +58,19 @@ const CACHE_TAG = /^[A-Za-z0-9:_./-]{1,128}$/
  *
  * @example
  * ```ts
- * readCacheHeaders(policy, ok(plan), { sessionRead: false });
+ * readCacheHeaders({ policy, result: ok(plan), read: { sessionRead: false } });
  * // { "Cache-Control": "no-cache", "CDN-Cache-Control": "public, max-age=10, stale-while-revalidate=60", "Cache-Tag": "plan,plan:voltar-main" }
  * ```
  */
-export function readCacheHeaders<A>(
-    policy: ReadCachePolicy<A>,
-    result: Result<A, Tagged>,
-    read: { readonly sessionRead: boolean }
-): Record<string, string> {
+export function readCacheHeaders<A>({
+    policy,
+    result,
+    read,
+}: {
+    readonly policy: ReadCachePolicy<A>
+    readonly result: Result<A, Tagged>
+    readonly read: { readonly sessionRead: boolean }
+}): Record<string, string> {
     if (read.sessionRead || policy._tag === 'Private') {
         return { 'Cache-Control': CACHE_CONTROL.PRIVATE }
     }
@@ -87,16 +91,20 @@ export function readCacheHeaders<A>(
  * @example
  * ```ts
  * export const READ_CACHE = {
- *     loadCharacter: sharedRead<Character>(60, 300, (c) => [`character:${c.id}`]),
+ *     loadCharacter: sharedRead<Character>({ maxAgeSec: 60, staleWhileRevalidateSec: 300, tags: (c) => [`character:${c.id}`] }),
  *     loadPlan: PRIVATE_READ,
  * } as const
  * ```
  */
-export function sharedRead<A>(
-    maxAgeSec: number,
-    staleWhileRevalidateSec: number,
-    tags: (value: A) => readonly string[]
-): ReadCachePolicy<A> {
+export function sharedRead<A>({
+    maxAgeSec,
+    staleWhileRevalidateSec,
+    tags,
+}: {
+    readonly maxAgeSec: number
+    readonly staleWhileRevalidateSec: number
+    readonly tags: (value: A) => readonly string[]
+}): ReadCachePolicy<A> {
     return { _tag: 'Shared', maxAgeSec, staleWhileRevalidateSec, tags }
 }
 

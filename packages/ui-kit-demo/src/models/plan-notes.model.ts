@@ -62,7 +62,15 @@ export function updatePlanNotes(
         CollabStatusChanged: ({ status }) => [{ ...model, sync: status }, []],
         DocSaved: ({ doc }) =>
             doc === NOTES_DOC
-                ? [model, [planCollabRefetch('notes', model.planId)]]
+                ? [
+                      model,
+                      [
+                          planCollabRefetch({
+                              name: 'notes',
+                              input: model.planId,
+                          }),
+                      ],
+                  ]
                 : [model, []],
     })
 }
@@ -71,10 +79,13 @@ export function planNotesSubscriptions(
     model: PlanNotesModel
 ): readonly Subscription<PlanNotesMsg>[] {
     return [
-        roomSaved(planRoom(model.planId), (saved): PlanNotesMsg => ({
-            _tag: 'DocSaved',
-            doc: saved.doc,
-        })),
+        roomSaved({
+            room: planRoom(model.planId),
+            toMessage: (saved): PlanNotesMsg => ({
+                _tag: 'DocSaved',
+                doc: saved.doc,
+            }),
+        }),
     ]
 }
 

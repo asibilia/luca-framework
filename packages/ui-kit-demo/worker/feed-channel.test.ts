@@ -130,19 +130,40 @@ describe('the live feed Durable Object (FeedChannel) and its Worker route', () =
         const at = (url: string, origin?: string) =>
             new Request(url, { headers: origin ? { Origin: origin } : {} })
         const feed = 'https://demo.example/live/feed'
-        expect(isAllowedOrigin(at(feed, 'https://demo.example'), [])).toBe(true)
-        expect(isAllowedOrigin(at(feed, 'https://evil.example'), [])).toBe(
-            false
-        )
-        expect(isAllowedOrigin(at(feed, 'http://demo.example'), [])).toBe(false)
-        expect(isAllowedOrigin(at(feed), [])).toBe(true)
-        const dev = ['http://127.0.0.1:5400']
-        const side = 'http://127.0.0.1:5450/live/feed'
-        expect(isAllowedOrigin(at(side, 'http://127.0.0.1:5400'), dev)).toBe(
+        expect(
+            isAllowedOrigin({
+                request: at(feed, 'https://demo.example'),
+                extraOrigins: [],
+            })
+        ).toBe(true)
+        expect(
+            isAllowedOrigin({
+                request: at(feed, 'https://evil.example'),
+                extraOrigins: [],
+            })
+        ).toBe(false)
+        expect(
+            isAllowedOrigin({
+                request: at(feed, 'http://demo.example'),
+                extraOrigins: [],
+            })
+        ).toBe(false)
+        expect(isAllowedOrigin({ request: at(feed), extraOrigins: [] })).toBe(
             true
         )
-        expect(isAllowedOrigin(at(side, 'http://127.0.0.1:5173'), dev)).toBe(
-            false
-        )
+        const dev = ['http://127.0.0.1:5400']
+        const side = 'http://127.0.0.1:5450/live/feed'
+        expect(
+            isAllowedOrigin({
+                request: at(side, 'http://127.0.0.1:5400'),
+                extraOrigins: dev,
+            })
+        ).toBe(true)
+        expect(
+            isAllowedOrigin({
+                request: at(side, 'http://127.0.0.1:5173'),
+                extraOrigins: dev,
+            })
+        ).toBe(false)
     })
 })

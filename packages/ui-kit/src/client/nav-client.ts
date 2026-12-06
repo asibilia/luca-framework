@@ -77,7 +77,7 @@ export { scriptsAllowedBy } from './head-swap.ts'
  */
 
 const matches = (pattern: string, path: string): boolean =>
-    matchPattern(pattern, path) !== undefined
+    matchPattern({ pattern, pathname: path }) !== undefined
 
 /** Kit-wide opt-out on a link: always a full load. */
 const RELOAD_ATTR = 'data-kit-reload'
@@ -169,7 +169,7 @@ export function installClientNavigation(start: ClientNavigationStart): void {
         if (url.origin !== location.origin) return false
         const path = normalizePathname(url.pathname)
         return here.client.some(
-            (pattern) => matchPattern(pattern, path) !== undefined
+            (pattern) => matchPattern({ pattern, pathname: path }) !== undefined
         )
     }
 
@@ -265,12 +265,12 @@ export function installClientNavigation(start: ClientNavigationStart): void {
             next.querySelector(`script[type="${CLIENT_NAV_DATA_TYPE}"]`)
                 ?.textContent
         )
-        const decision = navigationDecision(
+        const decision = navigationDecision({
             here,
-            normalizePathname(finalUrl.pathname),
-            nextData,
-            matches
-        )
+            finalPath: normalizePathname(finalUrl.pathname),
+            next: nextData,
+            matches,
+        })
         if (!decision.swap || !nextData)
             return fullLoad(
                 finalUrl.href,
@@ -382,7 +382,10 @@ export function installClientNavigation(start: ClientNavigationStart): void {
             forgotten = forgetHydrationData(goneIds)
             reopenHydration()
             tSwapped = performance.now()
-            pass = runIslandsPass(table, site, scope, {
+            pass = runIslandsPass({
+                table,
+                site,
+                scope,
                 root: document.body,
                 skip: keep,
             })

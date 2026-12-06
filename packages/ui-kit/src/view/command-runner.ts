@@ -197,11 +197,11 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
         if (!disposed) send(msg)
     }
 
-    const mutate: CommandContext<Msg>['mutate'] = (
+    const mutate: CommandContext<Msg>['mutate'] = ({
         mutation,
         input,
-        toMessage
-    ) => {
+        toMessage,
+    }) => {
         const label = `mutation:${mutation.id}`
         settle(
             label,
@@ -245,7 +245,7 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
     const ctx: CommandContext<Msg> = {
         send: sendIfLive,
         mutate,
-        debounce: (key, ms, fn) => {
+        debounce: ({ key, ms, fn }) => {
             cancel(key)
             if (disposed) return
             timeouts.set(

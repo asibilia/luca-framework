@@ -11,7 +11,13 @@
  */
 
 /** `"<registry>/<name>"`. */
-export function queryIdOf(registry: string, name: string): string {
+export function queryIdOf({
+    registry,
+    name,
+}: {
+    readonly registry: string
+    readonly name: string
+}): string {
     return `${registry}/${name}`
 }
 

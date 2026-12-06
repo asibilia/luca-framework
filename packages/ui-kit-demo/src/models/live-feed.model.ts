@@ -89,7 +89,7 @@ export function updateLiveFeed(
             [],
         ],
 
-        RefreshRequested: () => [model, [plannerRefetch('liveFeed')]],
+        RefreshRequested: () => [model, [plannerRefetch({ name: 'liveFeed' })]],
 
         SnapshotPushed: ({ snapshot }) => {
             if (model.mode !== FeedMode.Live) return [model, []]
@@ -115,21 +115,19 @@ export function liveFeedSubscriptions(
 ): readonly Subscription<LiveFeedMsg>[] {
     if (model.mode !== FeedMode.Live) return []
     return [
-        channel(
-            FEED_CHANNEL_PATH,
-            parseLiveFeedMessage,
-            (message): LiveFeedMsg => ({
+        channel({
+            url: FEED_CHANNEL_PATH,
+            decode: parseLiveFeedMessage,
+            toMessage: (message): LiveFeedMsg => ({
                 _tag: 'SnapshotPushed',
                 snapshot: message.snapshot,
             }),
-            {
-                frames: 'text',
-                onStatus: (status): LiveFeedMsg => ({
-                    _tag: 'ChannelChanged',
-                    status,
-                }),
-            }
-        ),
+            frames: 'text',
+            onStatus: (status): LiveFeedMsg => ({
+                _tag: 'ChannelChanged',
+                status,
+            }),
+        }),
     ]
 }
 

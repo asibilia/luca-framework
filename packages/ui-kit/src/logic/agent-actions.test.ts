@@ -29,8 +29,11 @@ const plannerAgent = agentActions<Msg, Plan>()({
         description: 'Equip an item.',
         effect: 'write',
         input: {
-            slot: agentField.oneOf(SLOTS, 'Gear slot'),
-            itemId: agentField.oneOf(['helm-a', 'helm-b'], 'Item id'),
+            slot: agentField.oneOf({ values: SLOTS, description: 'Gear slot' }),
+            itemId: agentField.oneOf({
+                values: ['helm-a', 'helm-b'],
+                description: 'Item id',
+            }),
         },
         toMessage: (input, plan) => ({
             _tag: 'SlotEquipped',
@@ -42,14 +45,22 @@ const plannerAgent = agentActions<Msg, Plan>()({
     removeItem: {
         description: 'Empty a slot.',
         effect: 'write',
-        input: { slot: agentField.oneOf(SLOTS, 'Gear slot to empty') },
+        input: {
+            slot: agentField.oneOf({
+                values: SLOTS,
+                description: 'Gear slot to empty',
+            }),
+        },
         toMessage: (input) => ({ _tag: 'SlotCleared', slot: input.slot }),
     },
 })
 
 describe('agent actions: schemas, checks and the Messages they send', () => {
     it('publishes each action as <panel>.<name> with a JSON Schema', () => {
-        const tools = agentToolDescriptors('planner', plannerAgent)
+        const tools = agentToolDescriptors({
+            panel: 'planner',
+            actions: plannerAgent,
+        })
         expect(tools.map((t) => [t.name, t.effect])).toEqual([
             ['planner.equipItem', 'write'],
             ['planner.removeItem', 'write'],
@@ -68,8 +79,8 @@ describe('agent actions: schemas, checks and the Messages they send', () => {
         })
         expect(
             inputJsonSchema({
-                n: agentField.int('n', 1, 5),
-                t: agentField.text('t', 10),
+                n: agentField.int({ description: 'n', min: 1, max: 5 }),
+                t: agentField.text({ description: 't', maxLength: 10 }),
             })
         ).toMatchObject({
             properties: {
@@ -81,22 +92,32 @@ describe('agent actions: schemas, checks and the Messages they send', () => {
 
     it('rejects anything off-schema: non-objects, unknown fields, values outside the enum, empty text', () => {
         const spec = {
-            slot: agentField.oneOf(['head', 'chest'], 's'),
-            note: agentField.text('n', 5),
+            slot: agentField.oneOf({
+                values: ['head', 'chest'],
+                description: 's',
+            }),
+            note: agentField.text({ description: 'n', maxLength: 5 }),
         }
-        expect(checkAgentInput(spec, 'head')._tag).toBe('Invalid')
-        expect(checkAgentInput(spec, null)._tag).toBe('Invalid')
+        expect(checkAgentInput({ spec, raw: 'head' })._tag).toBe('Invalid')
+        expect(checkAgentInput({ spec, raw: null })._tag).toBe('Invalid')
         expect(
-            checkAgentInput(spec, { slot: 'head', note: 'ok', extra: 1 })
+            checkAgentInput({
+                spec,
+                raw: { slot: 'head', note: 'ok', extra: 1 },
+            })
         ).toEqual({ _tag: 'Invalid', problems: ['unknown field `extra`'] })
-        expect(checkAgentInput(spec, { slot: 'legs', note: '' })).toEqual({
+        expect(
+            checkAgentInput({ spec, raw: { slot: 'legs', note: '' } })
+        ).toEqual({
             _tag: 'Invalid',
             problems: [
                 '`slot` must be one of head, chest',
                 '`note` must be text of 1 to 5 characters',
             ],
         })
-        expect(checkAgentInput(spec, { slot: 'chest', note: 'hi' })).toEqual({
+        expect(
+            checkAgentInput({ spec, raw: { slot: 'chest', note: 'hi' } })
+        ).toEqual({
             _tag: 'Valid',
             input: { slot: 'chest', note: 'hi' },
         })
@@ -108,20 +129,20 @@ describe('agent actions: schemas, checks and the Messages they send', () => {
             sent.push(m)
         }
         expect(
-            runAgentAction(
-                plannerAgent.equipItem,
-                { slot: 'head', itemId: 'helm-a' },
-                { version: 3 },
-                send
-            )
+            runAgentAction({
+                spec: plannerAgent.equipItem,
+                raw: { slot: 'head', itemId: 'helm-a' },
+                context: { version: 3 },
+                send,
+            })
         ).toEqual({ _tag: 'Sent', message: 'SlotEquipped' })
         expect(
-            runAgentAction(
-                plannerAgent.equipItem,
-                { slot: 'head', itemId: '<script>' },
-                { version: 3 },
-                send
-            )._tag
+            runAgentAction({
+                spec: plannerAgent.equipItem,
+                raw: { slot: 'head', itemId: '<script>' },
+                context: { version: 3 },
+                send,
+            })._tag
         ).toBe('Rejected')
         expect(sent).toEqual([
             {

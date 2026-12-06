@@ -14,9 +14,12 @@ import {
  * (`"planner"`) makes each query's id `"planner/<name>"`, which `listen`,
  * `refetch` and mutation `invalidates` refer to.
  */
-export const plannerQueries = createQueryRegistry('planner', {
-    character: loadCharacter,
-    liveFeed: loadLiveFeed,
-    plan: loadPlan,
-    simStats: loadSimStats,
+export const plannerQueries = createQueryRegistry({
+    id: 'planner',
+    queries: {
+        character: loadCharacter,
+        liveFeed: loadLiveFeed,
+        plan: loadPlan,
+        simStats: loadSimStats,
+    },
 })

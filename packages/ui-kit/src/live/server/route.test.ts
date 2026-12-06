@@ -28,17 +28,20 @@ function routeSetup(options: { join?: boolean } = {}) {
             }),
         },
     }
-    const user = member('u1', 'Alice')
+    const user = member({ userId: 'u1', name: 'Alice' })
     const calls: [string, string][] = []
-    const route = createLiveRoomsRoute(TEST_ROOMS, {
-        resolveUser: async () => user,
-        types: {
-            lobby: { authorize: () => options.join ?? true },
-            quiet: { authorize: () => true, key: (key) => key === 'ok' },
-            board: {
-                authorize: (_u, room, action) => {
-                    calls.push([room.id, action])
-                    return action === 'join' ? (options.join ?? true) : true
+    const route = createLiveRoomsRoute({
+        decl: TEST_ROOMS,
+        hooks: {
+            resolveUser: async () => user,
+            types: {
+                lobby: { authorize: () => options.join ?? true },
+                quiet: { authorize: () => true, key: (key) => key === 'ok' },
+                board: {
+                    authorize: (_u, room, action) => {
+                        calls.push([room.id, action])
+                        return action === 'join' ? (options.join ?? true) : true
+                    },
                 },
             },
         },
@@ -149,9 +152,12 @@ describe('live rooms: the Worker route', () => {
             },
             types: { lobby: {} },
         })
-        const route = createLiveRoomsRoute(decl, {
-            resolveUser: async () => GUEST,
-            types: { lobby: { authorize: () => true } },
+        const route = createLiveRoomsRoute({
+            decl,
+            hooks: {
+                resolveUser: async () => GUEST,
+                types: { lobby: { authorize: () => true } },
+            },
         })
         const env = { ...routeSetup().env, LIMIT: limiter }
         const go = (ip: string) =>

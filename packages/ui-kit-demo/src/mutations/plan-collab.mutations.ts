@@ -10,10 +10,13 @@ import { invitePlanMember } from '../server/functions/plan-collab.server.ts'
  * reopens this tab's room sockets after it (`changesAccess`). The invitee's
  * open editors pick it up when their sockets next connect.
  */
-export const planCollabMutations = createMutationRegistry('planCollab', {
-    invite: {
-        run: invitePlanMember,
-        invalidates: [planCollabQueries.members],
-        changesAccess: true,
+export const planCollabMutations = createMutationRegistry({
+    id: 'planCollab',
+    mutations: {
+        invite: {
+            run: invitePlanMember,
+            invalidates: [planCollabQueries.members],
+            changesAccess: true,
+        },
     },
 })

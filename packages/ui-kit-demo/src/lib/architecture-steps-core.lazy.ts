@@ -98,7 +98,7 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         layer: LayerCategory.Streaming,
         controlsOnDemo:
             'Branded QueryDef registry (character, liveFeed, plan, simStats) used by every <Query> on /.',
-        why: "createQueryRegistry('planner', {...}) gives every query an id ('planner/plan') that listen(), refetch() and mutation invalidates refer to, so registries never cross-talk. Brands each entry with a private Symbol so raw functions fail tsc, and stays scoped per feature for route-level tree-shaking.",
+        why: "createQueryRegistry({ id: 'planner', queries: {...} }) gives every query an id ('planner/plan') that listen(), refetch() and mutation invalidates refer to, so registries never cross-talk. Brands each entry with a private Symbol so raw functions fail tsc, and stays scoped per feature for route-level tree-shaking.",
         snippet: makeSnippet(
             'planner-queries',
             'packages/ui-kit-demo/src/queries/planner.queries.ts',

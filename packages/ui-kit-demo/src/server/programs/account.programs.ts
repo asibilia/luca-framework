@@ -18,7 +18,10 @@ import {
  */
 export const signInProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const input = yield* decodeInput(SignInInputSchema, 'sign-in')(raw)
+        const input = yield* decodeInput({
+            schema: SignInInputSchema,
+            what: 'sign-in',
+        })(raw)
         yield* checkSignInLimit
         return yield* (yield* AccountRepo).signIn(input.display_name)
     })
@@ -26,7 +29,7 @@ export const signInProgram = (raw: unknown) =>
 /** Ends this browser's session (if any) and clears the cookie. Always `Ok`. */
 export const signOutProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        yield* decodeInput(NoInput, 'sign-out')(raw)
+        yield* decodeInput({ schema: NoInput, what: 'sign-out' })(raw)
         yield* sessions.signOut
         return { signed_out_at: yield* Clock.currentTimeMillis }
     })
@@ -34,7 +37,7 @@ export const signOutProgram = (raw: unknown) =>
 /** Who is looking (never `Unauthorized`). Reads the session, so never shared-cached. */
 export const getViewerProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        yield* decodeInput(NoInput, 'viewer')(raw)
+        yield* decodeInput({ schema: NoInput, what: 'viewer' })(raw)
         const state = yield* sessions.current
         return state._tag === 'SignedIn'
             ? ({
@@ -47,7 +50,7 @@ export const getViewerProgram = (raw: unknown) =>
 /** The signed-in user's account, or `Unauthorized`. */
 export const getAccountProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        yield* decodeInput(NoInput, 'account')(raw)
+        yield* decodeInput({ schema: NoInput, what: 'account' })(raw)
         return accountOf(yield* sessions.require)
     })
 
@@ -55,9 +58,9 @@ export const getAccountProgram = (raw: unknown) =>
 export const updateDisplayNameProgram = (raw: unknown) =>
     Effect.gen(function* () {
         const session = yield* sessions.require
-        const input = yield* decodeInput(
-            UpdateDisplayNameInputSchema,
-            'display name'
-        )(raw)
+        const input = yield* decodeInput({
+            schema: UpdateDisplayNameInputSchema,
+            what: 'display name',
+        })(raw)
         return yield* (yield* AccountRepo).rename(session, input.display_name)
     })

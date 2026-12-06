@@ -49,14 +49,17 @@ export type FormField = (typeof FORM_FIELD)[keyof typeof FORM_FIELD]
  *
  * @example
  * ```ts
- * safeLocalPath("/account?tab=1", "https://app.example"); // "/account?tab=1"
- * safeLocalPath("//evil.example", "https://app.example"); // undefined
+ * safeLocalPath({ raw: "/account?tab=1", origin: "https://app.example" }); // "/account?tab=1"
+ * safeLocalPath({ raw: "//evil.example", origin: "https://app.example" }); // undefined
  * ```
  */
-export function safeLocalPath(
-    raw: unknown,
-    origin: string
-): string | undefined {
+export function safeLocalPath({
+    raw,
+    origin,
+}: {
+    readonly raw: unknown
+    readonly origin: string
+}): string | undefined {
     if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048)
         return undefined
     if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\'))
@@ -79,10 +82,10 @@ function sameOriginPath(
     try {
         const target = new URL(location, origin)
         if (target.origin !== origin) return undefined
-        return safeLocalPath(
-            `${target.pathname}${target.search}${target.hash}`,
-            origin
-        )
+        return safeLocalPath({
+            raw: `${target.pathname}${target.search}${target.hash}`,
+            origin,
+        })
     } catch {
         return undefined
     }
@@ -248,7 +251,10 @@ export async function formActionHandler(
     const url = new URL(request.url)
     const form = formBodyOf(args[0])
     const back =
-        safeLocalPath(form?.get(FORM_FIELD.RETURN_TO), url.origin) ?? '/'
+        safeLocalPath({
+            raw: form?.get(FORM_FIELD.RETURN_TO),
+            origin: url.origin,
+        }) ?? '/'
     const headers = new Headers({ 'Cache-Control': 'no-store' })
 
     if (result instanceof Response) {
@@ -272,7 +278,7 @@ export async function formActionHandler(
         result !== null &&
         (result as { readonly _tag?: unknown })._tag === 'Ok'
     const next = succeeded
-        ? safeLocalPath(form?.get(FORM_FIELD.NEXT), url.origin)
+        ? safeLocalPath({ raw: form?.get(FORM_FIELD.NEXT), origin: url.origin })
         : undefined
     headers.set('Location', next ?? back)
     if (result !== undefined) {

@@ -127,7 +127,13 @@ export function signInRedirect(location: string): Response {
 }
 
 /** The page response's cache header and flash clearing (mutates the fresh response's headers). */
-export function finishPage(response: Response, prelude: Prelude): Response {
+export function finishPage({
+    response,
+    prelude,
+}: {
+    readonly response: Response
+    readonly prelude: Prelude
+}): Response {
     if (prelude._tag === 'Respond') return response
     // Judged by the cookie, not the lookup: a page that never read the
     // session still may not be kept when a session cookie came with it.

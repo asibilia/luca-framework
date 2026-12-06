@@ -136,7 +136,7 @@ Layers a feature may grow into later (schemas, commands, page models, queries, m
 
 `ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (as `ui-kit feature <name>` does, leaving out files of a longer registered feature, so removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
 
-**Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp(resources, { appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
+**Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp({ resources, appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 
 ## Import boundaries
 

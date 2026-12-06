@@ -275,7 +275,7 @@ export function createCursorEngine(
         },
         move: (xFraction, yPx) => {
             if (!mayMove()) return
-            const frame = encodeCursor(xFraction, yPx)
+            const frame = encodeCursor({ xFraction, yPx })
             if (frame !== undefined) queue(frame)
         },
         leave: () => {

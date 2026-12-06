@@ -49,7 +49,9 @@ const counterPage = definePageModel<
         [],
     ],
     listens: listen<Msg, never>('demo')({} as never),
-    subscriptions: () => [every(1000, () => ({ _tag: 'Tick' }) as const)],
+    subscriptions: () => [
+        every({ ms: 1000, toMessage: () => ({ _tag: 'Tick' }) as const }),
+    ],
 })
 
 const otherPage = definePageModel<number, Msg>({
@@ -69,7 +71,7 @@ function islandIds(
     models: 'one' | 'two' | 'attached'
 ): { inner?: string; after?: string } {
     const scope = createKitScope()
-    if (preCreate) pageModelIn(scope, counterPage)
+    if (preCreate) pageModelIn({ scope, def: counterPage })
     const ids: { inner?: string; after?: string } = {}
     createRoot(
         (dispose) => {

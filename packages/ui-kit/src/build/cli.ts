@@ -38,7 +38,13 @@ const USAGE =
 const FEATURE_USAGE = 'usage: ui-kit feature <name> [--add | --remove [--yes]]'
 
 /** `ui-kit feature <name> [--add | --remove [--yes]]`. */
-function feature(appDir: string, args: readonly string[]): number {
+function feature({
+    appDir,
+    args,
+}: {
+    appDir: string
+    args: readonly string[]
+}): number {
     const flags = new Set(args.filter((a) => a.startsWith('--')))
     const names = args.filter((a) => !a.startsWith('--'))
     const known = new Set(['--add', '--remove', '--yes'])
@@ -79,7 +85,7 @@ function feature(appDir: string, args: readonly string[]): number {
         return 0
     }
     const features = readAppFeatures(appDir)
-    for (const file of featureFiles(appDir, name, { features })) {
+    for (const file of featureFiles({ appDir, name, features })) {
         console.log(file)
     }
     return 0
@@ -114,9 +120,9 @@ export async function main(args: readonly string[]): Promise<number> {
             return 0
         }
         case 'preview':
-            return preview(appDir, rest)
+            return preview({ appDir, args: rest })
         case 'measure-cpu':
-            await measureCpu(appDir, rest)
+            await measureCpu({ appDir, args: rest })
             return 0
         case 'check': {
             const problems = checkApp(appDir)
@@ -129,7 +135,7 @@ export async function main(args: readonly string[]): Promise<number> {
             return problems.length === 0 ? 0 : 1
         }
         case 'feature':
-            return feature(appDir, rest)
+            return feature({ appDir, args: rest })
         default:
             console.error(USAGE)
             return 1

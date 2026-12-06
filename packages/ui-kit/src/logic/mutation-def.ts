@@ -6,7 +6,7 @@ const MUTATION_BRAND: unique symbol = Symbol('our.kit.mutation')
 
 /**
  * Branded write definition produced only by `createMutationRegistry(...)`.
- * Command handlers run it with `ctx.mutate(def, input, toMessage)`; on
+ * Command handlers run it with `ctx.mutate({ mutation: def, input, toMessage })`; on
  * success the kit refetches every query in `invalidates`.
  */
 export interface MutationDef<
@@ -82,26 +82,32 @@ export type MutationRegistry<
  *
  * @example
  * ```ts
- * export const plannerMutations = createMutationRegistry("planner", {
+ * export const plannerMutations = createMutationRegistry({ id: "planner", mutations: {
  *   saveDraft: { run: saveDraft, invalidates: [plannerQueries.plan] },
- * });
+ * } });
  *
  * // planner.commands.ts
  * PersistDraft: (cmd, ctx) =>
- *   ctx.mutate(plannerMutations.saveDraft, { planId, version, slots }, (result) =>
- *     result._tag === "Ok" ? { _tag: "SaveSucceeded", ... } : { _tag: "SaveFailed", ... }),
+ *   ctx.mutate({ mutation: plannerMutations.saveDraft, input: { planId, version, slots }, toMessage: (result) =>
+ *     result._tag === "Ok" ? { _tag: "SaveSucceeded", ... } : { _tag: "SaveFailed", ... } }),
  * ```
  */
 export function createMutationRegistry<
     const Id extends string,
     const Specs extends Record<string, MutationSpec<AnyMutationFn>>,
->(id: Id, specs: Specs): MutationRegistry<Id, Specs> {
+>({
+    id,
+    mutations: specs,
+}: {
+    readonly id: Id
+    readonly mutations: Specs
+}): MutationRegistry<Id, Specs> {
     const registry: Record<string, MutationDef<unknown, unknown, Tagged>> = {}
     for (const name of Object.keys(specs)) {
         const spec = specs[name]!
         registry[name] = {
             [MUTATION_BRAND]: true,
-            id: queryIdOf(id, name),
+            id: queryIdOf({ registry: id, name }),
             name,
             run: spec.run,
             url: formUrlOf(spec.run),

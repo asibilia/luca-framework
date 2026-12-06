@@ -66,12 +66,16 @@ function readProps(el: HTMLElement): unknown {
  *
  * Kit-internal; exported for tests.
  */
-export function createHydrationPass(
-    scope: KitScope,
-    site: SiteSettings | null,
+export function createHydrationPass({
+    scope,
+    site,
+    disposers,
+}: {
+    readonly scope: KitScope
+    readonly site: SiteSettings | null
     /** Where each hydrated root's disposer goes (client navigation disposes them). */
-    disposers?: Map<Element, () => void>
-) {
+    readonly disposers?: Map<Element, () => void>
+}) {
     let used = false
     return {
         hydrateAll(roots: readonly IslandRoot[]): void {
@@ -205,27 +209,24 @@ export interface IslandsPass {
  * alone. Kit-internal: `startIslands` runs it at load; the client
  * navigation runtime runs it once per swap, after `reopenHydration()`.
  */
-export function runIslandsPass(
-    table: AnyIslandTable,
-    site: SiteSettings | null,
-    scope: KitScope,
-    options: {
-        readonly root?: ParentNode
-        readonly skip?: ReadonlySet<Element>
-    } = {}
-): IslandsPass {
+export function runIslandsPass({
+    table,
+    site,
+    scope,
+    root,
+    skip,
+}: {
+    readonly table: AnyIslandTable
+    readonly site: SiteSettings | null
+    readonly scope: KitScope
+    readonly root?: ParentNode
+    readonly skip?: ReadonlySet<Element>
+}): IslandsPass {
     const roots = new Map<Element, () => void>()
     const ready = new Promise<void>((resolve) =>
         scope.page.afterHydration(resolve)
     )
-    void hydrateRootsIn(
-        table,
-        site,
-        scope,
-        roots,
-        options.root ?? document,
-        options.skip
-    )
+    void hydrateRootsIn(table, site, scope, roots, root ?? document, skip)
     return { roots, ready }
 }
 
@@ -237,7 +238,7 @@ export async function hydrateRootsIn(
     rootNode: ParentNode,
     skip: ReadonlySet<Element> | undefined
 ): Promise<void> {
-    const pass = createHydrationPass(scope, site, disposers)
+    const pass = createHydrationPass({ scope, site, disposers })
     const found = [
         ...rootNode.querySelectorAll<HTMLElement>(`[${ISLAND_ATTR.name}]`),
     ].filter((el) => !skip?.has(el))

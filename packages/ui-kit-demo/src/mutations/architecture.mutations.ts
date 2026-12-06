@@ -6,6 +6,9 @@ import { submitArchitectureFeedback } from '../server/functions/architecture.ser
  * The architecture page's writes. Submitting feedback makes no query stale
  * (the page reads only static snippet content), so `invalidates` is empty.
  */
-export const architectureMutations = createMutationRegistry('architecture', {
-    submitFeedback: { run: submitArchitectureFeedback, invalidates: [] },
+export const architectureMutations = createMutationRegistry({
+    id: 'architecture',
+    mutations: {
+        submitFeedback: { run: submitArchitectureFeedback, invalidates: [] },
+    },
 })

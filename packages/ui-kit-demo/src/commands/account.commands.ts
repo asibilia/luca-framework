@@ -21,10 +21,14 @@ export function createSignInCommands(
 ): CommandHandlers<SignInCommand, SignInMsg> {
     return {
         SubmitSignIn: (cmd, ctx) => {
-            ctx.mutate(api.mutations.signIn, cmd.input, (result) => ({
-                _tag: 'Finished',
-                result,
-            }))
+            ctx.mutate({
+                mutation: api.mutations.signIn,
+                input: cmd.input,
+                toMessage: (result) => ({
+                    _tag: 'Finished',
+                    result,
+                }),
+            })
         },
     }
 }
@@ -35,21 +39,25 @@ export function createAccountCommands(
 ): CommandHandlers<AccountCommand, AccountMsg> {
     return {
         SubmitRename: (cmd, ctx) => {
-            ctx.mutate(
-                api.mutations.updateDisplayName,
-                cmd.input,
-                (result) => ({
+            ctx.mutate({
+                mutation: api.mutations.updateDisplayName,
+                input: cmd.input,
+                toMessage: (result) => ({
                     _tag: 'RenameFinished',
                     result,
-                })
-            )
+                }),
+            })
         },
         SubmitSignOut: (cmd, ctx) => {
-            ctx.mutate(api.mutations.signOut, undefined, (result) => ({
-                _tag: 'SignOutFinished',
-                result,
-                next: cmd.next,
-            }))
+            ctx.mutate({
+                mutation: api.mutations.signOut,
+                input: undefined,
+                toMessage: (result) => ({
+                    _tag: 'SignOutFinished',
+                    result,
+                    next: cmd.next,
+                }),
+            })
         },
     }
 }

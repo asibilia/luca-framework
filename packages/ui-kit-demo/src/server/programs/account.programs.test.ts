@@ -205,11 +205,11 @@ describe('sign-in abuse: rate limit and expired-session cleanup', () => {
         const log = console.info
         console.info = () => {}
         try {
-            await runScheduled(
-                serverApp,
-                DEFAULT_SESSIONS_CRON,
-                fakeAppEnv({ DB: db })
-            )
+            await runScheduled({
+                app: serverApp,
+                cron: DEFAULT_SESSIONS_CRON,
+                env: fakeAppEnv({ DB: db }),
+            })
         } finally {
             console.info = log
         }

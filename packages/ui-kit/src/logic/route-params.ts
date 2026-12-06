@@ -51,29 +51,42 @@ export const searchParam = {
     /**
      * @example
      * ```ts
-     * searchParam.oneOf(["gear", "stats"], "gear") // ?tab=stats -> "stats"; ?tab=x -> "gear"
+     * searchParam.oneOf({ values: ["gear", "stats"], fallback: "gear" }) // ?tab=stats -> "stats"; ?tab=x -> "gear"
      * ```
      */
-    oneOf: <const V extends string>(
-        values: readonly V[],
-        fallback: NoInfer<V>
-    ): OneOfParam<V> => ({
+    oneOf: <const V extends string>({
+        values,
+        fallback,
+    }: {
+        readonly values: readonly V[]
+        readonly fallback: NoInfer<V>
+    }): OneOfParam<V> => ({
         kind: 'oneOf',
         values,
         fallback,
     }),
     /** Free text (a relative `next` path, a search box). */
-    text: (fallback = '', maxLength = 200): TextParam => ({
+    text: ({
+        fallback = '',
+        maxLength = 200,
+    }: {
+        readonly fallback?: string
+        readonly maxLength?: number
+    } = {}): TextParam => ({
         kind: 'text',
         fallback,
         maxLength,
     }),
     /** An integer (`?page=2`). */
-    int: (
-        fallback: number,
+    int: ({
+        fallback,
         min = 0,
-        max = Number.MAX_SAFE_INTEGER
-    ): IntParam => ({
+        max = Number.MAX_SAFE_INTEGER,
+    }: {
+        readonly fallback: number
+        readonly min?: number
+        readonly max?: number
+    }): IntParam => ({
         kind: 'int',
         fallback,
         min,
@@ -133,14 +146,17 @@ function decodeSegment(segment: string): string | undefined {
  *
  * @example
  * ```ts
- * matchPattern("/plans/:planId", "/plans/voltar-main"); // { planId: "voltar-main" }
- * matchPattern("/plans/:planId", "/account");           // undefined
+ * matchPattern({ pattern: "/plans/:planId", pathname: "/plans/voltar-main" }); // { planId: "voltar-main" }
+ * matchPattern({ pattern: "/plans/:planId", pathname: "/account" });           // undefined
  * ```
  */
-export function matchPattern(
-    pattern: string,
-    pathname: string
-): Readonly<Record<string, string>> | undefined {
+export function matchPattern({
+    pattern,
+    pathname,
+}: {
+    readonly pattern: string
+    readonly pathname: string
+}): Readonly<Record<string, string>> | undefined {
     const want = pattern.split('/')
     const got = pathname.split('/')
     if (want.length !== got.length) return undefined
@@ -183,10 +199,13 @@ function decodeSearchParam(
  * Decodes search params with a spec; missing or invalid values get the
  * spec's fallback, unknown params are dropped.
  */
-export function decodeSearch(
-    spec: SearchSpec,
-    query: string
-): Readonly<Record<string, string | number>> {
+export function decodeSearch({
+    spec,
+    query,
+}: {
+    readonly spec: SearchSpec
+    readonly query: string
+}): Readonly<Record<string, string | number>> {
     const params = new URLSearchParams(query)
     const out: Record<string, string | number> = {}
     for (const name of Object.keys(spec))

@@ -4,8 +4,12 @@ import { stageName, stageResourceNames } from './stage.ts'
 
 describe('stage names', () => {
     it('production names are bare; a PR preview suffixes every resource; the first D1 database takes the app name', () => {
-        expect(stageName('fixture-app', 'prod')).toBe('fixture-app')
-        expect(stageName('fixture-app', 'pr-12')).toBe('fixture-app-pr-12')
+        expect(stageName({ base: 'fixture-app', stage: 'prod' })).toBe(
+            'fixture-app'
+        )
+        expect(stageName({ base: 'fixture-app', stage: 'pr-12' })).toBe(
+            'fixture-app-pr-12'
+        )
         const names = (stage: string) =>
             stageResourceNames({
                 name: 'fixture-app',

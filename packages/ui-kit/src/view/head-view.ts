@@ -45,16 +45,21 @@ export function RouteHeadTags(props: {
     const site = siteHead()
     useHead(
         () =>
-            headTagsFor(
-                resolveRouteHead(props.head, props.route, site),
+            headTagsFor({
+                spec: resolveRouteHead({
+                    head: props.head,
+                    route: props.route,
+                    site,
+                }),
                 site,
-                props.path === null
-                    ? undefined
-                    : fillPath(
-                          normalizePathname(props.path),
-                          props.route.params
-                      )
-            ) as HeadTag[]
+                path:
+                    props.path === null
+                        ? undefined
+                        : fillPath({
+                              pattern: normalizePathname(props.path),
+                              params: props.route.params,
+                          }),
+            }) as HeadTag[]
     )
     return undefined
 }
@@ -72,6 +77,13 @@ export function RouteHeadTags(props: {
  */
 export function Head(props: { readonly head: HeadSpec }): SolidElement {
     const site = siteHead()
-    useHead(() => headTagsFor(props.head, site, undefined) as HeadTag[])
+    useHead(
+        () =>
+            headTagsFor({
+                spec: props.head,
+                site,
+                path: undefined,
+            }) as HeadTag[]
+    )
     return undefined
 }

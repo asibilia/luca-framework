@@ -36,7 +36,11 @@ function envelopeOf(value: unknown): { headers: Headers; value: unknown } {
 }
 
 const { sessions } = fixtureSessions()
-const shared = sharedRead<number>(10, 60, (n) => [`thing:${n}`])
+const shared = sharedRead<number>({
+    maxAgeSec: 10,
+    staleWhileRevalidateSec: 60,
+    tags: (n) => [`thing:${n}`],
+})
 
 describe('createRunner: runApp', () => {
     it('puts the cookies a program set on the response, with the value', async () => {
@@ -75,7 +79,7 @@ describe('createRunner: runRead', () => {
     it('a shared Ok gets edge cache headers; an Err is never cached', async () => {
         const ok = envelopeOf(
             await inRequest({ env: fixtureEnv() }, () =>
-                runner.runRead(shared, Effect.succeed(7))
+                runner.runRead({ policy: shared, program: Effect.succeed(7) })
             )
         )
         expect(ok.value).toEqual({ _tag: 'Ok', value: 7 })
@@ -87,10 +91,10 @@ describe('createRunner: runRead', () => {
 
         const failed = envelopeOf(
             await inRequest({ env: fixtureEnv() }, () =>
-                runner.runRead(
-                    shared,
-                    Effect.fail(new Unauthorized({ message: 'no' }))
-                )
+                runner.runRead({
+                    policy: shared,
+                    program: Effect.fail(new Unauthorized({ message: 'no' })),
+                })
             )
         )
         expect(failed.value).toEqual({
@@ -105,7 +109,7 @@ describe('createRunner: runRead', () => {
         const program = sessions.current.pipe(Effect.as(1))
         const out = envelopeOf(
             await inRequest({ env: fixtureEnv() }, () =>
-                runner.runRead(shared, program)
+                runner.runRead({ policy: shared, program })
             )
         )
         expect(out.value).toEqual({ _tag: 'Ok', value: 1 })
@@ -116,7 +120,10 @@ describe('createRunner: runRead', () => {
     it('a defect is thrown sanitized (no cache headers, no server details)', async () => {
         const logged = spyOn(console, 'error').mockImplementation(() => {})
         const thrown = await inRequest({ env: fixtureEnv() }, () =>
-            runner.runRead(shared, Effect.die(new Error('secret detail')))
+            runner.runRead({
+                policy: shared,
+                program: Effect.die(new Error('secret detail')),
+            })
         ).catch((error: unknown) => error)
         logged.mockRestore()
         expect(thrown).toBeInstanceOf(Error)
@@ -138,7 +145,7 @@ describe('createRunner: runWithEnv', () => {
             const info = yield* RequestInfo
             return { n: row?.n, session: session._tag, ip: info.client_ip }
         })
-        expect(await runner.runWithEnv(env, program)).toEqual({
+        expect(await runner.runWithEnv({ env, program })).toEqual({
             _tag: 'Ok',
             value: { n: 1, session: 'SignedOut', ip: undefined },
         })

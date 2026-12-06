@@ -96,13 +96,13 @@ export function testHooks(
 export function roomSetup(options: HookOptions = {}, db?: Database) {
     const calls: HookCalls = { authorize: [], persisted: [] }
     const fake = fakeRoom(db)
-    const core = createRoomCore(
-        TEST_ROOMS,
-        testHooks(calls, options),
-        fake.state,
-        {},
-        fake.runtime
-    )
+    const core = createRoomCore({
+        decl: TEST_ROOMS,
+        hooks: testHooks(calls, options),
+        state: fake.state,
+        env: {},
+        runtime: fake.runtime,
+    })
     return { calls, fake, core }
 }
 

@@ -126,10 +126,10 @@ export const navAgent = agentActions<RouteMsg, undefined>()({
             'Open a page of this site: LiveDemo (the planner demo), Architecture (how it is built), Account.',
         effect: 'ui',
         input: {
-            page: agentField.oneOf(
-                ['LiveDemo', 'Architecture', 'Account'],
-                'Page to open'
-            ),
+            page: agentField.oneOf({
+                values: ['LiveDemo', 'Architecture', 'Account'],
+                description: 'Page to open',
+            }),
         },
         toMessage: (input) => ({
             _tag: 'Navigated',
@@ -141,8 +141,11 @@ export const navAgent = agentActions<RouteMsg, undefined>()({
             'Open a saved gear plan by id (the demo plan is voltar-main) on its gear or stats tab.',
         effect: 'ui',
         input: {
-            planId: agentField.text('Plan id', 80),
-            tab: agentField.oneOf(['gear', 'stats'], 'Tab to show'),
+            planId: agentField.text({ description: 'Plan id', maxLength: 80 }),
+            tab: agentField.oneOf({
+                values: ['gear', 'stats'],
+                description: 'Tab to show',
+            }),
         },
         toMessage: (input) => ({
             _tag: 'Navigated',
@@ -159,7 +162,7 @@ export function initRouteModel(
     auth: AppAuth,
     url: string
 ): RouteModel {
-    return { ...initRouter(paths, auth, url), viewer: { _tag: 'Live' } }
+    return { ...initRouter({ paths, auth, url }), viewer: { _tag: 'Live' } }
 }
 
 /**
@@ -200,12 +203,16 @@ export function updateRoute(
 }
 
 /** Where to go after signing in (also the no-JS sign-in form's `_next`). */
-export function afterSignIn(
-    paths: AppPaths,
-    auth: AppAuth,
-    next: string
-): PathRoute {
-    return kitAfterSignIn(paths, auth, next)
+export function afterSignIn({
+    paths,
+    auth,
+    next,
+}: {
+    readonly paths: AppPaths
+    readonly auth: AppAuth
+    readonly next: string
+}): PathRoute {
+    return kitAfterSignIn({ paths, auth, next })
 }
 
 /**
@@ -214,7 +221,10 @@ export function afterSignIn(
  */
 export const routeListens = routerListens<AppRoutes, typeof accountQueries>(
     'account'
-)('viewer', (viewer) => viewer._tag === 'SignedIn')
+)({
+    query: 'viewer',
+    signedIn: (viewer) => viewer._tag === 'SignedIn',
+})
 
 // ---------------------------------------------------------------------------
 // Selectors for the nav bar (its JSX makes no decisions).
@@ -265,7 +275,7 @@ const NAV_LINKS: ReadonlyArray<Omit<NavItem, 'active' | 'href'>> = [
 export function navItems(model: RouteModel): readonly NavItem[] {
     return NAV_LINKS.map((link) => ({
         ...link,
-        href: hrefFor(model.paths, link.to),
+        href: hrefFor({ table: model.paths, route: link.to }),
         active: link.to._tag === model.route._tag ? 'Active' : 'Inactive',
     }))
 }
@@ -275,17 +285,17 @@ export function routeBadgeLabel(model: RouteModel): string {
     const route = model.route
     return route._tag === 'NotFound'
         ? 'Route: not found'
-        : `Route: ${hrefFor(model.paths, route)}`
+        : `Route: ${hrefFor({ table: model.paths, route })}`
 }
 
 /** The sign-in route that comes back to the current page (`/account` from a sign-in or unknown page). */
 export function signInRoute(model: RouteModel): PathRoute {
-    return signInRouteFor(model, model.route)
+    return signInRouteFor({ model, route: model.route })
 }
 
 /** `signInRoute` as a URL (links, the default `Unauthorized` notice). */
 export function signInHref(model: RouteModel): string {
-    return hrefFor(model.paths, signInRoute(model))
+    return hrefFor({ table: model.paths, route: signInRoute(model) })
 }
 
 /**
@@ -319,7 +329,8 @@ export type PagePresenceView =
 
 export function pagePresenceView(model: RouteModel): PagePresenceView {
     const tag = model.route._tag
-    return routePresence(model.paths, model.route) && isPageRoomKey(tag)
+    return routePresence({ table: model.paths, route: model.route }) &&
+        isPageRoomKey(tag)
         ? { _tag: 'Room', room: pageRoom(tag) }
         : { _tag: 'None' }
 }

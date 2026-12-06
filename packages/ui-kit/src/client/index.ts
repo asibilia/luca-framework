@@ -56,13 +56,16 @@ function whenShown(): Promise<void> {
  * @example
  * ```ts
  * // src/entry-client.tsx
- * startIslands(islands, siteSettings);
+ * startIslands({ table: islands, site: siteSettings });
  * ```
  */
-export async function startIslands(
-    table: AnyIslandTable,
-    site: SiteSettings | null
-): Promise<void> {
+export async function startIslands({
+    table,
+    site,
+}: {
+    readonly table: AnyIslandTable
+    readonly site: SiteSettings | null
+}): Promise<void> {
     await whenShown()
     const data = parseClientNavigationData(
         document.querySelector(`script[type="${CLIENT_NAV_DATA_TYPE}"]`)
@@ -70,7 +73,7 @@ export async function startIslands(
     )
     // The document's section scopes persisted page models (`nextPage`).
     const scope = createKitScope({ section: data?.section })
-    const first = runIslandsPass(table, site, scope)
+    const first = runIslandsPass({ table, site, scope })
     if (data) {
         try {
             const nav = await import('./nav-client.ts')

@@ -32,21 +32,25 @@ const draft = definePageModel<Model, Msg>({
     persist: true,
     init: { ticks: 0, edits: 0 },
     update,
-    subscriptions: () => [every(5, () => ({ _tag: 'Tick' }) as const)],
+    subscriptions: () => [
+        every({ ms: 5, toMessage: () => ({ _tag: 'Tick' }) as const }),
+    ],
 })
 const plain = definePageModel<Model, Msg>({
     name: 'plain',
     init: { ticks: 0, edits: 0 },
     update,
-    subscriptions: () => [every(5, () => ({ _tag: 'Tick' }) as const)],
+    subscriptions: () => [
+        every({ ms: 5, toMessage: () => ({ _tag: 'Tick' }) as const }),
+    ],
 })
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const out: Record<string, unknown> = { build: isServer ? 'server' : 'client' }
 
 const scope = createKitScope({ section: 'app' })
-const [draftState, sendDraft] = pageModelIn(scope, draft)
-const [plainState] = pageModelIn(scope, plain)
+const [draftState, sendDraft] = pageModelIn({ scope, def: draft })
+const [plainState] = pageModelIn({ scope, def: plain })
 sendDraft({ _tag: 'Edited' })
 scope.page.markHydrated()
 await sleep(40)
@@ -69,8 +73,8 @@ out.afterSwap = {
 
 // The next page's pass: its islands ask for both models.
 const seen: number[] = []
-const [masked, sendMasked] = pageModelIn(scope, draft)
-const [freshPlain] = pageModelIn(scope, plain)
+const [masked, sendMasked] = pageModelIn({ scope, def: draft })
+const [freshPlain] = pageModelIn({ scope, def: plain })
 createRoot(() => {
     createRenderEffect(
         () => masked().edits,

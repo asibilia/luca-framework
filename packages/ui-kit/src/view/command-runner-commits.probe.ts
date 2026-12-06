@@ -29,13 +29,16 @@ type Msg =
 type Cmd = { readonly _tag: 'Persist' }
 
 let resolveCall: (value: Result<string, never>) => void = () => {}
-const mutations = createMutationRegistry('probe', {
-    persist: {
-        run: (_input: void) =>
-            new Promise<Result<string, never>>(
-                (resolve) => (resolveCall = resolve)
-            ),
-        invalidates: [],
+const mutations = createMutationRegistry({
+    id: 'probe',
+    mutations: {
+        persist: {
+            run: (_input: void) =>
+                new Promise<Result<string, never>>(
+                    (resolve) => (resolveCall = resolve)
+                ),
+            invalidates: [],
+        },
     },
 })
 const warnings: string[] = []
@@ -65,9 +68,13 @@ createRoot((d) => {
         },
         commands: {
             Persist: (_cmd, ctx) => {
-                ctx.mutate(mutations.persist, undefined, () => ({
-                    _tag: 'SaveSucceeded',
-                }))
+                ctx.mutate({
+                    mutation: mutations.persist,
+                    input: undefined,
+                    toMessage: () => ({
+                        _tag: 'SaveSucceeded',
+                    }),
+                })
             },
         },
     })

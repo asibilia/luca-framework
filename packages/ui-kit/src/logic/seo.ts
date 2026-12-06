@@ -17,9 +17,9 @@
  *
  * @example
  * ```ts
- * const plan = await sitemapPlan(routes, site, { PlanDetail: async () => [{ planId: "voltar-main" }] });
+ * const plan = await sitemapPlan({ table: routes, site, providers: { PlanDetail: async () => [{ planId: "voltar-main" }] } });
  * sitemapXml(plan.urls);
- * robotsTxt(routes, site);
+ * robotsTxt({ table: routes, site });
  * ```
  */
 import {
@@ -57,26 +57,31 @@ const hasParams = (path: string): boolean => path.includes(':')
  * @param site - the site head (its `origin` makes the URLs absolute)
  * @param providers - params lists for param routes
  */
-export async function sitemapPlan<T extends RouteTable>(
-    table: T,
-    site: SiteHead,
-    providers: SitemapProviders<T>
-): Promise<SitemapPlan> {
+export async function sitemapPlan<T extends RouteTable>({
+    table,
+    site,
+    providers,
+}: {
+    readonly table: T
+    readonly site: SiteHead
+    readonly providers: SitemapProviders<T>
+}): Promise<SitemapPlan> {
     const urls: string[] = []
     const skipped: string[] = []
     for (const [tag, entry] of Object.entries(table)) {
         if (entry.path === null || entry.auth === 'required') continue
         const path = normalizePathname(entry.path)
         const listed = (params: Readonly<Record<string, string>>): boolean => {
-            const head = resolveRouteHead(
-                entry.head,
-                { params, search: {} },
-                site
-            )
+            const head = resolveRouteHead({
+                head: entry.head,
+                route: { params, search: {} },
+                site,
+            })
             return head.robots === undefined || !head.robots.includes('noindex')
         }
         if (!hasParams(path)) {
-            if (listed({})) urls.push(absoluteUrl(site.origin, path))
+            if (listed({}))
+                urls.push(absoluteUrl({ origin: site.origin, pathOrUrl: path }))
             continue
         }
         const provider = (
@@ -88,7 +93,12 @@ export async function sitemapPlan<T extends RouteTable>(
         }
         for (const params of await provider()) {
             if (listed(params))
-                urls.push(absoluteUrl(site.origin, fillPath(path, params)))
+                urls.push(
+                    absoluteUrl({
+                        origin: site.origin,
+                        pathOrUrl: fillPath({ pattern: path, params }),
+                    })
+                )
         }
     }
     return { urls: [...new Set(urls)], skipped }
@@ -129,11 +139,15 @@ export const SITEMAP_PATH = '/sitemap.xml'
  * endpoint by default) and the table's `auth: "required"` pages; names the
  * sitemap by absolute URL.
  */
-export function robotsTxt(
-    table: RouteTable,
-    site: SiteHead,
-    disallow: readonly string[] = ['/_server/']
-): string {
+export function robotsTxt({
+    table,
+    site,
+    disallow = ['/_server/'],
+}: {
+    readonly table: RouteTable
+    readonly site: SiteHead
+    readonly disallow?: readonly string[]
+}): string {
     const authPaths = Object.values(table)
         .filter((entry) => entry.path !== null && entry.auth === 'required')
         .map((entry) => normalizePathname(entry.path as string))
@@ -142,5 +156,5 @@ export function robotsTxt(
         ...[...disallow, ...authPaths].map((path) => `Disallow: ${path}`),
         'Allow: /',
     ]
-    return `${lines.join('\n')}\n\nSitemap: ${absoluteUrl(site.origin, SITEMAP_PATH)}\n`
+    return `${lines.join('\n')}\n\nSitemap: ${absoluteUrl({ origin: site.origin, pathOrUrl: SITEMAP_PATH })}\n`
 }

@@ -3,7 +3,7 @@
 import { Effect } from "effect";
 export const getPlanProgram = (raw: unknown) =>
   Effect.gen(function* () {
-    const planId = yield* decodeInput(LoadPlanInput, "plan id")(raw);
+    const planId = yield* decodeInput({ schema: LoadPlanInput, what: "plan id" })(raw);
     const repo = yield* PlanRepo;
     return yield* repo.getPlan(planId);
   });

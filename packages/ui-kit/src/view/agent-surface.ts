@@ -112,10 +112,10 @@ export function AgentSurface<Msg, Ctx>(props: {
     readonly send: (msg: Msg) => void
 }): SolidElement {
     const panel = props.panel
-    const descriptors = agentToolDescriptors(
+    const descriptors = agentToolDescriptors({
         panel,
-        props.actions as AgentActionMap<unknown, unknown>
-    )
+        actions: props.actions as AgentActionMap<unknown, unknown>,
+    })
     useHead({
         tag: 'script',
         key: `agent-actions:${panel}`,
@@ -136,7 +136,12 @@ export function AgentSurface<Msg, Ctx>(props: {
                 descriptor.name.slice(panel.length + 1)
             ] as AgentActionSpec<Msg, Ctx, AgentInputSpec>
             const call = (input: unknown): AgentCallResult =>
-                runAgentAction(spec, input, props.context, props.send)
+                runAgentAction({
+                    spec,
+                    raw: input,
+                    context: props.context,
+                    send: props.send,
+                })
             registry.set(descriptor.name, { descriptor, call })
             if (webMcp) {
                 try {

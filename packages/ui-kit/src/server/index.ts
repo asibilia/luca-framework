@@ -15,7 +15,7 @@
  * ```ts
  * export const loadPlan = GET(async (raw: string) => {
  *     'use server'
- *     return runRead(READ_CACHE.loadPlan, getPlanProgram(raw))
+ *     return runRead({ policy: READ_CACHE.loadPlan, program: getPlanProgram(raw) })
  * })
  * ```
  */
