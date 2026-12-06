@@ -1,5 +1,12 @@
 # @luca/ui-kit-demo
 
+## 0.0.1-alpha.2
+
+### Patch Changes
+
+- Updated dependencies [201a13b]
+  - @alecsibilia/ui-kit@0.1.0-alpha.2
+
 ## 0.0.1-alpha.1
 
 ### Patch Changes
