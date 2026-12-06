@@ -253,9 +253,23 @@ jobs:
             exit 1
           fi
 
+      # npm 11.21.0 or later can change dist-tags over trusted publishing
+      # (step 5). Pinned, and older than the 7-day release-age window.
+      - name: Update npm for dist-tags over trusted publishing
+        run: npm install -g npm@11.21.3
+
       # 5. npm publishes (Bun can't over OIDC yet). Each package that's
       #    already on npm at this version is skipped, so a re-run after one
       #    package failed publishes only the other.
+      #
+      #    Tags: until a package has a stable (non-prerelease) version on
+      #    npm, `latest` means the newest alpha, so the publish itself goes
+      #    out under `latest` (a publish needs no extra npm permission),
+      #    then `alpha` is moved to it too. Moving a tag over trusted
+      #    publishing needs "Allow npm dist-tag" on the package's trusted
+      #    publisher; without it the `alpha` move only warns. Once a stable
+      #    version exists, alphas publish under `alpha` only and `latest`
+      #    stays on stable.
       - name: Publish to npm over trusted publishing
         run: |
           for tarball in "$RUNNER_TEMP"/pack/*.tgz; do
@@ -264,7 +278,16 @@ jobs:
               echo "$name@$VERSION is already on npm; skipping."
               continue
             fi
-            npm publish "$tarball" --tag alpha --access public
+            stable=$(npm view "$name" versions --json 2>/dev/null \
+              | jq -r 'if type == "array" then . else [.] end | map(select(test("-") | not)) | length' 2>/dev/null \
+              || echo 0)
+            if [ "${stable:-0}" = "0" ]; then
+              npm publish "$tarball" --tag latest --access public
+              npm dist-tag add "$name@$VERSION" alpha \
+                || echo "::warning::$name: couldn't move alpha to $VERSION. Tick \"Allow npm dist-tag\" on its npm trusted publisher (docs/guides/ui-kit-publishing.md)."
+            else
+              npm publish "$tarball" --tag alpha --access public
+            fi
           done
 
       # 6. A prerelease, tagged by package so it can't clash with luca's

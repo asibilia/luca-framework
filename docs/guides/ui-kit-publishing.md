@@ -7,7 +7,8 @@ How `@alecsibilia/ui-kit` and `@alecsibilia/oxlint-plugin-ui-kit` get to npm, an
 The kit and its lint plugin publish the same way as `@alecsibilia/luca`: changesets, the Version PR, and the `release.yml` workflow publishing over npm trusted publishing (OIDC, no npm token). They are their own changesets `fixed` group, so they always share one version.
 
 - **Version group.** The kit and plugin are one fixed group, separate from luca's (`.changeset/config.json`). They are a different product on a different version line (`0.x` against luca's `14.x`). Joining luca's group would put the kit on `14.0.0-alpha.N` and bump luca on every kit change, and the other way round. The plugin stays fixed to the kit because its rules check the kit's API.
-- **Pre mode.** Changesets is in pre mode `alpha`, so every release is `-alpha.N` and goes out under npm's `alpha` tag. The publish job refuses any other version.
+- **Pre mode.** Changesets is in pre mode `alpha`, so every release is `-alpha.N`. The publish job refuses any other version.
+- **npm tags.** Until a package has a stable (non-prerelease) version on npm, `latest` is the newest alpha, and so is `alpha`. Once a stable version ships, `latest` follows stable releases only and alphas move `alpha` alone.
 
 ## How a release runs
 
@@ -17,7 +18,8 @@ The kit and its lint plugin publish the same way as `@alecsibilia/luca`: changes
    - the PR checks (`bun scripts/run-checks.ts`) and the pack check (`check-pack.ts`);
    - `bun pm pack` for both (the kit's `prepack` builds `dist/` and points `exports` at it; Bun turns `catalog:` and `workspace:` into real versions);
    - `check-install.ts` on the two tarballs (below);
-   - `npm publish <tarball> --tag alpha --access public` for each package not on npm yet at that version (so a re-run publishes only what's missing);
+   - npm 11.21.3, the first line able to change tags over trusted publishing;
+   - for each package not on npm yet at that version (so a re-run publishes only what's missing): with no stable version on npm, `npm publish <tarball> --tag latest`, then `npm dist-tag add <name>@<version> alpha`; with one, `npm publish <tarball> --tag alpha`. The publish goes out under `latest` because a publish needs no extra npm permission, while moving a tag needs "Allow npm dist-tag" on the trusted publisher (checklist step 2). Without it, the `alpha` move only warns, and `latest` is still right;
    - a GitHub prerelease tagged `ui-kit@<version>`, with notes from `packages/ui-kit/CHANGELOG.md`.
 
 The luca `publish` job and `publish-ui-kit` are independent: one failing doesn't stop the other.
@@ -59,10 +61,11 @@ npm sets a trusted publisher up on the package's own settings page, so the packa
     - Workflow filename: `release.yml`
     - Environment name: `npm-publish`
     - Allowed actions: tick **`npm publish`**. A trusted publisher made after Sep 3, 2026 allows only `npm stage publish` unless you choose more, and the workflow runs `npm publish` ([npm docs](https://docs.npmjs.com/trusted-publishers#for-github-actions)).
+    - Also tick **Allow npm dist-tag**, so the workflow can keep `alpha` on the newest version too. It's off by default, and publishing doesn't grant it ([npm docs](https://docs.npmjs.com/trusted-publishers#managing-dist-tags-with-trusted-publishing)).
 
 3. **Mind the 2-day window.** A new trusted publisher has to complete its first successful publish within 2 days, or it expires and you delete it and make a new one ([npm docs](https://docs.npmjs.com/trusted-publishers)). Add it when a Version PR that bumps the kit is ready to merge, then merge that PR.
 
-4. **Check it.** After the Version PR merges, the Release workflow's "Publish the UI kit" job is green, and `npm view @alecsibilia/ui-kit dist-tags` shows the new version under `alpha`.
+4. **Check it.** After the Version PR merges, the Release workflow's "Publish the UI kit" job is green, and `npm view @alecsibilia/ui-kit dist-tags` shows the new version under both `latest` and `alpha`. If `alpha` didn't move, the job has a warning: tick "Allow npm dist-tag" (step 2).
 
 5. **Optional, once CI publishes:** Settings → Publishing access → "Require two-factor authentication and disallow tokens", as npm recommends for packages with a trusted publisher.
 
@@ -70,9 +73,19 @@ If the Version PR merges before steps 1 and 2, the publish job fails at `npm pub
 
 ## Consumers
 
-- Install with the `@alpha` tag (see the kit's [README](../../packages/ui-kit/README.md#install)).
+- Install with no tag: while there's no stable version, `latest` is the newest alpha (see the kit's [README](../../packages/ui-kit/README.md#install)).
 - A repo with a `bunfig.toml` `minimumReleaseAge` (this one has 7 days) refuses a fresh alpha. Add `@alecsibilia/ui-kit` and `@alecsibilia/oxlint-plugin-ui-kit` to its `minimumReleaseAgeExcludes`, as this repo does for `@alecsibilia/commit`.
 - The published kit keeps its views as Solid JSX for the app's Vite build. Plain Bun needs `preload = ["@alecsibilia/ui-kit/test/solid-preload"]` to import them.
+
+## Moving `latest` by hand
+
+For a version published before the job moved `latest` (such as `0.1.0-alpha.1`, from the release before this change), move it once from your machine, logged in to npm:
+
+```bash
+npm dist-tag add @alecsibilia/ui-kit@0.1.0-alpha.1 latest
+npm dist-tag add @alecsibilia/oxlint-plugin-ui-kit@0.1.0-alpha.1 latest
+npm view @alecsibilia/ui-kit dist-tags
+```
 
 ## Related documentation
 

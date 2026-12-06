@@ -25,13 +25,13 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every par
 
 ## Install
 
-Published to npm as alphas, under the `alpha` tag (inside this repo, apps use `workspace:*`; how it's released: [docs/guides/ui-kit-publishing.md](../../docs/guides/ui-kit-publishing.md)):
+Published to npm as alphas. Until a stable version ships, `latest` is the newest alpha (inside this repo, apps use `workspace:*`; how it's released: [docs/guides/ui-kit-publishing.md](../../docs/guides/ui-kit-publishing.md)):
 
 ```bash
-bun add @alecsibilia/ui-kit@alpha solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
+bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
 bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
     alchemy@2.0.0-beta.87 @alchemy.run/cloudflare@2.0.0-beta.87 \
-    oxlint @alecsibilia/oxlint-plugin-ui-kit@alpha @solidjs/compiler@2.0.3
+    oxlint @alecsibilia/oxlint-plugin-ui-kit @solidjs/compiler@2.0.3
 ```
 
 A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha; add both packages to its `minimumReleaseAgeExcludes`.
