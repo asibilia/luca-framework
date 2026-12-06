@@ -215,6 +215,8 @@ class Agent {
 
 Use Zod schemas as the single source of truth for both runtime validation and TypeScript types.
 
+Zod is luca's schema library (engine, board, walk, the `luca` command): agent SDKs such as the Claude Agent SDK's `tool()` take Zod. Effect Schema is used only in the UI kit and the apps built on it. If a schema ever has to cross between luca and the kit, the two meet at [Standard Schema](https://standardschema.dev), which both implement, and neither side converts.
+
 **DO:**
 
 ```typescript
