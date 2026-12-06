@@ -4,13 +4,18 @@
  * `changeset status` and npm's registry. It writes these outputs to
  * `$GITHUB_OUTPUT` (or prints them, run by hand):
  *
- *   pending   `true` when changesets are pending: open or update the
- *             Version PR
- *   title     the Version PR's title and commit message, such as
- *             `chore(release): version packages (luca@14.0.0-alpha.0)`
- *   version   the publish package's version
- *   publish   `true` when no changesets are pending and that version isn't
- *             on npm yet: run the publish job
+ *   pending          `true` when changesets are pending: open or update the
+ *                    Version PR
+ *   title            the Version PR's title and commit message, such as
+ *                    `chore(release): version packages (luca@14.0.0-alpha.0)`
+ *   version          `@alecsibilia/luca`'s version
+ *   publish          `true` when no changesets are pending and that version
+ *                    isn't on npm yet: run the publish job
+ *   ui_kit_version   the UI kit group's version (`@alecsibilia/ui-kit` and
+ *                    `@alecsibilia/oxlint-plugin-ui-kit`, one fixed group)
+ *   ui_kit_publish   `true` when no changesets are pending and either
+ *                    package's version isn't on npm yet: run the UI kit's
+ *                    publish job
  *
  * Usage: bun scripts/release-plan.ts
  */
@@ -21,7 +26,19 @@ import { join } from 'node:path'
 import { z } from 'zod'
 
 const REPO_ROOT = join(import.meta.dir, '..')
-const LUCA_MANIFEST = join(REPO_ROOT, 'packages', 'luca', 'package.json')
+
+/**
+ * The published packages, by publish job. A group's packages share one
+ * version (a changesets `fixed` group), so its first package's version is
+ * the group's.
+ */
+const PUBLISH_GROUPS = [
+    { output: '', dirs: ['packages/luca'] },
+    {
+        output: 'ui_kit_',
+        dirs: ['packages/ui-kit', 'packages/oxlint-plugin-ui-kit'],
+    },
+] as const
 
 /** npm's public registry. */
 const NPM_REGISTRY = 'https://registry.npmjs.org'
@@ -91,17 +108,49 @@ const versionTitle = (releases: z.infer<typeof StatusSchema>['releases']) => {
     return bumped.length === 0 ? TITLE : `${TITLE} (${bumped.join(', ')})`
 }
 
+/** A publish group's outputs: its version, and whether to publish it. */
+const groupPlan = async ({
+    group,
+    pending,
+}: {
+    group: (typeof PUBLISH_GROUPS)[number]
+    pending: boolean
+}) => {
+    const manifests = await Promise.all(
+        group.dirs.map(async (dir) =>
+            ManifestSchema.parse(
+                await Bun.file(join(REPO_ROOT, dir, 'package.json')).json()
+            )
+        )
+    )
+    const missing = pending
+        ? []
+        : (
+              await Promise.all(
+                  manifests.map(async (manifest) => !(await onNpm(manifest)))
+              )
+          ).filter(Boolean)
+    const [first] = manifests
+    if (first === undefined) throw new Error('A publish group has no packages')
+    return {
+        [`${group.output}version`]: first.version,
+        [`${group.output}publish`]: String(missing.length > 0),
+    }
+}
+
 const plan = async ({ work_dir }: { work_dir: string }) => {
     const status = await releasePlan({ work_dir })
-    const manifest = ManifestSchema.parse(await Bun.file(LUCA_MANIFEST).json())
     const pending = status.changesets.length > 0
-    const publish = !pending && !(await onNpm(manifest))
-    return {
-        pending: String(pending),
-        title: versionTitle(status.releases),
-        version: manifest.version,
-        publish: String(publish),
-    }
+    const groups = await Promise.all(
+        PUBLISH_GROUPS.map((group) => groupPlan({ group, pending }))
+    )
+    return Object.assign(
+        {
+            pending: String(pending),
+            title: versionTitle(status.releases),
+        },
+        ...groups
+    )
 }
 
 const work_dir = await mkdtemp(join(tmpdir(), 'luca-release-plan-'))

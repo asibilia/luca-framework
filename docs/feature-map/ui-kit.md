@@ -139,5 +139,7 @@ Tests:
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
 - `packages/ui-kit/src/alchemy/stage.test.ts`
+- `packages/ui-kit/scripts/check-install.test.ts`
+- `packages/ui-kit/src/test/solid-jsx.test.ts`
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
