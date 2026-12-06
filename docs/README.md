@@ -17,6 +17,7 @@ Start with `GLOSSARY.md` for the domain words, then read the README of the packa
 | [guides/ui-kit-structure.md](guides/ui-kit-structure.md) | The UI kit's packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` on the wire |
 | [guides/ui-kit-live-rooms.md](guides/ui-kit-live-rooms.md) | UI kit live rooms: presence, live cursors and collaborative docs on Durable Objects, their protocol and costs |
 | [guides/ui-kit-page-transitions.md](guides/ui-kit-page-transitions.md) | UI kit page transitions: view transitions and speculation rules on every page, client navigation by named section |
+| [guides/ui-kit-publishing.md](guides/ui-kit-publishing.md) | How the UI kit and its lint plugin publish to npm, the checks before each publish, and the owner's one-time npm setup per package |
 | [migrating-to-v14.md](migrating-to-v14.md) | For v13 users: what's gone, what replaced it, and `luca doctor --fix` |
 
 ## Old Luca

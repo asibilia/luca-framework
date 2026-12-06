@@ -101,6 +101,7 @@
       "devDependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.87",
         "@effect/platform-node": "4.1.7",
+        "@solidjs/compiler": "2.0.3",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.4",
         "@types/bun": "latest",
@@ -114,6 +115,7 @@
       "peerDependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.87",
         "@effect/platform-node": "4.1.7",
+        "@solidjs/compiler": "2.0.3",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.4",
         "alchemy": "2.0.0-beta.87",
@@ -125,6 +127,7 @@
       "optionalPeers": [
         "@alchemy.run/cloudflare",
         "@effect/platform-node",
+        "@solidjs/compiler",
         "@solidjs/vite-plugin",
         "alchemy",
         "vite",

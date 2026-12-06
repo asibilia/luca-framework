@@ -20,8 +20,8 @@ Where the kit's files go, how an app built on it is laid out, which folder may i
 Each subpath is one folder, `packages/ui-kit/src/<subpath>/index.ts(x)`. There is no bare root import, so every import says which layer it uses and lint can judge it from the specifier alone. The subpath table (what each holds, where it runs) is in the [kit README](../../packages/ui-kit/README.md#subpaths).
 
 - `src/runtime/` is internal and has no subpath: the Solid-free page scope and query cache, the subscription runner, the room hub, island wake.
-- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a browser module that exports only `GET`, the one value `"use server"` stubs need, so any other import fails the client build). Browser-only subpaths (`/client`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`) guard both. The guards are in `packages/ui-kit/guards/`.
-- **Source in the repo, `dist/` when published.** In this repo every `exports` target points at `src/`, so `bun test`, Vite and `tsc` read the source. `bun scripts/build.ts --pack` (`prepack`) builds `dist/` with TypeScript 7 (Solid JSX kept as `.jsx` for the app's compiler) and points `exports` at it; `postpack` restores the source manifest.
+- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a browser module that exports only `GET`, the one value `"use server"` stubs need, so any other import fails the client build). Browser-only subpaths (`/client`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both. The guards are in `packages/ui-kit/guards/`.
+- **Source in the repo, `dist/` when published.** In this repo every `exports` target points at `src/`, so `bun test`, Vite and `tsc` read the source. `bun scripts/build.ts --pack` (`prepack`) builds `dist/` with TypeScript 7 (Solid JSX kept as `.jsx` for the app's compiler) and points `exports` at it; `postpack` restores the source manifest. Plain Bun can't run the `.jsx`; `/test/solid-preload` compiles it on load. Publishing: [ui-kit-publishing.md](ui-kit-publishing.md).
 - Also exported: `/ui/jsx-runtime` and `/ui/jsx-dev-runtime` (the closed JSX), `/ui/styles.css`, `/server/form-actions-setup` (the no-JS form protocol, installed by the Vite plugin) and `/migrations/*` (the kit's SQL).
 - **Peer dependencies** are pinned exactly where the kit depends on internals: `solid-js` and `@solidjs/web` 2.0.4 (the hydration reset), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, `alchemy` and `@alchemy.run/cloudflare` 2.0.0-beta.87, `wrangler` 4.158.0; `vite` is `^8.4.1`. The tooling peers are optional. Yjs and CodeMirror are dependencies, reachable only through browser-only subpaths.
 
@@ -118,6 +118,23 @@ src/server/functions/planner.server.ts  programs/planner.programs.ts  services/p
 ```
 
 **What layer-first costs.** One feature is spread over up to a dozen folders; deleting or reviewing it means visiting each; a PR's diff is scattered; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
+
+**Adding and removing a feature.** `ui-kit feature <name> --add` writes the smallest feature that passes `tsc`, the preset and `ui-kit check`, one file per layer it needs, and wires it in:
+
+```
+src/models/<name>.model.ts        Model, Msg, Command, initial model, pure update, a selector
+src/models/<name>.model.test.ts   story(update, init) over the Messages
+src/views/<name>-panel.tsx        dumb JSX: reads selectors, sends Messages
+src/islands/<name>-island.tsx     owns the model (createModel), renders the panel
+src/pages/<name>-page.tsx         static HTML around <Island of={islands.<nameCamel>}>
+src/islands.ts                    + <nameCamel>: { wake: 'load', load: () => import(...) }
+src/routes.ts                     + <NamePascal>: { path: '/<name>', render: 'ssr', head (noindex), page }
+.oxlintrc.json                    + "<name>" in settings["ui-kit"].features
+```
+
+Layers a feature may grow into later (schemas, commands, page models, queries, mutations, server functions, programs, services) are not scaffolded: each needs app decisions (wire shapes, the server layer) a starter can't make. The registry edits are made only where the tables have the documented shape (`defineIslands({ ... })`, `export const routes = { ... }`, a `"features": [...]` array); otherwise the command prints the entry to add by hand. Nothing is overwritten: an existing starter file or table key refuses the whole add.
+
+`ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (as `ui-kit feature <name>` does, leaving out files of a longer registered feature, so removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
 
 **Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp({ resources, appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 

@@ -1,20 +1,25 @@
-# Changesets-driven release of @alecsibilia/luca, on every push to main.
+# Changesets-driven release of the published packages, on every push to
+# main: @alecsibilia/luca (the publish job), and the UI kit group,
+# @alecsibilia/ui-kit and @alecsibilia/oxlint-plugin-ui-kit (the
+# publish-ui-kit job).
 #
 #   1. With pending changesets, the version job opens (or updates) the
-#      Version PR: `changeset version`, which bumps the publish package and
-#      writes its CHANGELOG.md.
-#   2. With none pending (the Version PR was merged), the publish job runs
-#      if the publish package's version isn't on npm yet. Otherwise nothing
-#      happens.
+#      Version PR: `changeset version`, which bumps the packages and writes
+#      their CHANGELOG.md files.
+#   2. With none pending (the Version PR was merged), each publish job runs
+#      if its packages' version isn't on npm yet. Otherwise nothing happens.
+#      The two jobs are independent: one failing doesn't stop the other.
 #
 # scripts/release-plan.ts decides which, from `changeset status` and npm's
 # registry. changesets/action v2 no longer reads a printed `New tag:` line,
 # so publishing is its own job. Changesets' own pack and publish steps
 # aren't used: they `npm pack`, which ships catalog: ranges unchanged.
 #
-# The file must stay named release.yml: npm's trusted publisher for
-# @alecsibilia/luca names it (owner asibilia, repo luca-framework,
+# The file must stay named release.yml: npm's trusted publisher for each
+# published package names it (owner asibilia, repo luca-framework,
 # workflow release.yml, environment npm-publish). No npm token is used.
+# A new package needs its own trusted publisher on npmjs.com first; see
+# docs/guides/ui-kit-publishing.md.
 
 name: Release
 
@@ -39,6 +44,8 @@ jobs:
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
       version: ${{ steps.plan.outputs.version }}
+      ui_kit_publish: ${{ steps.plan.outputs.ui_kit_publish }}
+      ui_kit_version: ${{ steps.plan.outputs.ui_kit_version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -178,4 +185,97 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "@alecsibilia/luca@$VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
+
+  publish-ui-kit:
+    name: Publish the UI kit
+    needs: version
+    if: needs.version.outputs.ui_kit_publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The same environment as the publish job: each package's npm trusted
+    # publisher names it.
+    environment: npm-publish
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.version.outputs.ui_kit_version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      # npm 11.5.1 or later for trusted publishing; no `registry-url` (see
+      # the publish job).
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --backend=copyfile
+
+      # 1. The same checks as a PR.
+      - name: Run the checks in .luca/config.json
+        run: bun scripts/run-checks.ts
+
+      - name: Check the packed UI kit and plugin
+        run: bun packages/ui-kit/scripts/check-pack.ts
+
+      # 2. Bun-pack each package (the kit's prepack builds dist/ and points
+      #    its exports there), which turns catalog: and workspace: into real
+      #    versions.
+      - name: Pack the UI kit and plugin
+        run: |
+          (cd packages/ui-kit && bun pm pack --destination "$RUNNER_TEMP/pack")
+          (cd packages/oxlint-plugin-ui-kit && bun pm pack --destination "$RUNNER_TEMP/pack")
+          ls -l "$RUNNER_TEMP/pack"
+
+      # 3. Prove the tarballs work in another project: install them into a
+      #    throwaway consumer, import every subpath (Bun and Node) and lint
+      #    with the plugin's preset.
+      - name: Install the tarballs into a consumer project
+        run: |
+          bun packages/ui-kit/scripts/check-install.ts \
+            "$RUNNER_TEMP"/pack/alecsibilia-ui-kit-*.tgz \
+            "$RUNNER_TEMP"/pack/alecsibilia-oxlint-plugin-ui-kit-*.tgz
+
+      # 4. Only alphas, like the publish job.
+      - name: Refuse any version that isn't -alpha.N
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]; then
+            echo "::error::$VERSION isn't an -alpha.N version; only alphas are published for now."
+            exit 1
+          fi
+
+      # 5. npm publishes (Bun can't over OIDC yet). Each package that's
+      #    already on npm at this version is skipped, so a re-run after one
+      #    package failed publishes only the other.
+      - name: Publish to npm over trusted publishing
+        run: |
+          for tarball in "$RUNNER_TEMP"/pack/*.tgz; do
+            name=$(tar -xzOf "$tarball" package/package.json | jq -r .name)
+            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
+              echo "$name@$VERSION is already on npm; skipping."
+              continue
+            fi
+            npm publish "$tarball" --tag alpha --access public
+          done
+
+      # 6. A prerelease, tagged by package so it can't clash with luca's
+      #    v<version> tags.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bun scripts/release-notes.ts packages/ui-kit > "$RUNNER_TEMP/release-notes.md"
+          gh release create "ui-kit@$VERSION" \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "@alecsibilia/ui-kit@$VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md"
