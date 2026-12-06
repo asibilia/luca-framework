@@ -100,13 +100,19 @@ export interface RoomCore {
  * @param env - the object's bindings, handed to hooks
  * @param runtime - workerd's socket pair, `101`, clock and timers (or fakes)
  */
-export function createRoomCore<D extends AnyLiveRoomsDecl, Env>(
-    decl: D,
-    hooks: LiveRoomsHooks<D, Env>,
-    state: RoomState,
-    env: Env,
-    runtime: RoomRuntime
-): RoomCore {
+export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
+    decl,
+    hooks,
+    state,
+    env,
+    runtime,
+}: {
+    readonly decl: D
+    readonly hooks: LiveRoomsHooks<D, Env>
+    readonly state: RoomState
+    readonly env: Env
+    readonly runtime: RoomRuntime
+}): RoomCore {
     const typeHooks = hooks.types as Readonly<
         Record<string, RoomTypeHooks<Env, string>>
     >
@@ -142,7 +148,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>(
     // --- docs ----------------------------------------------------------------
 
     function refOf(type: string, key: string): RoomRef {
-        return roomRef(decl, type as never, key)
+        return roomRef({ decl, type: type as never, key })
     }
 
     function loadDoc(
@@ -305,7 +311,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>(
     async function fetch(request: Request): Promise<Response> {
         const identity = parseIdentity(request)
         const caps = identity
-            ? roomCapabilities(decl, identity.room.type)
+            ? roomCapabilities({ decl, type: identity.room.type })
             : undefined
         if (!identity || !caps)
             return new Response('Bad room request', { status: 400 })
@@ -341,7 +347,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>(
                 JSON.stringify({
                     t: 'welcome',
                     self: att.pid,
-                    room: roomIdOf(att.type, att.key),
+                    room: roomIdOf({ type: att.type, key: att.key }),
                     cursors: caps.cursors,
                     access: att.access,
                     docs: caps.docs,
@@ -377,7 +383,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>(
     ): Promise<void> {
         const att = attachmentOf(socket)
         if (!att) return
-        const caps = roomCapabilities(decl, att.type)
+        const caps = roomCapabilities({ decl, type: att.type })
         if (!caps) return
         if (att.kind === 'r') {
             roomMessage(socket, att, caps, data)
@@ -402,7 +408,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>(
         closeSafe(socket, sendableCode(code), '')
         const att = attachmentOf(socket)
         if (!att) return
-        const caps = roomCapabilities(decl, att.type)
+        const caps = roomCapabilities({ decl, type: att.type })
         if (att.kind === 'r') {
             if (
                 caps?.cursors &&

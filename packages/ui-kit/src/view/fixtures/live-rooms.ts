@@ -25,15 +25,19 @@ export const FIXTURE_ROOMS = declareLiveRooms({
 
 /** Presence for a page, by route name. */
 export function pageRoom(route: string) {
-    return roomRef(FIXTURE_ROOMS, 'page', route)
+    return roomRef({ decl: FIXTURE_ROOMS, type: 'page', key: route })
 }
 
 /** A board's room (presence, cursors, notes). */
 export function boardRoom(boardId: string) {
-    return roomRef(FIXTURE_ROOMS, 'board', boardId)
+    return roomRef({ decl: FIXTURE_ROOMS, type: 'board', key: boardId })
 }
 
 /** A board's notes doc. */
 export function boardNotesDoc(boardId: string) {
-    return docRef(FIXTURE_ROOMS, boardRoom(boardId), 'notes')
+    return docRef({
+        decl: FIXTURE_ROOMS,
+        room: boardRoom(boardId),
+        doc: 'notes',
+    })
 }

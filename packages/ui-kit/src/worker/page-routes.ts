@@ -37,11 +37,14 @@ export interface PageRoute {
 export const SERVER_FUNCTION_PATH = '/_server'
 
 /** The page at `pathname`, or `undefined` (the table's NotFound: a 404). */
-export function pageRoute(
-    routes: RouteTable,
-    pathname: string
-): PageRoute | undefined {
-    const entry = routeEntryFor(routes, pathname)
+export function pageRoute({
+    routes,
+    pathname,
+}: {
+    readonly routes: RouteTable
+    readonly pathname: string
+}): PageRoute | undefined {
+    const entry = routeEntryFor({ table: routes, url: pathname })
     if (entry.path === null) return undefined
     return {
         tag: entry.tag,
@@ -69,15 +72,19 @@ export const DEFAULT_SIGN_IN: SignInSpec = {
  *
  * @example
  * ```ts
- * signInLocation(routes, DEFAULT_SIGN_IN, new URL('https://x.example/account?tab=1'))
+ * signInLocation({ routes, signIn: DEFAULT_SIGN_IN, url: new URL('https://x.example/account?tab=1') })
  * // "/sign-in?next=%2Faccount%3Ftab%3D1"
  * ```
  */
-export function signInLocation(
-    routes: RouteTable,
-    signIn: SignInSpec,
-    url: URL
-): string {
+export function signInLocation({
+    routes,
+    signIn,
+    url,
+}: {
+    readonly routes: RouteTable
+    readonly signIn: SignInSpec
+    readonly url: URL
+}): string {
     const path = routes[signIn.route]?.path
     if (typeof path !== 'string') {
         throw new Error(
@@ -120,17 +127,21 @@ export type PathKind =
  *
  * @example
  * ```ts
- * classifyPath(routes, '/nope', 'GET') // { _tag: "NotFoundPage" }
- * classifyPath(routes, '/assets/x.js', 'GET') // { _tag: "NotFoundStatic" }
+ * classifyPath({ routes, pathname: '/nope', method: 'GET' }) // { _tag: "NotFoundPage" }
+ * classifyPath({ routes, pathname: '/assets/x.js', method: 'GET' }) // { _tag: "NotFoundStatic" }
  * ```
  */
-export function classifyPath(
-    routes: RouteTable,
-    pathname: string,
-    method: string
-): PathKind {
+export function classifyPath({
+    routes,
+    pathname,
+    method,
+}: {
+    readonly routes: RouteTable
+    readonly pathname: string
+    readonly method: string
+}): PathKind {
     if (isServerFunctionPath(pathname)) return { _tag: 'ServerFunction' }
-    const route = pageRoute(routes, pathname)
+    const route = pageRoute({ routes, pathname })
     if (route) return { _tag: 'Page', route }
     const renders = method === 'GET' || method === 'HEAD'
     if (

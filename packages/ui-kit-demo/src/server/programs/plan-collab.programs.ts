@@ -8,14 +8,18 @@ import { PlanMembersRepo } from '../services/plan-collab.services.ts'
 /** The plan's owner and editors (`PlanNotFound` for an unknown plan). */
 export const getPlanMembersProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const planId = yield* decodeInput(IdInput, 'plan id')(raw)
+        const planId = yield* decodeInput({ schema: IdInput, what: 'plan id' })(
+            raw
+        )
         return yield* (yield* PlanMembersRepo).list(planId)
     })
 
 /** The plan's notes text (`PlanNotFound` for an unknown plan). */
 export const getPlanNotesProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const planId = yield* decodeInput(IdInput, 'plan id')(raw)
+        const planId = yield* decodeInput({ schema: IdInput, what: 'plan id' })(
+            raw
+        )
         return yield* (yield* PlanMembersRepo).notes(planId)
     })
 
@@ -23,10 +27,10 @@ export const getPlanNotesProgram = (raw: unknown) =>
 export const invitePlanMemberProgram = (raw: unknown) =>
     Effect.gen(function* () {
         const session = yield* sessions.require
-        const input = yield* decodeInput(
-            InvitePlanMemberInputSchema,
-            'invite'
-        )(raw)
+        const input = yield* decodeInput({
+            schema: InvitePlanMemberInputSchema,
+            what: 'invite',
+        })(raw)
         return yield* (yield* PlanMembersRepo).invite(
             session,
             input.plan_id,

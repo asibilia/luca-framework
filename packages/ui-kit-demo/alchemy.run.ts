@@ -12,4 +12,4 @@ import { uiKitApp } from '@alecsibilia/ui-kit/alchemy'
 
 import { resources } from './src/resources.ts'
 
-export default uiKitApp(resources, { appDir: import.meta.dirname })
+export default uiKitApp({ resources, appDir: import.meta.dirname })

@@ -12,7 +12,10 @@ import { CharacterRepo, PlanRepo } from '../services/planner.services.ts'
 
 export const getCharacterProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const id = yield* decodeInput(IdInput, 'character id')(raw)
+        const id = yield* decodeInput({
+            schema: IdInput,
+            what: 'character id',
+        })(raw)
         // One line per real execution: two panels reading the same character must
         // log once (Way 1 dedupe in <AppScope>).
         console.info(`[server] loadCharacter(${JSON.stringify(id)})`)
@@ -22,7 +25,9 @@ export const getCharacterProgram = (raw: unknown) =>
 
 export const getPlanProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const planId = yield* decodeInput(IdInput, 'plan id')(raw)
+        const planId = yield* decodeInput({ schema: IdInput, what: 'plan id' })(
+            raw
+        )
         const repo = yield* PlanRepo
         return yield* repo.getPlan(planId)
     })
@@ -33,16 +38,18 @@ export const getPlanProgram = (raw: unknown) =>
  */
 export const planExistsProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const planId = yield* decodeInput(IdInput, 'plan id')(raw)
+        const planId = yield* decodeInput({ schema: IdInput, what: 'plan id' })(
+            raw
+        )
         return yield* (yield* PlanRepo).exists(planId)
     }).pipe(Effect.catchTag('ValidationFailed', () => Effect.succeed(false)))
 
 export const saveDraftProgram = (raw: unknown) =>
     Effect.gen(function* () {
-        const input = yield* decodeInput(
-            SaveDraftInputSchema,
-            'draft payload'
-        )(raw)
+        const input = yield* decodeInput({
+            schema: SaveDraftInputSchema,
+            what: 'draft payload',
+        })(raw)
         const repo = yield* PlanRepo
         return yield* repo.saveDraft(input)
     })

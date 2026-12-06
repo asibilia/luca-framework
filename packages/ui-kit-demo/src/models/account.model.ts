@@ -100,7 +100,7 @@ export function updateSignIn(
         Finished: ({ result }) => {
             const form = formStatusOf(result)
             return result._tag === 'Ok' && model.next !== ''
-                ? [{ ...model, form }, [navigate(model.next)]]
+                ? [{ ...model, form }, [navigate({ href: model.next })]]
                 : [{ ...model, form }, []]
         },
     })
@@ -118,7 +118,10 @@ export function signInNext(
     paths: AppPaths,
     auth: AppAuth
 ): string {
-    return hrefFor(paths, afterSignIn(paths, auth, route.search.next))
+    return hrefFor({
+        table: paths,
+        route: afterSignIn({ paths, auth, next: route.search.next }),
+    })
 }
 
 /** `signInNext` with the app's auth routes (`routeAuth`): what the sign-in page reads. */
@@ -195,14 +198,14 @@ export function updateAccount(
         },
         SignOutFinished: ({ result, next }) => [
             { ...model, signOut: formStatusOf(result) },
-            result._tag === 'Ok' ? [navigate(next)] : [],
+            result._tag === 'Ok' ? [navigate({ href: next })] : [],
         ],
     })
 }
 
 /** Where sign-out goes: the live demo. */
 export function signOutNext(paths: AppPaths): string {
-    return hrefFor(paths, to.liveDemo())
+    return hrefFor({ table: paths, route: to.liveDemo() })
 }
 
 export function memberSinceLabel(account: Account): string {

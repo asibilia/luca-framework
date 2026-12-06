@@ -28,7 +28,10 @@ export const loadPlanNotes = GET(
         planId: string
     ): Promise<ResultValue<PlanNotes, PlanMembersLoadError>> => {
         'use server'
-        return runRead(PRIVATE_READ, getPlanNotesProgram(planId))
+        return runRead({
+            policy: PRIVATE_READ,
+            program: getPlanNotesProgram(planId),
+        })
     }
 )
 
@@ -38,7 +41,10 @@ export const loadPlanMembers = GET(
         planId: string
     ): Promise<ResultValue<PlanMembers, PlanMembersLoadError>> => {
         'use server'
-        return runRead(PRIVATE_READ, getPlanMembersProgram(planId))
+        return runRead({
+            policy: PRIVATE_READ,
+            program: getPlanMembersProgram(planId),
+        })
     }
 )
 

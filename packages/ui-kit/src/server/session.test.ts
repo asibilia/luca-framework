@@ -86,7 +86,7 @@ describe('createSessions: sign in', () => {
             name: '__Host-sid',
             secure: true,
         })
-        const cookie = sessionCookie(PROD, 'x'.repeat(43))
+        const cookie = sessionCookie({ url: PROD, token: 'x'.repeat(43) })
         expect(cookie).toMatch(/^__Host-sid=/)
         expect(cookie).toContain('Secure')
         expect(cookie).toContain('HttpOnly')

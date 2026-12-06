@@ -54,7 +54,7 @@ export function planTabs(
             id: tab,
             label,
             to: target,
-            href: hrefFor(paths, target),
+            href: hrefFor({ table: paths, route: target }),
             active,
             testId: `plan-tab-${tab}`,
         }

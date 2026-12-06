@@ -78,12 +78,18 @@ export function fieldErrorsOf(
  *
  * @example
  * ```ts
- * const tick = yield* decodeInput(LoadLiveFeedInput, "live feed tick")(raw);
+ * const tick = yield* decodeInput({ schema: LoadLiveFeedInput, what: "live feed tick" })(raw);
  * // a bad form post: ValidationFailed { field_errors: [{ field: "display_name", message: "Use 2 to 32 characters." }] }
  * ```
  */
 export const decodeInput =
-    <S extends Schema.Decoder<unknown>>(schema: S, what: string) =>
+    <S extends Schema.Decoder<unknown>>({
+        schema,
+        what,
+    }: {
+        readonly schema: S
+        readonly what: string
+    }) =>
     (raw: unknown): Effect.Effect<S['Type'], ValidationFailed> =>
         Schema.decodeUnknownEffect(schema)(formInput(raw), {
             errors: 'all',

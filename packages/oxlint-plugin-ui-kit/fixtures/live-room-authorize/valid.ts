@@ -3,7 +3,7 @@ import { defineRoom } from "./single-room.ts";
 import { LIVE_ROOMS } from "./live-rooms.ts";
 import { canEditPlan, planHooks, resolveUser, roomOptions } from "./auth.ts";
 
-export const rooms = createLiveRooms(LIVE_ROOMS, {
+export const rooms = createLiveRooms({ decl: LIVE_ROOMS, hooks: {
   resolveUser,
   types: {
     // Public presence: anyone may join; no docs to edit.
@@ -16,7 +16,7 @@ export const rooms = createLiveRooms(LIVE_ROOMS, {
     board: planHooks,
     other: { ...planHooks },
   },
-});
+} });
 
 export const Lobby = defineRoom("lobby", { authorize: canEditPlan });
 export const Other = defineRoom(roomOptions);
@@ -28,4 +28,4 @@ export const hooks: LiveRoomsHooks<typeof LIVE_ROOMS, unknown> = {
     plan: { authorize: canEditPlan, docs: {} },
   },
 };
-export const fromHooks = createLiveRooms(LIVE_ROOMS, hooks);
+export const fromHooks = createLiveRooms({ decl: LIVE_ROOMS, hooks });

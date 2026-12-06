@@ -50,10 +50,13 @@ function text(status: number, body: string): Response {
  * cookie; a request without `Origin` is a non-browser client, which gets
  * nothing its own credentials don't give it.
  */
-export function isAllowedOrigin(
-    request: Request,
-    extraOrigins: readonly string[]
-): boolean {
+export function isAllowedOrigin({
+    request,
+    extraOrigins,
+}: {
+    readonly request: Request
+    readonly extraOrigins: readonly string[]
+}): boolean {
     const origin = request.headers.get('origin')
     if (origin === null) return true
     if (origin === new URL(request.url).origin) return true
@@ -78,10 +81,13 @@ export interface LiveRoomsEnv {
  *
  * @throws Error when the Durable Object (or a declared rate limit) binding is missing.
  */
-export function liveRoomsEnv(
-    decl: AnyLiveRoomsDecl,
-    env: unknown
-): LiveRoomsEnv {
+export function liveRoomsEnv({
+    decl,
+    env,
+}: {
+    readonly decl: AnyLiveRoomsDecl
+    readonly env: unknown
+}): LiveRoomsEnv {
     const record = (
         typeof env === 'object' && env !== null ? env : {}
     ) as Record<string, unknown>
@@ -140,10 +146,13 @@ export function randomPeerId(): string {
  * Builds the Worker route for a declaration and the app's hooks.
  * `undefined` means "not a live room path"; the Worker goes on routing.
  */
-export function createLiveRoomsRoute<D extends AnyLiveRoomsDecl, Env>(
-    decl: D,
-    hooks: LiveRoomsHooks<D, Env>
-): (
+export function createLiveRoomsRoute<D extends AnyLiveRoomsDecl, Env>({
+    decl,
+    hooks,
+}: {
+    readonly decl: D
+    readonly hooks: LiveRoomsHooks<D, Env>
+}): (
     request: Request,
     env: Env,
     options?: RouteOptions
@@ -166,7 +175,7 @@ export function createLiveRoomsRoute<D extends AnyLiveRoomsDecl, Env>(
         if (
             path === undefined ||
             path === 'Bad' ||
-            !isDeclaredPath(decl, path)
+            !isDeclaredPath({ decl, path })
         ) {
             return text(404, 'No such room')
         }
@@ -175,22 +184,27 @@ export function createLiveRoomsRoute<D extends AnyLiveRoomsDecl, Env>(
             return text(404, 'No such room')
         if (!isUpgrade(request))
             return text(426, 'Expected a WebSocket upgrade')
-        if (!isAllowedOrigin(request, options.extraOrigins ?? [])) {
+        if (
+            !isAllowedOrigin({
+                request,
+                extraOrigins: options.extraOrigins ?? [],
+            })
+        ) {
             return text(403, 'Cross-origin WebSocket upgrade refused')
         }
-        const bindings = liveRoomsEnv(decl, env)
+        const bindings = liveRoomsEnv({ decl, env })
         if (bindings.limiter) {
             const ip = request.headers.get('cf-connecting-ip') ?? 'local'
             const { success } = await bindings.limiter.limit({ key: ip })
             if (!success) return text(429, 'Too many connections')
         }
 
-        const room = roomRef(decl, path.type, path.key)
+        const room = roomRef({ decl, type: path.type, key: path.key })
         const ctx = { env, now: options.now ?? Date.now() }
         const user = await hooks.resolveUser(request, env)
         if (!(await type.authorize(user, room, 'join', ctx)))
             return text(403, 'Not allowed in this room')
-        const caps = roomCapabilities(decl, path.type)
+        const caps = roomCapabilities({ decl, type: path.type })
         const access: RoomAccess =
             caps &&
             caps.docs.length > 0 &&

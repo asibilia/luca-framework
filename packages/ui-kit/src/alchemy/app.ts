@@ -29,22 +29,21 @@ import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
  * import { uiKitApp } from '@alecsibilia/ui-kit/alchemy'
  * import { resources } from './src/resources.ts'
  *
- * export default uiKitApp(resources, { appDir: import.meta.dirname })
+ * export default uiKitApp({ resources, appDir: import.meta.dirname })
  * ```
  */
-export function uiKitApp(
-    resources: ResourcesDecl,
-    {
-        appDir,
-        main = './dist/server/server.js',
-        assets = './dist/client',
-    }: {
-        /** The app's folder (where its migrations are; `import.meta.dirname` in `alchemy.run.ts`). */
-        appDir: string
-        main?: string
-        assets?: string
-    }
-) {
+export function uiKitApp({
+    resources,
+    appDir,
+    main = './dist/server/server.js',
+    assets = './dist/client',
+}: {
+    readonly resources: ResourcesDecl
+    /** The app's folder (where its migrations are; `import.meta.dirname` in `alchemy.run.ts`). */
+    readonly appDir: string
+    readonly main?: string
+    readonly assets?: string
+}) {
     const problems = resourceProblems(resources)
     if (problems.length > 0) {
         throw new Error(`uiKitApp: ${problems.join('; ')}`)

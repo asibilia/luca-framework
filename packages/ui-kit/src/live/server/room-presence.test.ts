@@ -16,24 +16,38 @@ const lastCursors = (frames: Record<string, unknown>[]) => {
 describe('live rooms: presence', () => {
     it('join / leave broadcasts the whole list; members dedupe across tabs, guests count per tab', async () => {
         const { fake, core } = roomSetup()
-        const alice1 = await connect(
+        const alice1 = await connect({
             core,
             fake,
-            roomRequest(LOBBY, member('a', 'Alice'))
-        )
+            request: roomRequest({
+                room: LOBBY,
+                user: member({ userId: 'a', name: 'Alice' }),
+            }),
+        })
         expect(alice1.json()[0]).toMatchObject({
             t: 'welcome',
             room: 'lobby:l',
             cursors: false,
             access: 'Reader',
         })
-        const alice2 = await connect(
+        const alice2 = await connect({
             core,
             fake,
-            roomRequest(LOBBY, member('a', 'Alice'))
-        )
-        const guest1 = await connect(core, fake, roomRequest(LOBBY, GUEST))
-        await connect(core, fake, roomRequest(LOBBY, GUEST))
+            request: roomRequest({
+                room: LOBBY,
+                user: member({ userId: 'a', name: 'Alice' }),
+            }),
+        })
+        const guest1 = await connect({
+            core,
+            fake,
+            request: roomRequest({ room: LOBBY, user: GUEST }),
+        })
+        await connect({
+            core,
+            fake,
+            request: roomRequest({ room: LOBBY, user: GUEST }),
+        })
         expect(alice1.json().at(-1)).toMatchObject({ t: 'presence', tabs: 4 })
         const names = (frame: Record<string, unknown> | undefined) =>
             Array.isArray(frame?.peers)
@@ -52,20 +66,36 @@ describe('live rooms: presence', () => {
 
     it('presence-only rooms write nothing to storage; presence: false sends no lists', async () => {
         const { fake, core } = roomSetup()
-        await connect(core, fake, roomRequest(LOBBY, GUEST))
+        await connect({
+            core,
+            fake,
+            request: roomRequest({ room: LOBBY, user: GUEST }),
+        })
         expect(fake.tables()).toEqual([])
         const q = roomSetup()
         const quiet = { type: 'quiet', key: 'q' }
-        const s = await connect(q.core, q.fake, roomRequest(quiet, GUEST))
-        await connect(q.core, q.fake, roomRequest(quiet, GUEST))
+        const s = await connect({
+            core: q.core,
+            fake: q.fake,
+            request: roomRequest({ room: quiet, user: GUEST }),
+        })
+        await connect({
+            core: q.core,
+            fake: q.fake,
+            request: roomRequest({ room: quiet, user: GUEST }),
+        })
         expect(s.json().map((f) => f.t)).toEqual(['welcome'])
     })
 
     it("refuses past the type's socket cap (503)", async () => {
         const { fake, core } = roomSetup()
         for (let i = 0; i < 6; i += 1)
-            await connect(core, fake, roomRequest(BOARD, GUEST))
-        const full = await core.fetch(roomRequest(BOARD, GUEST))
+            await connect({
+                core,
+                fake,
+                request: roomRequest({ room: BOARD, user: GUEST }),
+            })
+        const full = await core.fetch(roomRequest({ room: BOARD, user: GUEST }))
         expect(full.status).toBe(503)
     })
 })
@@ -73,21 +103,27 @@ describe('live rooms: presence', () => {
 describe('live rooms: cursors', () => {
     it('batches fan-out every 50 ms, never echoes, sends nothing when alone', async () => {
         const { fake, core } = roomSetup()
-        const a = await connect(
+        const a = await connect({
             core,
             fake,
-            roomRequest(BOARD, member('a', 'Alice'))
-        )
+            request: roomRequest({
+                room: BOARD,
+                user: member({ userId: 'a', name: 'Alice' }),
+            }),
+        })
         // Alone: dropped, no timer.
         await core.message(a, 'c 100 10')
         fake.tick(100)
         expect(a.json().filter((f) => f.t === 'cursors')).toHaveLength(0)
 
-        const b = await connect(
+        const b = await connect({
             core,
             fake,
-            roomRequest(BOARD, member('b', 'Bob'))
-        )
+            request: roomRequest({
+                room: BOARD,
+                user: member({ userId: 'b', name: 'Bob' }),
+            }),
+        })
         const aId = a.json()[0].self
         for (let i = 0; i < 8; i += 1) {
             await core.message(a, `c ${100 + i} 10`)
@@ -110,16 +146,22 @@ describe('live rooms: cursors', () => {
 
     it('drops cursors past the per-socket token bucket, and in rooms without cursors', async () => {
         const { fake, core } = roomSetup()
-        const a = await connect(
+        const a = await connect({
             core,
             fake,
-            roomRequest(BOARD, member('a', 'Alice'))
-        )
-        const b = await connect(
+            request: roomRequest({
+                room: BOARD,
+                user: member({ userId: 'a', name: 'Alice' }),
+            }),
+        })
+        const b = await connect({
             core,
             fake,
-            roomRequest(BOARD, member('b', 'Bob'))
-        )
+            request: roomRequest({
+                room: BOARD,
+                user: member({ userId: 'b', name: 'Bob' }),
+            }),
+        })
         for (let i = 0; i < 200; i += 1) await core.message(a, `c ${i} 1`)
         fake.tick(60)
         expect(b.json().filter((f) => f.t === 'cursors')).toHaveLength(1)
@@ -127,16 +169,16 @@ describe('live rooms: cursors', () => {
         expect(lastCursors(b.json())).toEqual([[a.json()[0].self, 39, 1]])
 
         const lobby = roomSetup()
-        const x = await connect(
-            lobby.core,
-            lobby.fake,
-            roomRequest(LOBBY, GUEST)
-        )
-        const y = await connect(
-            lobby.core,
-            lobby.fake,
-            roomRequest(LOBBY, GUEST)
-        )
+        const x = await connect({
+            core: lobby.core,
+            fake: lobby.fake,
+            request: roomRequest({ room: LOBBY, user: GUEST }),
+        })
+        const y = await connect({
+            core: lobby.core,
+            fake: lobby.fake,
+            request: roomRequest({ room: LOBBY, user: GUEST }),
+        })
         await lobby.core.message(x, 'c 1 1')
         lobby.fake.tick(60)
         expect(y.json().filter((f) => f.t === 'cursors')).toHaveLength(0)

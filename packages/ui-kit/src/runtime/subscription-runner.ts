@@ -62,7 +62,13 @@ export const STABLE_OPEN_MS = 10_000
  * "Equal jitter": half the step fixed, half random, so many tabs dropped by
  * one deploy don't reconnect in lockstep, and no retry is ever immediate.
  */
-export function jitteredDelay(step: number, random: number): number {
+export function jitteredDelay({
+    step,
+    random,
+}: {
+    readonly step: number
+    readonly random: number
+}): number {
     return Math.round(step / 2 + (step / 2) * random)
 }
 
@@ -119,15 +125,18 @@ export function browserRunnerDeps(
  *
  * @example
  * ```ts
- * const runner = createSubscriptionRunner(send);
- * runner.update([every(1000, () => ({ _tag: "Tick" }))]);
+ * const runner = createSubscriptionRunner({ send });
+ * runner.update([every({ ms: 1000, toMessage: () => ({ _tag: "Tick" }) })]);
  * runner.update([]); // stops the timer
  * ```
  */
-export function createSubscriptionRunner<Msg>(
-    send: (msg: Msg) => void,
-    deps: SubscriptionRunnerDeps = browserDeps()
-): SubscriptionRunner<Msg> {
+export function createSubscriptionRunner<Msg>({
+    send,
+    deps = browserDeps(),
+}: {
+    readonly send: (msg: Msg) => void
+    readonly deps?: SubscriptionRunnerDeps
+}): SubscriptionRunner<Msg> {
     const running = new Map<string, Running<Msg>>()
 
     /** Rides the page's shared room socket; releasing the handle may close it. */
@@ -243,7 +252,7 @@ export function createSubscriptionRunner<Msg>(
             if (stopped) return
             retryHandle = deps.setTimeout(
                 connect,
-                jitteredDelay(step, random())
+                jitteredDelay({ step, random: random() })
             )
             step = Math.min(step * 2, RECONNECT_MAX_MS)
         }

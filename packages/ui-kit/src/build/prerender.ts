@@ -155,13 +155,13 @@ export async function prerender({
         for (const [from, to] of renames)
             html = html.replaceAll(`/${from}`, `/${to}`)
         await checkAssets(CLIENT_DIR, path, html)
-        const csp = contentSecurityPolicy(
-            {
+        const csp = contentSecurityPolicy({
+            policy: {
                 _tag: 'Hashes',
                 scriptHashes: await scriptHashes(html),
             },
-            cspHosts
-        )
+            hosts: cspHosts,
+        })
         const file = resolve(CLIENT_DIR, prerenderedFile(path))
         await writeFile(file, html, 'utf8')
         headerBlocks.push(`${path}\n  Content-Security-Policy: ${csp}`)

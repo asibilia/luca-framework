@@ -84,17 +84,23 @@ export type RegistryInputOf<R extends AnyQueryRegistry, K extends keyof R> =
  *
  * @example
  * ```ts
- * export const plannerQueries = createQueryRegistry("planner", {
+ * export const plannerQueries = createQueryRegistry({ id: "planner", queries: {
  *   plan: loadPlan,
  *   character: loadCharacter,
- * });
+ * } });
  * plannerQueries.plan.id; // "planner/plan"
  * ```
  */
 export function createQueryRegistry<
     const Id extends string,
     const Defs extends Record<string, AnyQueryFn>,
->(id: Id, defs: Defs): QueryRegistry<Id, Defs> {
+>({
+    id,
+    queries: defs,
+}: {
+    readonly id: Id
+    readonly queries: Defs
+}): QueryRegistry<Id, Defs> {
     const registry: Record<string, QueryDef<unknown, unknown, Tagged>> = {}
 
     for (const name of Object.keys(defs)) {
@@ -105,7 +111,7 @@ export function createQueryRegistry<
             | ResultValue<unknown, Tagged>
         registry[name] = {
             [QUERY_BRAND]: true,
-            id: queryIdOf(id, name),
+            id: queryIdOf({ registry: id, name }),
             name,
             inputKey: inputKeyOf,
             execute: (input: unknown) =>

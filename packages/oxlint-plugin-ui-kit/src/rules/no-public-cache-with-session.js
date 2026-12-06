@@ -35,11 +35,11 @@ import {
  *   `_tag: "Private"` / `private: true` / `scope: "private"` beside it.
  *
  * The kit also forces `private, no-store` at runtime when a read touched
- * the session (`readCacheHeaders(..., { sessionRead })`); this rule makes
+ * the session (`readCacheHeaders({ ..., read: { sessionRead } })`); this rule makes
  * the contradiction visible where the policy is declared.
  *
  * The read it belongs to is the nearest enclosing: entry of a
- * `createQueryRegistry(...)` object, `GET(...)` / `query(...)` call, or
+ * `createQueryRegistry({ id, queries })` `queries` object, `GET(...)` / `query(...)` call, or
  * top-level statement. That read uses `Session` when the identifier
  * `Session` is referenced in it, in a same-file top-level declaration it
  * references (transitively), or in the declaration of a name it imports
@@ -47,7 +47,8 @@ import {
  * following its own relative imports up to three files deep).
  *
  * A read runner call (option `readRunners`, default `runRead`) whose
- * argument is a table entry (`runRead(program, READ_CACHE.loadPlan)`) is
+ * `policy` (or any argument) is a table entry
+ * (`runRead({ policy: READ_CACHE.loadPlan, program })`) is
  * checked too: the entry is looked up by key in the table's source (this
  * file, or a relative import), and is public when it is a public helper
  * call (`shared(60, 300, ...)`) or a `{ _tag: "Shared" }` object.
@@ -94,11 +95,38 @@ export default {
         )
         const policies = []
         const runnerCalls = []
-        const isRegistryEntry = (node) =>
-            node.type === 'Property' &&
-            node.parent?.type === 'ObjectExpression' &&
-            node.parent.parent?.type === 'CallExpression' &&
-            calleeName(node.parent.parent.callee) === 'createQueryRegistry'
+        // An entry of `createQueryRegistry({ id, queries: { ... } })`.
+        const isRegistryEntry = (node) => {
+            if (
+                node.type !== 'Property' ||
+                node.parent?.type !== 'ObjectExpression'
+            )
+                return false
+            const queries = node.parent.parent
+            if (
+                queries?.type !== 'Property' ||
+                (queries.key?.name ?? queries.key?.value) !== 'queries'
+            )
+                return false
+            const call = queries.parent?.parent
+            return (
+                call?.type === 'CallExpression' &&
+                calleeName(call.callee) === 'createQueryRegistry'
+            )
+        }
+        // A runner's arguments: the values of its one object argument
+        // (`runRead({ policy, program })`), else its positional arguments.
+        const argsOf = (call) => {
+            const first = unwrap(call.arguments[0])
+            if (
+                call.arguments.length === 1 &&
+                first?.type === 'ObjectExpression'
+            )
+                return first.properties
+                    .filter((p) => p.type === 'Property')
+                    .map((p) => p.value)
+            return call.arguments
+        }
         const isReadCall = (node) =>
             node.type === 'CallExpression' &&
             ['GET', 'query'].includes(calleeName(node.callee))
@@ -225,7 +253,7 @@ export default {
                         data: { via },
                     })
                 }
-                // `runRead(program, TABLE.key)`: the policy lives in a table (this
+                // `runRead({ policy: TABLE.key, program })`: the policy lives in a table (this
                 // file or a relative import); look its entry up by key.
                 const sourceText = context.sourceCode?.getText?.() ?? ''
                 const entryText = (object, key) => {
@@ -244,7 +272,8 @@ export default {
                     return imp ? tableEntryText(imp.path, key) : undefined
                 }
                 for (const call of runnerCalls) {
-                    const publicArg = call.arguments.find((arg) => {
+                    const args = argsOf(call)
+                    const publicArg = args.find((arg) => {
                         const a = unwrap(arg)
                         if (policySet.has(a)) return false // inline: reported above
                         if (
@@ -262,9 +291,7 @@ export default {
                         )
                     })
                     if (!publicArg) continue
-                    const program = call.arguments.filter(
-                        (arg) => arg !== publicArg
-                    )
+                    const program = args.filter((arg) => arg !== publicArg)
                     let via
                     for (const arg of program) {
                         via = sessionVia(arg)

@@ -21,7 +21,7 @@
  *   titleTemplate: "%s · Forever Turbo",
  *   description: "Gear planning for Forever.",
  * };
- * headTagsFor({ title: "Plans", description: "Every saved plan." }, site, "/plans");
+ * headTagsFor({ spec: { title: "Plans", description: "Every saved plan." }, site, path: "/plans" });
  * // [{ tag: "title", props: { children: "Plans · Forever Turbo" } },
  * //  { tag: "meta", props: { name: "description", content: "Every saved plan." } },
  * //  { tag: "link", key: "canonical", props: { rel: "canonical", href: "https://foreverturbo.com/plans" } }, ...]
@@ -123,21 +123,39 @@ export interface HeadTagData {
 }
 
 /** `path` or URL → absolute URL on `origin`. */
-export function absoluteUrl(origin: string, pathOrUrl: string): string {
+export function absoluteUrl({
+    origin,
+    pathOrUrl,
+}: {
+    readonly origin: string
+    readonly pathOrUrl: string
+}): string {
     return new URL(pathOrUrl, `${origin}/`).href
 }
 
 /** The page title through the site's template (the site's own name is not repeated). */
-export function pageTitle(site: SiteHead, title: string): string {
+export function pageTitle({
+    site,
+    title,
+}: {
+    readonly site: SiteHead
+    readonly title: string
+}): string {
     return title === site.name ? title : site.titleTemplate.replace('%s', title)
 }
 
 /** A route's spec: the table's `head` (called with the route), or the site's defaults. */
-export function resolveRouteHead(
-    head: RouteHead | undefined,
-    route: Parameters<Extract<RouteHead, (route: never) => HeadSpec>>[0],
-    site: SiteHead
-): HeadSpec {
+export function resolveRouteHead({
+    head,
+    route,
+    site,
+}: {
+    readonly head: RouteHead | undefined
+    readonly route: Parameters<
+        Extract<RouteHead, (route: never) => HeadSpec>
+    >[0]
+    readonly site: SiteHead
+}): HeadSpec {
     if (head === undefined)
         return { title: site.name, description: site.description }
     return typeof head === 'function' ? head(route) : head
@@ -164,17 +182,21 @@ export function jsonLdText(doc: JsonLd): string {
  *   `undefined` (a page's `<Head>`) leaves them to the route's head unless
  *   the spec names a `canonical`
  */
-export function headTagsFor(
-    spec: HeadSpec,
-    site: SiteHead,
-    path: string | undefined
-): HeadTagData[] {
-    const title = pageTitle(site, spec.title)
+export function headTagsFor({
+    spec,
+    site,
+    path,
+}: {
+    readonly spec: HeadSpec
+    readonly site: SiteHead
+    readonly path: string | undefined
+}): HeadTagData[] {
+    const title = pageTitle({ site, title: spec.title })
     const canonical = spec.canonical ?? path
     const url =
         canonical === undefined
             ? undefined
-            : absoluteUrl(site.origin, canonical)
+            : absoluteUrl({ origin: site.origin, pathOrUrl: canonical })
     const image = spec.image ?? site.image
     const meta = (
         attr: 'name' | 'property',
@@ -212,7 +234,7 @@ export function headTagsFor(
         )
     }
     if (image !== undefined) {
-        const imageUrl = absoluteUrl(site.origin, image)
+        const imageUrl = absoluteUrl({ origin: site.origin, pathOrUrl: image })
         tags.push(
             meta('property', 'og:image', imageUrl),
             meta('name', 'twitter:image', imageUrl)
@@ -233,7 +255,7 @@ export function headTagsFor(
             props: {
                 rel: 'alternate',
                 hreflang: alt.hreflang,
-                href: absoluteUrl(site.origin, alt.href),
+                href: absoluteUrl({ origin: site.origin, pathOrUrl: alt.href }),
             },
         })
     }
@@ -254,13 +276,16 @@ export function headTagsFor(
  *
  * @example
  * ```ts
- * fillPath("/plans/:planId", { planId: "voltar main" }); // "/plans/voltar%20main"
+ * fillPath({ pattern: "/plans/:planId", params: { planId: "voltar main" } }); // "/plans/voltar%20main"
  * ```
  */
-export function fillPath(
-    pattern: string,
-    params: Readonly<Record<string, string>>
-): string {
+export function fillPath({
+    pattern,
+    params,
+}: {
+    readonly pattern: string
+    readonly params: Readonly<Record<string, string>>
+}): string {
     return pattern
         .split('/')
         .map((segment) =>

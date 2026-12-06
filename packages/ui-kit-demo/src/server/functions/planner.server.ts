@@ -39,12 +39,17 @@ import { getSimStatsProgram } from '../programs/telemetry.programs.ts'
  */
 
 const READ_CACHE = {
-    loadCharacter: sharedRead<CharacterOverview>(60, 300, (character) => [
-        'character',
-        `character:${character.id}`,
-    ]),
+    loadCharacter: sharedRead<CharacterOverview>({
+        maxAgeSec: 60,
+        staleWhileRevalidateSec: 300,
+        tags: (character) => ['character', `character:${character.id}`],
+    }),
     loadPlan: PRIVATE_READ,
-    loadSimStats: sharedRead<SimTelemetrySnapshot>(1, 5, () => ['sim-stats']),
+    loadSimStats: sharedRead<SimTelemetrySnapshot>({
+        maxAgeSec: 1,
+        staleWhileRevalidateSec: 5,
+        tags: () => ['sim-stats'],
+    }),
 } as const
 
 export const loadCharacter = GET(
@@ -52,14 +57,20 @@ export const loadCharacter = GET(
         id: string
     ): Promise<ResultValue<CharacterOverview, CharacterLoadError>> => {
         'use server'
-        return runRead(READ_CACHE.loadCharacter, getCharacterProgram(id))
+        return runRead({
+            policy: READ_CACHE.loadCharacter,
+            program: getCharacterProgram(id),
+        })
     }
 )
 
 export const loadPlan = GET(
     async (planId: string): Promise<ResultValue<GearPlan, PlanLoadError>> => {
         'use server'
-        return runRead(READ_CACHE.loadPlan, getPlanProgram(planId))
+        return runRead({
+            policy: READ_CACHE.loadPlan,
+            program: getPlanProgram(planId),
+        })
     }
 )
 
@@ -68,7 +79,10 @@ export const loadSimStats = GET(
         readonly simulate_overload?: boolean
     }): Promise<ResultValue<SimTelemetrySnapshot, SimTelemetryError>> => {
         'use server'
-        return runRead(READ_CACHE.loadSimStats, getSimStatsProgram(options))
+        return runRead({
+            policy: READ_CACHE.loadSimStats,
+            program: getSimStatsProgram(options),
+        })
     }
 )
 

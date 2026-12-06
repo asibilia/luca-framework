@@ -23,15 +23,23 @@ export function createArchitectureCommands(
     return {
         SubmitFeedback: (cmd, ctx) => {
             // Undecided result: `update` (SubmitFinished) decides success vs failure.
-            ctx.mutate(api.mutations.submitFeedback, cmd.payload, (result) => ({
-                _tag: 'SubmitFinished',
-                result,
-            }))
+            ctx.mutate({
+                mutation: api.mutations.submitFeedback,
+                input: cmd.payload,
+                toMessage: (result) => ({
+                    _tag: 'SubmitFinished',
+                    result,
+                }),
+            })
         },
 
         DebounceToastClear: (cmd, ctx) => {
-            ctx.debounce('arch-toast', cmd.delayMs, () => {
-                ctx.send({ _tag: 'ToastDismissed' })
+            ctx.debounce({
+                key: 'arch-toast',
+                ms: cmd.delayMs,
+                fn: () => {
+                    ctx.send({ _tag: 'ToastDismissed' })
+                },
             })
         },
 

@@ -161,19 +161,34 @@ describe('listen (Way 2 keys)', () => {
 
     it('matches registry id + name, every input unless one is given', () => {
         expect(
-            messageForOutcome(table, ok('planner/character', '"a"'))
+            messageForOutcome({
+                listens: table,
+                event: ok('planner/character', '"a"'),
+            })
         ).toEqual({ _tag: 'A', input: '"a"' })
         expect(
-            messageForOutcome(table, ok('planner/character', '"b"'))
+            messageForOutcome({
+                listens: table,
+                event: ok('planner/character', '"b"'),
+            })
         ).toEqual({ _tag: 'A', input: '"b"' })
         expect(
-            messageForOutcome(table, ok('other/character', '"a"'))
+            messageForOutcome({
+                listens: table,
+                event: ok('other/character', '"a"'),
+            })
         ).toBeUndefined()
         expect(
-            messageForOutcome(table, ok('planner/plan', '"voltar-main"'))
+            messageForOutcome({
+                listens: table,
+                event: ok('planner/plan', '"voltar-main"'),
+            })
         ).toEqual({ _tag: 'B' })
         expect(
-            messageForOutcome(table, ok('planner/plan', '"someone-else"'))
+            messageForOutcome({
+                listens: table,
+                event: ok('planner/plan', '"someone-else"'),
+            })
         ).toBeUndefined()
     })
 })
@@ -196,11 +211,11 @@ describe('invalidations (Refetch / mutation invalidates)', () => {
 
     it('refetch(...) builds typed kit Commands', () => {
         const plannerRefetch = refetch('planner')
-        expect(plannerRefetch('plan')).toEqual({
+        expect(plannerRefetch({ name: 'plan' })).toEqual({
             _tag: 'Refetch',
             queryId: 'planner/plan',
         })
-        expect(plannerRefetch('plan', 'voltar-main')).toEqual({
+        expect(plannerRefetch({ name: 'plan', input: 'voltar-main' })).toEqual({
             _tag: 'Refetch',
             queryId: 'planner/plan',
             inputKey: '"voltar-main"',

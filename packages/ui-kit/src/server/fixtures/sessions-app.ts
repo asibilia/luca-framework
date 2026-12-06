@@ -96,10 +96,10 @@ export async function call<A, E extends Tagged>(
     }
 ) {
     const record: CallRecord = { sessionRead: false, cookies: [] }
-    const result = await runEffectResult(
-        program,
-        Layer.empty,
-        runner.callServicesLayer(
+    const result = await runEffectResult({
+        effect: program,
+        layer: Layer.empty,
+        requestLayer: runner.callServicesLayer(
             {
                 env: options.env,
                 ctx: options.ctx,
@@ -108,8 +108,8 @@ export async function call<A, E extends Tagged>(
                 clientIp: options.clientIp,
             },
             record
-        )
-    )
+        ),
+    })
     return { result, record }
 }
 

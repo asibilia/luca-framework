@@ -8,7 +8,13 @@
 export const PRODUCTION_STAGE = 'prod'
 
 /** A resource name for a stage: bare on production, `<base>-<stage>` elsewhere. */
-export function stageName(base: string, stage: string): string {
+export function stageName({
+    base,
+    stage,
+}: {
+    readonly base: string
+    readonly stage: string
+}): string {
     return stage === PRODUCTION_STAGE ? base : `${base}-${stage}`
 }
 
@@ -29,15 +35,18 @@ export function stageResourceNames({
     readonly r2: Readonly<Record<string, string>>
 } {
     const suffixed = (binding: string, index: number) =>
-        stageName(
-            index === 0 ? name : `${name}-${binding.toLowerCase()}`,
-            stage
-        )
+        stageName({
+            base: index === 0 ? name : `${name}-${binding.toLowerCase()}`,
+            stage,
+        })
     return {
-        worker: stageName(name, stage),
+        worker: stageName({ base: name, stage }),
         d1: Object.fromEntries(d1.map((b, i) => [b, suffixed(b, i)])),
         r2: Object.fromEntries(
-            r2.map((b) => [b, stageName(`${name}-${b.toLowerCase()}`, stage)])
+            r2.map((b) => [
+                b,
+                stageName({ base: `${name}-${b.toLowerCase()}`, stage }),
+            ])
         ),
     }
 }

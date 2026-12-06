@@ -20,9 +20,13 @@ export const loadLiveFeed = GET(
         clientTick?: number
     ): Promise<ResultValue<LiveFeedSnapshot, LiveFeedError>> => {
         'use server'
-        return runRead(
-            sharedRead<LiveFeedSnapshot>(2, 8, () => ['live-feed']),
-            getLiveFeedProgram(clientTick)
-        )
+        return runRead({
+            policy: sharedRead<LiveFeedSnapshot>({
+                maxAgeSec: 2,
+                staleWhileRevalidateSec: 8,
+                tags: () => ['live-feed'],
+            }),
+            program: getLiveFeedProgram(clientTick),
+        })
     }
 )

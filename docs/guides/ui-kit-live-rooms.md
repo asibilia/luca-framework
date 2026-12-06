@@ -6,7 +6,7 @@ Presence, live cursors and collaborative documents on Cloudflare Durable Objects
 | --- | --- | --- |
 | `/live`: `declareLiveRooms`, typed refs (`roomRef`, `docRef`, `docSocket`), frames, `LIVE_TIMING`, `CollabStatus` | `live/protocol.ts`, `live/declaration.ts`, `live/collab-status.ts` | everywhere (no Effect, Solid, DOM or Yjs) |
 | `/live/server`: `createLiveRooms` (Worker route + room class), hook types, `liveRoomsEnv`, `isAllowedOrigin` | `live/server/*` | Worker and room object (Yjs) |
-| `/logic`: `presence(room, toMessage)`, `roomSaved(room, toMessage)`, `RoomPresence` | `logic/subscriptions.ts` | models (pure data) |
+| `/logic`: `presence({ room, toMessage })`, `roomSaved({ room, toMessage })`, `RoomPresence` | `logic/subscriptions.ts` | models (pure data) |
 | Room hub: one ref-counted socket per room per page, reconnects, viewer changes | `runtime/room-hub.ts` (on the page scope) | browser |
 | `/live/cursors`: `<LiveCursors room>` (its default export is the island) | `live/cursors/index.tsx`, `cursor-engine.ts` | browser island |
 | `/live/collab`: `<CollabText doc send>` (Yjs doc, the kit's doc provider, the CodeMirror surface) | `live/collab/index.tsx`, `doc-provider.ts` | client-only island |
@@ -26,16 +26,16 @@ export const LIVE_ROOMS = declareLiveRooms({
     },
     d1Tables: ['plans', 'plan_members', 'sessions'],              // what the hooks touch
 })
-export const planRoom = (planId: string) => roomRef(LIVE_ROOMS, 'plan', planId)
+export const planRoom = (planId: string) => roomRef({ decl: LIVE_ROOMS, type: 'plan', key: planId })
 ```
 
-Per type: `presence` (default on), `cursors` (default off), `docs` (names; default none), `maxSockets` (default 64). Malformed names throw at load; `roomRef(LIVE_ROOMS, 'nope', k)` and a `docSocket` on a doc-less room are type errors.
+Per type: `presence` (default on), `cursors` (default off), `docs` (names; default none), `maxSockets` (default 64). Malformed names throw at load; `roomRef({ decl: LIVE_ROOMS, type: 'nope', key: k })` and a `docSocket` on a doc-less room are type errors.
 
 The declaration goes into the app's resource declaration (`defineResources({ liveRooms: LIVE_ROOMS })`), so everything else derives from it:
 
 - **Alchemy:** `uiKitApp` adds the `LiveRoom` Durable Object namespace (SQLite storage, class migration) and the connect rate limit.
 - **Local workerd:** the Vite plugin and `ui-kit preview` write the same bindings into `.ui-kit/wrangler.json`; under `vite dev` the room runs in the kit's dev side Worker, with `/live/*` proxied to it. There is no hand-written wrangler file to drift.
-- **Server:** the room bindings are reached through `liveRoomsEnv(decl, env)`, which throws naming the missing binding. They are not in the app's Effect `Bindings` service: only the Worker route and the room use them, outside Effect.
+- **Server:** the room bindings are reached through `liveRoomsEnv({ decl, env })`, which throws naming the missing binding. They are not in the app's Effect `Bindings` service: only the Worker route and the room use them, outside Effect.
 - **Startup:** `createLiveRooms` throws if the hooks miss a declared type or name an undeclared type or doc; the hooks object is typed from the declaration, so a missing type is also a type error.
 
 ## Server: hooks and wiring
@@ -54,7 +54,7 @@ export const liveRoomHooks: LiveRoomsHooks<typeof LIVE_ROOMS, unknown> = {
     },
 }
 // worker/live.ts
-export const liveRooms = createLiveRooms(LIVE_ROOMS, liveRoomHooks)
+export const liveRooms = createLiveRooms({ decl: LIVE_ROOMS, hooks: liveRoomHooks })
 export const routeLive = (request, env, extraOrigins) =>
     routeLiveFeed(request, env, extraOrigins) ?? liveRooms.route(request, env, extraOrigins ? { extraOrigins } : undefined)
 // worker/objects.ts (re-exported by worker/index.ts)
@@ -69,7 +69,7 @@ Signatures (`packages/ui-kit/src/live/server/types.ts`):
 type LiveUser = { _tag: 'Member'; userId; name; session } | { _tag: 'Guest' }
 authorize(user, room, action: 'join' | 'edit', ctx: { env; now }): boolean | Promise<boolean>
 DocHooks = { maxBytes?; seed?(room, ctx); persist?: { debounceMs?; run(snapshot: { room; doc; text; state }, ctx) } }
-createLiveRooms(decl, { resolveUser; types; recheckEditMs? }) -> { decl, route(request, env, { extraOrigins? }), RoomObject }
+createLiveRooms({ decl, hooks: { resolveUser; types; recheckEditMs? } }) -> { decl, route(request, env, { extraOrigins? }), RoomObject }
 ```
 
 **Before an upgrade, the Worker route checks, in order:** the path, the declared type and doc and the key's shape, and the type's `key` hook (404); the upgrade header (426); the `Origin` (403); the connect limit per `CF-Connecting-IP` (429). Then `resolveUser`, then `authorize(..., 'join')` (403; return `false` for a room that doesn't exist). For a type with docs, `authorize(..., 'edit')` picks Editor or Reader. It forwards only the WebSocket handshake headers plus `x-live-identity`: the cookie and any client-sent identity never reach the room.
@@ -98,11 +98,11 @@ Refusals before the upgrade are plain HTTP: 403, 404, 426, 429, or 503 (room ful
 
 ```ts
 // any model (page model or island model): presence as Messages
-subscriptions: (model) => [presence(model.room, (p) => ({ _tag: 'PresenceChanged', presence: p }))],
+subscriptions: (model) => [presence({ room: model.room, toMessage: (p) => ({ _tag: 'PresenceChanged', presence: p }) })],
 // RoomPresence = Connecting | Here { self, peers, tabs, access } | Offline
 
 // the notes card: only status Messages, and `saved` -> refetch the saved copy
-subscriptions: (m) => [roomSaved(planRoom(m.planId), (s) => ({ _tag: 'DocSaved', doc: s.doc }))],
+subscriptions: (m) => [roomSaved({ room: planRoom(m.planId), toMessage: (s) => ({ _tag: 'DocSaved', doc: s.doc }) })],
 
 // islands.ts
 liveCursors: { wake: 'load', load: () => import('./islands/presence-cursors-island.tsx') },

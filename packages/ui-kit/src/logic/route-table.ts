@@ -28,14 +28,14 @@ export * from './route-params.ts'
  * export const routes = {
  *   PlanDetail: {
  *     path: "/plans/:planId",
- *     search: { tab: searchParam.oneOf(["gear", "stats"], "gear") },
+ *     search: { tab: searchParam.oneOf({ values: ["gear", "stats"], fallback: "gear" }) },
  *     render: "ssr",
  *     page: () => import("./features/plan-detail/plan-detail-page.tsx"),
  *   },
  *   NotFound: { path: null, render: "ssr", page: () => import("./not-found-page.tsx") },
  * } as const satisfies RouteTable;
  *
- * matchRoute(routePathsOf(routes), "/plans/voltar-main?tab=stats");
+ * matchRoute({ table: routePathsOf(routes), url: "/plans/voltar-main?tab=stats" });
  * // { _tag: "PlanDetail", params: { planId: "voltar-main" }, search: { tab: "stats" } }
  * ```
  */
@@ -159,7 +159,7 @@ export interface RouteEntry<S extends string = string> {
      * room): opt-in per route (default `false`), so a page without it ships
      * no presence JS (a page with no other island ships no JS at all). The
      * app shell places the presence island from this flag
-     * (`routePresence(paths, route)`); the app's page room keys must be
+     * (`routePresence({ table: paths, route })`); the app's page room keys must be
      * exactly the routes that set it (checked by the app's test).
      */
     readonly presence?: boolean
@@ -310,11 +310,17 @@ type MatchSource = {
  *
  * @example
  * ```ts
- * matchRoute(paths, "/plans/voltar-main?tab=stats&x=1");
+ * matchRoute({ table: paths, url: "/plans/voltar-main?tab=stats&x=1" });
  * // { _tag: "PlanDetail", params: { planId: "voltar-main" }, search: { tab: "stats" } }
  * ```
  */
-export function matchRoute<T>(table: RoutePaths<T>, url: string): RouteOf<T> {
+export function matchRoute<T>({
+    table,
+    url,
+}: {
+    readonly table: RoutePaths<T>
+    readonly url: string
+}): RouteOf<T> {
     const source = table as unknown as MatchSource
     const { pathname, query } = splitUrl(url)
     const normalized = normalizePathname(pathname)
@@ -325,12 +331,15 @@ export function matchRoute<T>(table: RoutePaths<T>, url: string): RouteOf<T> {
     ]
     for (const tag of ordered) {
         const entry = source[tag]!
-        const params = matchPattern(normalizePathname(entry.path!), normalized)
+        const params = matchPattern({
+            pattern: normalizePathname(entry.path!),
+            pathname: normalized,
+        })
         if (params) {
             return {
                 _tag: tag,
                 params,
-                search: decodeSearch(entry.search ?? {}, query),
+                search: decodeSearch({ spec: entry.search ?? {}, query }),
             } as RouteOf<T>
         }
     }
@@ -340,19 +349,22 @@ export function matchRoute<T>(table: RoutePaths<T>, url: string): RouteOf<T> {
 /**
  * The URL of a route: params percent-encoded into the pattern, search
  * params in spec order, omitted when equal to their fallback (so the
- * default tab's URL is the bare path). `matchRoute(t, hrefFor(t, r))`
+ * default tab's URL is the bare path). `matchRoute({ table: t, url: hrefFor({ table: t, route: r }) })`
  * gives back `r`.
  *
  * @example
  * ```ts
- * hrefFor(paths, { _tag: "PlanDetail", params: { planId: "a b" }, search: { tab: "stats" } });
+ * hrefFor({ table: paths, route: { _tag: "PlanDetail", params: { planId: "a b" }, search: { tab: "stats" } } });
  * // "/plans/a%20b?tab=stats"
  * ```
  */
-export function hrefFor<T>(
-    table: RoutePaths<T>,
-    route: PathRouteOf<T>
-): string {
+export function hrefFor<T>({
+    table,
+    route,
+}: {
+    readonly table: RoutePaths<T>
+    readonly route: PathRouteOf<T>
+}): string {
     const source = table as unknown as MatchSource
     const value = route as unknown as {
         readonly _tag: string
@@ -382,16 +394,20 @@ export function hrefFor<T>(
 }
 
 /** Whether two routes are the same URL (same tag, params and search). */
-export function sameRoute<T>(
-    table: RoutePaths<T>,
-    a: RouteOf<T>,
-    b: RouteOf<T>
-): boolean {
+export function sameRoute<T>({
+    table,
+    a,
+    b,
+}: {
+    readonly table: RoutePaths<T>
+    readonly a: RouteOf<T>
+    readonly b: RouteOf<T>
+}): boolean {
     if (a._tag !== b._tag) return false
     if (a._tag === 'NotFound') return true
     return (
-        hrefFor(table, a as PathRouteOf<T>) ===
-        hrefFor(table, b as PathRouteOf<T>)
+        hrefFor({ table, route: a as PathRouteOf<T> }) ===
+        hrefFor({ table, route: b as PathRouteOf<T> })
     )
 }
 
@@ -402,17 +418,20 @@ export function sameRoute<T>(
  *
  * @example
  * ```ts
- * const hit = routeEntryFor(routes, "/plans/x?tab=stats");
+ * const hit = routeEntryFor({ table: routes, url: "/plans/x?tab=stats" });
  * hit.render; // "ssr"
  * hit.auth;   // undefined (public)
  * hit.route;  // { _tag: "PlanDetail", params: { planId: "x" }, search: { tab: "stats" } }
  * ```
  */
-export function routeEntryFor<T extends RouteTable>(
-    table: T,
-    url: string
-): RouteMatch<T> {
-    const route = matchRoute(routePathsOf(table), url)
+export function routeEntryFor<T extends RouteTable>({
+    table,
+    url,
+}: {
+    readonly table: T
+    readonly url: string
+}): RouteMatch<T> {
+    const route = matchRoute({ table: routePathsOf(table), url })
     const entry = table[route._tag] as RouteEntry
     return {
         ...entry,
@@ -457,13 +476,16 @@ export function prerenderedPathsOf(table: RouteTable): readonly string[] {
  *
  * @example
  * ```ts
- * routePresence(paths, matchRoute(paths, "/plans/x")); // true when PlanDetail sets `presence: true`
+ * routePresence({ table: paths, route: matchRoute({ table: paths, url: "/plans/x" }) }); // true when PlanDetail sets `presence: true`
  * ```
  */
-export function routePresence<T>(
-    table: RoutePaths<T>,
-    route: RouteOf<T>
-): boolean {
+export function routePresence<T>({
+    table,
+    route,
+}: {
+    readonly table: RoutePaths<T>
+    readonly route: RouteOf<T>
+}): boolean {
     const spec = (
         table as unknown as Record<string, RoutePathSpec | undefined>
     )[(route as { _tag: string })._tag]

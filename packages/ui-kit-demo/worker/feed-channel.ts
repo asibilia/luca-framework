@@ -220,7 +220,7 @@ export function routeLiveFeed(
 ): Promise<Response> | undefined {
     if (new URL(request.url).pathname !== FEED_CHANNEL_PATH) return undefined
     if (!isUpgrade(request)) return Promise.resolve(expectedUpgrade())
-    if (!isAllowedOrigin(request, extraOrigins))
+    if (!isAllowedOrigin({ request, extraOrigins }))
         return Promise.resolve(forbiddenOrigin())
     if (!hasNamespace(env)) {
         throw new Error(

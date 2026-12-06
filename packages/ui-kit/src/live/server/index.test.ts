@@ -31,31 +31,40 @@ describe('live rooms: startup errors', () => {
         const calls: HookCalls = { authorize: [], persisted: [] }
         const { quiet: _quiet, ...missing } = testHooks(calls).types
         expect(() =>
-            createLiveRooms(TEST_ROOMS, {
-                resolveUser: async () => GUEST,
-                // @ts-expect-error: the `quiet` hooks are missing on purpose.
-                types: missing,
+            createLiveRooms({
+                decl: TEST_ROOMS,
+                hooks: {
+                    resolveUser: async () => GUEST,
+                    // @ts-expect-error: the `quiet` hooks are missing on purpose.
+                    types: missing,
+                },
             })
         ).toThrow(/no hooks for declared room type "quiet"/)
         expect(() =>
-            createLiveRooms(TEST_ROOMS, {
-                resolveUser: async () => GUEST,
-                types: {
-                    ...testHooks(calls).types,
-                    // @ts-expect-error: `extra` isn't a declared room type.
-                    extra: { authorize: () => true },
+            createLiveRooms({
+                decl: TEST_ROOMS,
+                hooks: {
+                    resolveUser: async () => GUEST,
+                    types: {
+                        ...testHooks(calls).types,
+                        // @ts-expect-error: `extra` isn't a declared room type.
+                        extra: { authorize: () => true },
+                    },
                 },
             })
         ).toThrow(/"extra", which declareLiveRooms doesn't declare/)
     })
 
     it('the Durable Object and the declared rate limit bindings must exist', () => {
-        expect(() => liveRoomsEnv(WITH_LIMIT, {})).toThrow(
+        expect(() => liveRoomsEnv({ decl: WITH_LIMIT, env: {} })).toThrow(
             /no Durable Object binding `LIVE_ROOM`.*export `LiveRoom`/s
         )
         expect(() =>
-            liveRoomsEnv(WITH_LIMIT, {
-                LIVE_ROOM: { idFromName: () => 1, get: () => ({}) },
+            liveRoomsEnv({
+                decl: WITH_LIMIT,
+                env: {
+                    LIVE_ROOM: { idFromName: () => 1, get: () => ({}) },
+                },
             })
         ).toThrow(/rate limit binding `LIVE_CONNECT_LIMIT`/)
     })

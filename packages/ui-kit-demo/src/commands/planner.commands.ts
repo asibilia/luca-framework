@@ -19,20 +19,24 @@ export function createPlanCommands(
     return {
         PersistDraft: (cmd, ctx) => {
             // Undecided result: `update` (SaveFinished) decides success vs failure.
-            ctx.mutate(
-                api.mutations.saveDraft,
-                {
+            ctx.mutate({
+                mutation: api.mutations.saveDraft,
+                input: {
                     plan_id: cmd.plan_id,
                     version: cmd.version,
                     slots: cmd.slots,
                 },
-                (result) => ({ _tag: 'SaveFinished', result })
-            )
+                toMessage: (result) => ({ _tag: 'SaveFinished', result }),
+            })
         },
 
         DebounceAutosave: (cmd, ctx) => {
-            ctx.debounce('autosave', cmd.delayMs, () => {
-                ctx.send({ _tag: 'AutosaveTriggered' })
+            ctx.debounce({
+                key: 'autosave',
+                ms: cmd.delayMs,
+                fn: () => {
+                    ctx.send({ _tag: 'AutosaveTriggered' })
+                },
             })
         },
 
@@ -41,8 +45,12 @@ export function createPlanCommands(
         },
 
         DebounceToastClear: (cmd, ctx) => {
-            ctx.debounce('toast-clear', cmd.delayMs, () => {
-                ctx.send({ _tag: 'ToastDismissed' })
+            ctx.debounce({
+                key: 'toast-clear',
+                ms: cmd.delayMs,
+                fn: () => {
+                    ctx.send({ _tag: 'ToastDismissed' })
+                },
             })
         },
 

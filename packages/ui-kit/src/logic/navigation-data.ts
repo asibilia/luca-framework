@@ -66,16 +66,21 @@ export type FullLoadReason =
  *
  * @example
  * ```ts
- * navigationDecision({ section: "app", client: ["/"] }, "/", { section: "app", client: ["/"] }, m); // { swap: true }
- * navigationDecision({ section: "app", client: ["/"] }, "/account", undefined, m); // { swap: false, reason: "outside the section" }
+ * navigationDecision({ here: { section: "app", client: ["/"] }, finalPath: "/", next: { section: "app", client: ["/"] }, matches: m }); // { swap: true }
+ * navigationDecision({ here: { section: "app", client: ["/"] }, finalPath: "/account", next: undefined, matches: m }); // { swap: false, reason: "outside the section" }
  * ```
  */
-export function navigationDecision(
-    here: ClientNavigationData,
-    finalPath: string,
-    next: ClientNavigationData | undefined,
-    matches: (pattern: string, path: string) => boolean
-):
+export function navigationDecision({
+    here,
+    finalPath,
+    next,
+    matches,
+}: {
+    readonly here: ClientNavigationData
+    readonly finalPath: string
+    readonly next: ClientNavigationData | undefined
+    readonly matches: (pattern: string, path: string) => boolean
+}):
     | { readonly swap: true }
     | { readonly swap: false; readonly reason: FullLoadReason } {
     if (!here.client.some((pattern) => matches(pattern, finalPath)))

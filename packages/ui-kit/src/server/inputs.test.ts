@@ -10,7 +10,9 @@ const SignInInput = Schema.Struct({
 })
 
 const decode = <S extends Schema.Decoder<unknown>>(schema: S, raw: unknown) =>
-    Effect.runPromise(Effect.result(decodeInput(schema, 'sign-in')(raw)))
+    Effect.runPromise(
+        Effect.result(decodeInput({ schema, what: 'sign-in' })(raw))
+    )
 
 describe('server function inputs', () => {
     it('form posts decode like objects: reserved _ fields and files dropped, repeated names become arrays', async () => {

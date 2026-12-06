@@ -39,16 +39,16 @@ describe('telemetry programs', () => {
                       latency_ms: 0,
                   })
         )
-        const okRes = await runEffectResult(
-            getSimStatsProgram({ simulate_overload: false }),
-            fake
-        )
+        const okRes = await runEffectResult({
+            effect: getSimStatsProgram({ simulate_overload: false }),
+            layer: fake,
+        })
         expect(okRes._tag).toBe('Ok')
         expect(
-            await runEffectResult(
-                getSimStatsProgram({ simulate_overload: true }),
-                fake
-            )
+            await runEffectResult({
+                effect: getSimStatsProgram({ simulate_overload: true }),
+                layer: fake,
+            })
         ).toEqual({
             _tag: 'Err',
             error: {
@@ -76,9 +76,9 @@ describe('telemetry programs', () => {
     })
 
     it('a failure crosses the wire as _tag, message and schema fields only', async () => {
-        const res = await runEffectResult(
-            getSimStatsProgram(undefined),
-            telemetryLayer(() =>
+        const res = await runEffectResult({
+            effect: getSimStatsProgram(undefined),
+            layer: telemetryLayer(() =>
                 Effect.fail({
                     _tag: 'SimOverloaded',
                     queue_depth: 1,
@@ -89,8 +89,8 @@ describe('telemetry programs', () => {
                     name: 'SimOverloaded',
                     toJSON: () => ({}),
                 } as unknown as SimOverloaded)
-            )
-        )
+            ),
+        })
         expect(res).toEqual({
             _tag: 'Err',
             error: {
@@ -112,7 +112,10 @@ describe('telemetry programs', () => {
         console.error = () => {}
         let thrown: unknown
         try {
-            await runEffectResult(getSimStatsProgram(undefined), dying)
+            await runEffectResult({
+                effect: getSimStatsProgram(undefined),
+                layer: dying,
+            })
         } catch (error) {
             thrown = error
         } finally {

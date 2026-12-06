@@ -30,10 +30,14 @@ export async function seoFiles<T extends RouteTable>({
     readonly robots: string
     readonly skipped: readonly string[]
 }> {
-    const plan = await sitemapPlan(routes, siteHead, sitemapSources)
+    const plan = await sitemapPlan({
+        table: routes,
+        site: siteHead,
+        providers: sitemapSources,
+    })
     return {
         sitemap: sitemapXml(plan.urls),
-        robots: robotsTxt(routes, siteHead),
+        robots: robotsTxt({ table: routes, site: siteHead }),
         skipped: plan.skipped,
     }
 }

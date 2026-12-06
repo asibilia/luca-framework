@@ -90,10 +90,13 @@ function maskedUntilHydrated<Model>(
  * owner would shift that island's ids. A detached root with its own id
  * namespace allocates nothing in any island.
  */
-export function pageModelIn<Model, Msg, Cmd extends Tagged>(
-    scope: KitScope,
-    def: PageModelDef<Model, Msg, Cmd>
-): Instance<Model, Msg> {
+export function pageModelIn<Model, Msg, Cmd extends Tagged>({
+    scope,
+    def,
+}: {
+    readonly scope: KitScope
+    readonly def: PageModelDef<Model, Msg, Cmd>
+}): Instance<Model, Msg> {
     const existing = scope.pageModels.get(def) as
         | Instance<Model, Msg>
         | undefined
@@ -118,10 +121,14 @@ export function pageModelIn<Model, Msg, Cmd extends Tagged>(
     const spec = def.spec
     const peers: PageModelPeers = {
         send: (other, msg) =>
-            pageModelIn(
+            pageModelIn({
                 scope,
-                other as unknown as PageModelDef<unknown, typeof msg, Tagged>
-            )[1](msg),
+                def: other as unknown as PageModelDef<
+                    unknown,
+                    typeof msg,
+                    Tagged
+                >,
+            })[1](msg),
     }
     const options: AnyModelOptions<Model, Msg, Cmd> = {
         init: pageInit(spec.init),
@@ -201,5 +208,5 @@ export function usePageModel<Model, Msg, Cmd extends Tagged>(
             `usePageModel(${def.spec.name}) needs <AppScope> (the page root) or an island root.`
         )
     }
-    return pageModelIn(scope, def)
+    return pageModelIn({ scope, def })
 }

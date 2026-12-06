@@ -55,7 +55,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         layer: LayerCategory.Server,
         controlsOnDemo:
             'Server entrypoints for Character, Plan, Draft Save, Telemetry, Live Feed, and Architecture Feedback.',
-        why: "Thin 'use server' wrappers delegate every request to pure Effect programs via runEffectResult(program, AppLiveLayer), keeping server code out of client bundles.",
+        why: "Thin 'use server' wrappers delegate every request to pure Effect programs via runEffectResult({ effect: program, layer: AppLiveLayer }), keeping server code out of client bundles.",
         snippet: makeSnippet(
             'planner-server',
             'packages/ui-kit-demo/src/server/functions/planner.server.ts',

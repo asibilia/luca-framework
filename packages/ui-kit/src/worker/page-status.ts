@@ -53,7 +53,7 @@ export async function pageStatus<R>({
     if (kind._tag !== 'Page') return 200
     const probe = probes?.[kind.route.tag]
     if (probe === undefined) return 200
-    const match = routeEntryFor(routes, url)
+    const match = routeEntryFor({ table: routes, url })
     const params: Params =
         'params' in match.route ? (match.route.params as Params) : {}
     try {

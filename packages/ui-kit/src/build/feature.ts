@@ -8,7 +8,13 @@ import { join, relative, resolve } from 'node:path'
  * file under `src/` whose name starts with `<name>.` or `<name>-`, listed
  * by layer folder.
  */
-export function featureFiles(appDir: string, name: string): string[] {
+export function featureFiles({
+    appDir,
+    name,
+}: {
+    readonly appDir: string
+    readonly name: string
+}): string[] {
     const src = resolve(appDir, 'src')
     const walk = (dir: string): string[] =>
         existsSync(dir)

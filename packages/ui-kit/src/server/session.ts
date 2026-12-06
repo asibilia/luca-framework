@@ -115,11 +115,15 @@ export function sessionTokenOf(request: Request): string | undefined {
 }
 
 /** `Set-Cookie` for a new session. */
-export function sessionCookie(
-    url: URL,
-    token: string,
-    maxAge: number = SESSION_TTL_SECONDS
-): string {
+export function sessionCookie({
+    url,
+    token,
+    maxAge = SESSION_TTL_SECONDS,
+}: {
+    readonly url: URL
+    readonly token: string
+    readonly maxAge?: number
+}): string {
     const { name, secure } = sessionCookieSpec(url)
     return serializeCookie(name, token, {
         path: '/',
@@ -370,7 +374,11 @@ export function createSessions<U>(config: SessionsConfig<U>): Sessions<U> {
                 yield* Effect.promise(() => db.batch([...before, insert]))
                 const cookies = yield* ResponseCookies
                 yield* cookies.set(
-                    sessionCookie(cookies.requestUrl, token, ttl)
+                    sessionCookie({
+                        url: cookies.requestUrl,
+                        token,
+                        maxAge: ttl,
+                    })
                 )
                 return { expires_at }
             }),

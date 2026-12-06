@@ -32,7 +32,7 @@ export default {
                 'App code opens no raw `WebSocket`; use kit subscriptions (`channel`, `presence`) and live rooms.',
         },
         messages: {
-            socket: 'Raw `WebSocket` in app code. Subscribe from a model (`subscriptions: [channel(url, decode, toMessage)]`) or use a kit live room; the kit owns reconnects, sharing and teardown.',
+            socket: 'Raw `WebSocket` in app code. Subscribe from a model (`subscriptions: [channel({ url, decode, toMessage })]`) or use a kit live room; the kit owns reconnects, sharing and teardown.',
         },
         schema: [],
     },

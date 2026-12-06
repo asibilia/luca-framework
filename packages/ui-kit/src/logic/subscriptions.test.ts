@@ -14,23 +14,29 @@ import { roomRef } from '../live/protocol.ts'
 import { createSubscriptionRunner } from '../runtime/subscription-runner.ts'
 
 /**
- * `presence(room, toMessage)` and `roomSaved(...)`: room subscriptions ride
+ * `presence({ room, toMessage })` and `roomSaved(...)`: room subscriptions ride
  * the page's shared room socket (the room hub) and turn its frames into a
  * model's Messages.
  */
 
-describe('presence(room, toMessage) and roomSaved(...) ride the shared socket', () => {
+describe('presence({ room, toMessage }) and roomSaved(...) ride the shared socket', () => {
     it("maps the room's frames to Messages; cursor frames never become Messages", () => {
         const { hub, sockets } = hubWithFakes()
         const sent: unknown[] = []
-        const runner = createSubscriptionRunner<unknown>(
-            (m) => sent.push(m),
-            roomOnlyRunnerDeps(hub)
-        )
-        const room = roomRef(TEST_ROOMS, 'board', 'x')
+        const runner = createSubscriptionRunner<unknown>({
+            send: (m) => sent.push(m),
+            deps: roomOnlyRunnerDeps(hub),
+        })
+        const room = roomRef({ decl: TEST_ROOMS, type: 'board', key: 'x' })
         runner.update([
-            presence(room, (p: RoomPresence) => ({ _tag: 'Presence', p })),
-            roomSaved(room, (s) => ({ _tag: 'Saved', doc: s.doc })),
+            presence({
+                room,
+                toMessage: (p: RoomPresence) => ({ _tag: 'Presence', p }),
+            }),
+            roomSaved({
+                room,
+                toMessage: (s) => ({ _tag: 'Saved', doc: s.doc }),
+            }),
         ])
         expect(sockets.length).toBe(1)
         sockets[0].open()
@@ -60,17 +66,17 @@ describe('presence(room, toMessage) and roomSaved(...) ride the shared socket', 
 
     it('a late subscriber hears the current list at once', () => {
         const { hub, sockets } = hubWithFakes()
-        const room = roomRef(TEST_ROOMS, 'lobby', 'home')
+        const room = roomRef({ decl: TEST_ROOMS, type: 'lobby', key: 'home' })
         const held = hub.acquire(room.path)
         sockets[0].open()
         sockets[0].receive(welcomeFrame('me'))
         sockets[0].receive(presenceFrame([peer('me')]))
         const sent: RoomPresence[] = []
-        const runner = createSubscriptionRunner<RoomPresence>(
-            (m) => sent.push(m),
-            roomOnlyRunnerDeps(hub)
-        )
-        runner.update([presence(room, (p) => p)])
+        const runner = createSubscriptionRunner<RoomPresence>({
+            send: (m) => sent.push(m),
+            deps: roomOnlyRunnerDeps(hub),
+        })
+        runner.update([presence({ room, toMessage: (p) => p })])
         expect(sent.map((p) => p._tag)).toEqual(['Here'])
         expect(sockets.length).toBe(1)
         runner.stop()

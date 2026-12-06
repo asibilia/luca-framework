@@ -43,7 +43,7 @@ import {
  * // routes.ts
  * export const routeAuth = { signIn: "SignIn", nextParam: "next", home: "Account" } as const;
  * // route.model.ts
- * export const initRouteModel = (paths: AppPaths, url: string) => initRouter(paths, routeAuth, url);
+ * export const initRouteModel = (paths: AppPaths, url: string) => initRouter({ paths, auth: routeAuth, url });
  * export const updateRoute = (m: RouteModel, msg: RouteMsg) => updateRouter<AppRoutes, RouteModel>(m, msg);
  * export const routeListens = routerListens<AppRoutes, typeof accountQueries>("account")(
  *   "viewer", (viewer) => viewer._tag === "SignedIn");
@@ -95,12 +95,21 @@ export function routerUrlChanged(url: string): {
  * The route model's starting state: the route of `url` (the request URL
  * during SSR, `location` in the browser), visitor `Unknown`.
  */
-export function initRouter<T>(
-    paths: RoutePaths<T>,
-    auth: RouterAuth<T>,
-    url: string
-): RouterModel<T> {
-    return { route: matchRoute(paths, url), paths, auth, who: Who.Unknown }
+export function initRouter<T>({
+    paths,
+    auth,
+    url,
+}: {
+    readonly paths: RoutePaths<T>
+    readonly auth: RouterAuth<T>
+    readonly url: string
+}): RouterModel<T> {
+    return {
+        route: matchRoute({ table: paths, url }),
+        paths,
+        auth,
+        who: Who.Unknown,
+    }
 }
 
 type AnyRoute = {
@@ -123,20 +132,23 @@ function routeOf<T>(
  *
  * @example
  * ```ts
- * hrefFor(paths, signInRouteFor(model, model.route)); // "/sign-in?next=%2Fplans%2Fx"
+ * hrefFor({ table: paths, route: signInRouteFor({ model, route: model.route }) }); // "/sign-in?next=%2Fplans%2Fx"
  * ```
  */
-export function signInRouteFor<T>(
-    model: RouterModel<T>,
-    route: RouteOf<T>
-): PathRouteOf<T> {
+export function signInRouteFor<T>({
+    model,
+    route,
+}: {
+    readonly model: RouterModel<T>
+    readonly route: RouteOf<T>
+}): PathRouteOf<T> {
     const value = route as unknown as AnyRoute
     const back =
         value._tag === 'NotFound' || value._tag === model.auth.signIn
             ? routeOf<T>(model.auth.home, {})
             : (route as PathRouteOf<T>)
     return routeOf<T>(model.auth.signIn, {
-        [model.auth.nextParam]: hrefFor(model.paths, back),
+        [model.auth.nextParam]: hrefFor({ table: model.paths, route: back }),
     })
 }
 
@@ -147,19 +159,23 @@ export function signInRouteFor<T>(
  *
  * @example
  * ```ts
- * afterSignIn(paths, auth, "/plans/x?tab=stats"); // the PlanDetail route
- * afterSignIn(paths, auth, "//evil.example/x");   // the home route
+ * afterSignIn({ paths, auth, next: "/plans/x?tab=stats" }); // the PlanDetail route
+ * afterSignIn({ paths, auth, next: "//evil.example/x" });   // the home route
  * ```
  */
-export function afterSignIn<T>(
-    paths: RoutePaths<T>,
-    auth: RouterAuth<T>,
-    next: string
-): PathRouteOf<T> {
+export function afterSignIn<T>({
+    paths,
+    auth,
+    next,
+}: {
+    readonly paths: RoutePaths<T>
+    readonly auth: RouterAuth<T>
+    readonly next: string
+}): PathRouteOf<T> {
     const local =
         next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')
     const target = local
-        ? (matchRoute(paths, next) as unknown as AnyRoute)
+        ? (matchRoute({ table: paths, url: next }) as unknown as AnyRoute)
         : undefined
     if (!target || target._tag === 'NotFound' || target._tag === auth.signIn) {
         return routeOf<T>(auth.home, {})
@@ -185,7 +201,7 @@ function guarded<T>(model: RouterModel<T>, route: RouteOf<T>): RouteOf<T> {
         model.paths as unknown as Record<string, { readonly auth: string }>
     )[tag]
     if (spec?.auth !== 'required') return route
-    return signInRouteFor(model, route) as RouteOf<T>
+    return signInRouteFor({ model, route }) as RouteOf<T>
 }
 
 /**
@@ -203,7 +219,7 @@ export function updateRouter<T, M extends RouterModel<T> = RouterModel<T>>(
     msg: RouterMsg<T>
 ): readonly [M, readonly NavigateCommand[]] {
     const href = (route: RouteOf<T>): string =>
-        hrefFor(model.paths, route as PathRouteOf<T>)
+        hrefFor({ table: model.paths, route: route as PathRouteOf<T> })
     return matchTag(
         msg as RouterMsg<T> & Tagged,
         {
@@ -213,22 +229,29 @@ export function updateRouter<T, M extends RouterModel<T> = RouterModel<T>>(
                 readonly to: PathRouteOf<T>
             }): readonly [M, readonly NavigateCommand[]] => {
                 const target = guarded(model, to as RouteOf<T>)
-                if (sameRoute(model.paths, model.route, target))
+                if (
+                    sameRoute({ table: model.paths, a: model.route, b: target })
+                )
                     return [model, []]
-                return [{ ...model, route: target }, [navigate(href(target))]]
+                return [
+                    { ...model, route: target },
+                    [navigate({ href: href(target) })],
+                ]
             },
             UrlChanged: ({
                 url,
             }: {
                 readonly url: string
             }): readonly [M, readonly NavigateCommand[]] => {
-                const route = matchRoute(model.paths, url)
+                const route = matchRoute({ table: model.paths, url })
                 const target = guarded(model, route)
                 const redirect =
                     target === route
                         ? []
-                        : [navigate(href(target), { replace: true })]
-                if (sameRoute(model.paths, model.route, target))
+                        : [navigate({ href: href(target), replace: true })]
+                if (
+                    sameRoute({ table: model.paths, a: model.route, b: target })
+                )
                     return [model, redirect]
                 return [{ ...model, route: target }, redirect]
             },
@@ -244,7 +267,7 @@ export function updateRouter<T, M extends RouterModel<T> = RouterModel<T>>(
                 if (target !== model.route) {
                     return [
                         { ...next, route: target },
-                        [navigate(href(target), { replace: true })],
+                        [navigate({ href: href(target), replace: true })],
                     ]
                 }
                 // Signed in on the sign-in page: on to where the visitor was headed.
@@ -253,15 +276,16 @@ export function updateRouter<T, M extends RouterModel<T> = RouterModel<T>>(
                     (model.route as unknown as AnyRoute)._tag ===
                         model.auth.signIn
                 ) {
-                    const after = afterSignIn(
-                        model.paths,
-                        model.auth,
-                        nextOf(model, model.route)
-                    )
+                    const after = afterSignIn({
+                        paths: model.paths,
+                        auth: model.auth,
+                        next: nextOf(model, model.route),
+                    })
                     return [
                         { ...next, route: after as RouteOf<T> },
                         [
-                            navigate(href(after as RouteOf<T>), {
+                            navigate({
+                                href: href(after as RouteOf<T>),
                                 replace: true,
                             }),
                         ],
@@ -287,24 +311,24 @@ type QueryValue<R extends AnyQueryRegistry, K extends keyof R> =
  * the viewer query's name and a predicate on its (typed) value.
  *
  * @param registry - The viewer query's registry id (`import type` the registry).
- * @returns `(query, signedIn) => Listens`: the viewer query's name in that
+ * @returns `({ query, signedIn }) => Listens`: the viewer query's name in that
  *   registry, and whether a viewer value is a signed-in visitor.
  *
  * @example
  * ```ts
- * export const routeListens = routerListens<AppRoutes, typeof accountQueries>("account")(
- *   "viewer",
- *   (viewer) => viewer._tag === "SignedIn",
- * );
+ * export const routeListens = routerListens<AppRoutes, typeof accountQueries>("account")({
+ *   query: "viewer",
+ *   signedIn: (viewer) => viewer._tag === "SignedIn",
+ * });
  * ```
  */
 export function routerListens<T, R extends AnyQueryRegistry>(
     registry: RegistryIdOf<R>
-): <K extends keyof R & string>(
-    query: K,
-    signedIn: (value: QueryValue<R, K>) => boolean
-) => Listens<RouterMsg<T>> {
-    return (query, signedIn) => {
+): <K extends keyof R & string>(args: {
+    readonly query: K
+    readonly signedIn: (value: QueryValue<R, K>) => boolean
+}) => Listens<RouterMsg<T>> {
+    return ({ query, signedIn }) => {
         const seen = (who: Who): RouterMsg<T> => ({ _tag: 'ViewerSeen', who })
         const viewer: CompiledListener<RouterMsg<T>> = {
             succeeded: (value) =>
@@ -316,7 +340,7 @@ export function routerListens<T, R extends AnyQueryRegistry>(
             inputKey: undefined,
         }
         return compiledListens(
-            new Map([[queryIdOf(registry, query), viewer]]),
+            new Map([[queryIdOf({ registry, name: query }), viewer]]),
             (error) =>
                 error._tag === 'Unauthorized' ? seen(Who.Anonymous) : undefined
         )

@@ -78,7 +78,7 @@ export type IslandTable<T extends Record<string, IslandSpec>> = {
 /**
  * Declares the app's island table (`src/islands.ts`). Read by pages
  * (`<Island of={islands.planner} props={...} />`) and by the island client
- * entry (`startIslands(islands, site)`), which finds each root's module by
+ * entry (`startIslands({ table: islands, site })`), which finds each root's module by
  * its name. Like the route table, every lazy import is a thunk: each island
  * is its own client chunk, loaded only on pages that render it.
  *

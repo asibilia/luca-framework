@@ -89,7 +89,7 @@ export type { CompiledListener }
  * a model subscribes, so a model that mounts after the query settled still
  * hears it. Another registry's query of the same name never matches.
  *
- * @param registry - The registry id given to `createQueryRegistry(id, ...)`.
+ * @param registry - The registry id given to `createQueryRegistry({ id, queries })`.
  * @returns A function taking the listener object (`{ queryName: { failed?, succeeded?, input? } }`).
  *
  * @example
@@ -113,7 +113,7 @@ export function listen<Msg, R extends AnyQueryRegistry = AnyQueryRegistry>(
         for (const [name, raw] of Object.entries(spec)) {
             if (!raw) continue
             const listener = raw as QueryListener<Msg, unknown, Tagged>
-            byQueryId.set(queryIdOf(registry, name), {
+            byQueryId.set(queryIdOf({ registry, name }), {
                 failed: listener.failed as ((error: Tagged) => Msg) | undefined,
                 succeeded: listener.succeeded,
                 inputKey:
@@ -133,20 +133,23 @@ export function listen<Msg, R extends AnyQueryRegistry = AnyQueryRegistry>(
  *
  * @example
  * ```ts
- * messageForOutcome(plannerListens, {
+ * messageForOutcome({ listens: plannerListens, event: {
  *   queryId: "planner/character", inputKey: '"voltar-main"',
  *   outcome: { _tag: "Failed", error: { _tag: "CharacterNotFound", message: "..." } },
- * }); // { _tag: "CharacterUnavailable", ... }
+ * } }); // { _tag: "CharacterUnavailable", ... }
  * ```
  */
-export function messageForOutcome<Msg>(
-    listens: Listens<Msg> | readonly Listens<Msg>[],
-    event: {
+export function messageForOutcome<Msg>({
+    listens,
+    event,
+}: {
+    readonly listens: Listens<Msg> | readonly Listens<Msg>[]
+    readonly event: {
         readonly queryId: string
         readonly inputKey: string
         readonly outcome: QueryOutcome
     }
-): Msg | undefined {
+}): Msg | undefined {
     const tables = Array.isArray(listens) ? listens : [listens as Listens<Msg>]
     for (const table of tables) {
         const handlers = table.byQueryId.get(event.queryId)

@@ -32,7 +32,7 @@ export function readPoliciesOf(
     )
     const policies: Record<string, 'Private' | 'Shared'> = {}
     for (const m of source.matchAll(
-        /export const (\w+) = GET\([\s\S]*?runRead\(\s*([\w.]+)/g
+        /export const (\w+) = GET\([\s\S]*?runRead\(\s*\{\s*policy:\s*([\w.]+)/g
     )) {
         const policy = m[2]!.startsWith('READ_CACHE.')
             ? tables[m[2]!.slice('READ_CACHE.'.length)]!

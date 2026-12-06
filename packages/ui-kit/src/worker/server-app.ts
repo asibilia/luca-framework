@@ -67,13 +67,21 @@ export interface PreparedRequest {
  * Classifies a request, runs the prelude (session, auth redirect, form
  * flash) and the page status probe.
  */
-export async function prepareAppRequest<R>(
-    app: ServerApp<R>,
-    request: Request,
-    env: unknown
-): Promise<PreparedRequest> {
+export async function prepareAppRequest<R>({
+    app,
+    request,
+    env,
+}: {
+    readonly app: ServerApp<R>
+    readonly request: Request
+    readonly env: unknown
+}): Promise<PreparedRequest> {
     const url = new URL(request.url)
-    const kind = classifyPath(app.routes, url.pathname, request.method)
+    const kind = classifyPath({
+        routes: app.routes,
+        pathname: url.pathname,
+        method: request.method,
+    })
     const database = app.sessions?.database
     const bindings = bindingsOf(app.resources)
     const signIn = app.signIn ?? DEFAULT_SIGN_IN
@@ -87,7 +95,8 @@ export async function prepareAppRequest<R>(
             // The lazy env checks that the binding is a D1 database.
             return Reflect.get(bindings.lazy(env), database) as D1Binding
         },
-        signInLocation: (target) => signInLocation(app.routes, signIn, target),
+        signInLocation: (target) =>
+            signInLocation({ routes: app.routes, signIn, url: target }),
     })
     const status =
         prelude._tag === 'Respond'
@@ -97,7 +106,7 @@ export async function prepareAppRequest<R>(
                   url: request.url,
                   routes: app.routes,
                   probes: app.status,
-                  run: (program) => app.runner.runWithEnv(env, program),
+                  run: (program) => app.runner.runWithEnv({ env, program }),
               })
     return { kind, prelude, status }
 }
@@ -106,19 +115,23 @@ export async function prepareAppRequest<R>(
  * The Worker's `scheduled`: the sessions cleanup on its cron (expired
  * sessions in bounded batches) and the app's own jobs on theirs.
  */
-export async function runScheduled<R>(
-    app: ServerApp<R>,
-    cron: string,
-    env: unknown
-): Promise<void> {
+export async function runScheduled<R>({
+    app,
+    cron,
+    env,
+}: {
+    readonly app: ServerApp<R>
+    readonly cron: string
+    readonly env: unknown
+}): Promise<void> {
     const sessions = app.sessions
     const sessionsCron = app.resources.sessions
         ? (app.resources.sessions.cron ?? DEFAULT_SESSIONS_CRON)
         : undefined
     if (sessions && cron === sessionsCron) {
-        const result = await app.runner.runWithEnv(
+        const result = await app.runner.runWithEnv({
             env,
-            Effect.gen(function* () {
+            program: Effect.gen(function* () {
                 let total = 0
                 for (
                     let batch = 0;
@@ -132,8 +145,8 @@ export async function runScheduled<R>(
                     if (removed < SESSION_CLEANUP_BATCH) break
                 }
                 return total
-            })
-        )
+            }),
+        })
         if (result._tag === 'Ok')
             console.info(`[cron] removed ${result.value} expired sessions`)
     }

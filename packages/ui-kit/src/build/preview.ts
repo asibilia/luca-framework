@@ -16,10 +16,13 @@ import {
  * Objects, rate limits), from the config the kit writes from the resource
  * declaration. Applies pending D1 migrations first. Build first.
  */
-export async function preview(
-    appDir: string,
-    args: readonly string[]
-): Promise<number> {
+export async function preview({
+    appDir,
+    args,
+}: {
+    readonly appDir: string
+    readonly args: readonly string[]
+}): Promise<number> {
     const option = (name: string, fallback: string) => {
         const at = args.indexOf(name)
         return at === -1 ? fallback : (args[at + 1] ?? fallback)

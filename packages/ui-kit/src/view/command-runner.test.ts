@@ -104,16 +104,20 @@ describe('subscription runner (model subscriptions)', () => {
     it('survives a Message sent while a subscription starts (re-entrant diff)', () => {
         const f = fakeDeps()
         const subs = [
-            channel<string, unknown, string>(
-                '/ws',
-                (raw) => raw,
-                (v) => v,
-                { frames: 'text', onStatus: (s) => s }
-            ),
+            channel<string, unknown, string>({
+                url: '/ws',
+                decode: (raw) => raw,
+                toMessage: (v) => v,
+                frames: 'text',
+                onStatus: (s) => s,
+            }),
         ]
         // Like createModel: every Message re-diffs the list.
         const runner: ReturnType<typeof createSubscriptionRunner<unknown>> =
-            createSubscriptionRunner<unknown>(() => runner.update(subs), f.deps)
+            createSubscriptionRunner<unknown>({
+                send: () => runner.update(subs),
+                deps: f.deps,
+            })
         runner.update(subs)
         expect(f.sockets.length).toBe(1)
         expect(runner.keys()).toEqual(['channel:/ws'])
@@ -122,18 +126,22 @@ describe('subscription runner (model subscriptions)', () => {
     it('starts, keeps, swaps mappers and stops subscriptions by key', () => {
         const sent: unknown[] = []
         const f = fakeDeps()
-        const runner = createSubscriptionRunner<unknown>(
-            (m) => sent.push(m),
-            f.deps
-        )
+        const runner = createSubscriptionRunner<unknown>({
+            send: (m) => sent.push(m),
+            deps: f.deps,
+        })
 
-        runner.update([every(1000, (now) => ({ tick: now, v: 1 }))])
+        runner.update([
+            every({ ms: 1000, toMessage: (now) => ({ tick: now, v: 1 }) }),
+        ])
         expect(runner.keys()).toEqual(['every:1000'])
         ;[...f.intervals.values()][0]!()
         expect(sent).toEqual([{ tick: 42, v: 1 }])
 
         // Same key: kept running (no new timer), newest mapper used
-        runner.update([every(1000, (now) => ({ tick: now, v: 2 }))])
+        runner.update([
+            every({ ms: 1000, toMessage: (now) => ({ tick: now, v: 2 }) }),
+        ])
         expect(f.intervals.size).toBe(1)
         ;[...f.intervals.values()][0]!()
         expect(sent.at(-1)).toEqual({ tick: 42, v: 2 })
@@ -147,19 +155,19 @@ describe('subscription runner (model subscriptions)', () => {
     it('opens a channel, decodes frames, reports status, reconnects after close, and closes on stop', () => {
         const sent: unknown[] = []
         const f = fakeDeps()
-        const runner = createSubscriptionRunner<unknown>(
-            (m) => sent.push(m),
-            f.deps
-        )
-        const sub = channel<number, unknown>(
-            '/live/feed',
-            (raw: unknown) =>
+        const runner = createSubscriptionRunner<unknown>({
+            send: (m) => sent.push(m),
+            deps: f.deps,
+        })
+        const sub = channel<number, unknown>({
+            url: '/live/feed',
+            decode: (raw: unknown) =>
                 typeof raw === 'object' && raw !== null && 'n' in raw
                     ? (raw as { n: number }).n
                     : undefined,
-            (n) => ({ pushed: n }),
-            { onStatus: (status) => ({ status }) }
-        )
+            toMessage: (n) => ({ pushed: n }),
+            onStatus: (status) => ({ status }),
+        })
         runner.update([sub])
         expect(f.sockets.length).toBe(1)
         expect(f.sockets[0]!.url).toBe('/live/feed')
@@ -197,16 +205,22 @@ describe('command runner: mutation results', () => {
         send: (msg: unknown) => void = () => {}
     ) {
         let resolveRun: (value: unknown) => void = () => {}
-        const query = createQueryRegistry('probe', {
-            plan: async (_id: string) => ok({}),
+        const query = createQueryRegistry({
+            id: 'probe',
+            queries: {
+                plan: async (_id: string) => ok({}),
+            },
         }).plan
-        const mutations = createMutationRegistry('probe', {
-            save: {
-                run: (_input: void) =>
-                    new Promise<ResultValue<string, never>>(
-                        (r) => (resolveRun = r as typeof resolveRun)
-                    ),
-                invalidates: [query],
+        const mutations = createMutationRegistry({
+            id: 'probe',
+            mutations: {
+                save: {
+                    run: (_input: void) =>
+                        new Promise<ResultValue<string, never>>(
+                            (r) => (resolveRun = r as typeof resolveRun)
+                        ),
+                    invalidates: [query],
+                },
             },
         })
         const scope = createKitScope()
@@ -215,7 +229,11 @@ describe('command runner: mutation results', () => {
         const runner = createCommandRunner<unknown, { readonly _tag: 'Save' }>(
             {
                 Save: (_cmd, ctx) =>
-                    ctx.mutate(mutations.save, undefined, toMessage as never),
+                    ctx.mutate({
+                        mutation: mutations.save,
+                        input: undefined,
+                        toMessage: toMessage as never,
+                    }),
             },
             send,
             scope
@@ -299,14 +317,17 @@ describe('command runner: mutation results', () => {
 })
 
 describe('subscription keys', () => {
-    it('runs two every(1000) with different Messages (derived keys numbered by position)', () => {
+    it('runs two every({ ms: 1000 }) with different Messages (derived keys numbered by position)', () => {
         const sent: unknown[] = []
         const f = fakeDeps()
-        const runner = createSubscriptionRunner<unknown>(
-            (m) => sent.push(m),
-            f.deps
-        )
-        runner.update([every(1000, () => 'A'), every(1000, () => 'B')])
+        const runner = createSubscriptionRunner<unknown>({
+            send: (m) => sent.push(m),
+            deps: f.deps,
+        })
+        runner.update([
+            every({ ms: 1000, toMessage: () => 'A' }),
+            every({ ms: 1000, toMessage: () => 'B' }),
+        ])
         expect(runner.keys()).toEqual(['every:1000', 'every:1000#2'])
         expect(f.intervals.size).toBe(2)
         for (const tick of f.intervals.values()) tick()
@@ -315,14 +336,17 @@ describe('subscription keys', () => {
 
     it('includes the URL in an explicit channel key, so a new URL reconnects', () => {
         const f = fakeDeps()
-        const runner = createSubscriptionRunner<unknown>(() => {}, f.deps)
+        const runner = createSubscriptionRunner<unknown>({
+            send: () => {},
+            deps: f.deps,
+        })
         const feed = (url: string) =>
-            channel<unknown, unknown>(
+            channel<unknown, unknown>({
                 url,
-                (raw) => raw,
-                (v) => v,
-                { key: 'feed' }
-            )
+                decode: (raw) => raw,
+                toMessage: (v) => v,
+                key: 'feed',
+            })
         runner.update([feed('/live/a')])
         expect(runner.keys()).toEqual(['channel:/live/a:feed'])
         runner.update([feed('/live/b')])
@@ -334,11 +358,14 @@ describe('subscription keys', () => {
 
     it('throws on duplicate explicit keys in development', () => {
         const f = fakeDeps()
-        const runner = createSubscriptionRunner<unknown>(() => {}, f.deps)
+        const runner = createSubscriptionRunner<unknown>({
+            send: () => {},
+            deps: f.deps,
+        })
         expect(() =>
             runner.update([
-                every(1000, () => 1, { key: 'clock' }),
-                every(1000, () => 2, { key: 'clock' }),
+                every({ ms: 1000, toMessage: () => 1, key: 'clock' }),
+                every({ ms: 1000, toMessage: () => 2, key: 'clock' }),
             ])
         ).toThrow(/duplicate explicit key "every:1000:clock"/)
     })
@@ -393,15 +420,18 @@ describe('channel reconnect backoff (fake timers)', () => {
         return { deps, sockets, delays, advance }
     }
 
-    const sub = channel<unknown, unknown>(
-        '/live/feed',
-        (raw) => raw,
-        (v) => v
-    )
+    const sub = channel<unknown, unknown>({
+        url: '/live/feed',
+        decode: (raw) => raw,
+        toMessage: (v) => v,
+    })
 
     it('keeps backing off when the server accepts and closes at once (no reset on a brief open)', () => {
         const c = clockDeps(() => 1) // max jitter: delay = full step
-        const runner = createSubscriptionRunner<unknown>(() => {}, c.deps)
+        const runner = createSubscriptionRunner<unknown>({
+            send: () => {},
+            deps: c.deps,
+        })
         runner.update([sub])
         for (let i = 0; i < 7; i += 1) {
             const socket = c.sockets.at(-1)!
@@ -416,7 +446,10 @@ describe('channel reconnect backoff (fake timers)', () => {
 
     it('resets the backoff only after the socket stayed open STABLE_OPEN_MS', () => {
         const c = clockDeps(() => 1)
-        const runner = createSubscriptionRunner<unknown>(() => {}, c.deps)
+        const runner = createSubscriptionRunner<unknown>({
+            send: () => {},
+            deps: c.deps,
+        })
         runner.update([sub])
         for (let i = 0; i < 3; i += 1) {
             c.sockets.at(-1)!.onclose?.({})
@@ -432,11 +465,16 @@ describe('channel reconnect backoff (fake timers)', () => {
     })
 
     it('jitters each wait between half and all of the step', () => {
-        expect(jitteredDelay(8000, 0)).toBe(4000)
-        expect(jitteredDelay(8000, 0.5)).toBe(6000)
-        expect(jitteredDelay(8000, 0.999)).toBeLessThanOrEqual(8000)
+        expect(jitteredDelay({ step: 8000, random: 0 })).toBe(4000)
+        expect(jitteredDelay({ step: 8000, random: 0.5 })).toBe(6000)
+        expect(
+            jitteredDelay({ step: 8000, random: 0.999 })
+        ).toBeLessThanOrEqual(8000)
         const c = clockDeps(() => 0)
-        const runner = createSubscriptionRunner<unknown>(() => {}, c.deps)
+        const runner = createSubscriptionRunner<unknown>({
+            send: () => {},
+            deps: c.deps,
+        })
         runner.update([sub])
         c.sockets.at(-1)!.onclose?.({})
         c.advance(RECONNECT_MAX_MS)

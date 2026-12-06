@@ -14,7 +14,7 @@ import type { RoutePaths, RouteTable } from '../logic/route-table.ts'
  *   a navigation to new params of the same route updates them in place
  *   (fine-grained, the page stays mounted).
  * - `paths`: the table's matching data, for selectors that build links
- *   (`hrefFor(paths, route)`).
+ *   (`hrefFor({ table: paths, route })`).
  * - `sendNav`: the route model's `send`, so a page can navigate with a
  *   Message (`sendNav({ _tag: "Navigated", to })`).
  */

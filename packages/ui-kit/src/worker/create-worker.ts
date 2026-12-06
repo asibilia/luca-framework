@@ -88,13 +88,16 @@ export function createWorker<R>({
             nonce: null,
         })
         const html = await response.text()
-        const csp = contentSecurityPolicy(
-            { _tag: 'Hashes', scriptHashes: await scriptHashes(html) },
-            app.cspHosts
-        )
-        return withHeaders(new Response(html, response), {
-            ...BASE_HEADERS,
-            'Content-Security-Policy': csp,
+        const csp = contentSecurityPolicy({
+            policy: { _tag: 'Hashes', scriptHashes: await scriptHashes(html) },
+            hosts: app.cspHosts,
+        })
+        return withHeaders({
+            response: new Response(html, response),
+            headers: {
+                ...BASE_HEADERS,
+                'Content-Security-Policy': csp,
+            },
         })
     }
 
@@ -107,11 +110,11 @@ export function createWorker<R>({
             const routed = live?.(request, env)
             if (routed) return routed
 
-            const { kind, prelude, status } = await prepareAppRequest(
+            const { kind, prelude, status } = await prepareAppRequest({
                 app,
                 request,
-                env
-            )
+                env,
+            })
             if (kind._tag === 'NotFoundStatic') return notFoundResponse()
             if (
                 kind._tag === 'Page' &&
@@ -133,19 +136,22 @@ export function createWorker<R>({
                 renderMode: renderModeFor(kind),
             })
             const answered = stripDevHeaders(
-                withHeaders(response, {
-                    ...BASE_HEADERS,
-                    'Content-Security-Policy': contentSecurityPolicy(
-                        { _tag: 'Nonce', nonce },
-                        app.cspHosts
-                    ),
+                withHeaders({
+                    response,
+                    headers: {
+                        ...BASE_HEADERS,
+                        'Content-Security-Policy': contentSecurityPolicy({
+                            policy: { _tag: 'Nonce', nonce },
+                            hosts: app.cspHosts,
+                        }),
+                    },
                 })
             )
             if (kind._tag === 'ServerFunction')
                 return ensureCacheControl(answered)
-            const page = finishPage(answered, prelude)
+            const page = finishPage({ response: answered, prelude })
             return kind._tag === 'NotFoundPage' || status === 404
-                ? withStatus(page, 404)
+                ? withStatus({ response: page, status: 404 })
                 : page
         },
 
@@ -153,7 +159,7 @@ export function createWorker<R>({
             controller: { readonly cron: string },
             env: unknown
         ): Promise<void> {
-            await runScheduled(app, controller.cron, env)
+            await runScheduled({ app, cron: controller.cron, env })
         },
     }
 }

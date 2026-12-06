@@ -20,7 +20,7 @@
  *   equipItem: {
  *     description: "Equip an item in one gear slot of the shown plan (autosaves).",
  *     effect: "write",
- *     input: { slot: agentField.oneOf(GEAR_SLOTS, "Gear slot"), itemId: agentField.oneOf(ITEM_IDS, "Item id") },
+ *     input: { slot: agentField.oneOf({ values: GEAR_SLOTS, description: "Gear slot" }), itemId: agentField.oneOf({ values: ITEM_IDS, description: "Item id" }) },
  *     toMessage: (input, plan) => ({ _tag: "SlotEquipped", slot: input.slot, itemId: input.itemId, base: planBase(plan) }),
  *   },
  * });
@@ -65,24 +65,37 @@ export type AgentInputOf<S extends AgentInputSpec> = {
 
 /** Builders for action input fields (plain data). */
 export const agentField = {
-    oneOf: <const V extends string>(
-        values: readonly V[],
-        description: string
-    ): AgentOneOf<V> => ({
+    oneOf: <const V extends string>({
+        values,
+        description,
+    }: {
+        readonly values: readonly V[]
+        readonly description: string
+    }): AgentOneOf<V> => ({
         kind: 'oneOf',
         values,
         description,
     }),
-    text: (description: string, maxLength = 200): AgentText => ({
+    text: ({
+        description,
+        maxLength = 200,
+    }: {
+        readonly description: string
+        readonly maxLength?: number
+    }): AgentText => ({
         kind: 'text',
         maxLength,
         description,
     }),
-    int: (
-        description: string,
+    int: ({
+        description,
         min = 0,
-        max = Number.MAX_SAFE_INTEGER
-    ): AgentInt => ({
+        max = Number.MAX_SAFE_INTEGER,
+    }: {
+        readonly description: string
+        readonly min?: number
+        readonly max?: number
+    }): AgentInt => ({
         kind: 'int',
         min,
         max,
@@ -173,10 +186,13 @@ export type AgentInputCheck<T> =
  * Checks untrusted input against a spec: an object with exactly the spec's
  * fields, each of the right kind and range. Nothing is coerced.
  */
-export function checkAgentInput<S extends AgentInputSpec>(
-    spec: S,
-    raw: unknown
-): AgentInputCheck<AgentInputOf<S>> {
+export function checkAgentInput<S extends AgentInputSpec>({
+    spec,
+    raw,
+}: {
+    readonly spec: S
+    readonly raw: unknown
+}): AgentInputCheck<AgentInputOf<S>> {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
         return { _tag: 'Invalid', problems: ['input must be an object'] }
     }
@@ -231,10 +247,13 @@ export interface AgentToolDescriptor {
 }
 
 /** The manifest of one panel's actions. */
-export function agentToolDescriptors<Msg, Ctx>(
-    panel: string,
-    actions: AgentActions<Msg, Ctx>
-): AgentToolDescriptor[] {
+export function agentToolDescriptors<Msg, Ctx>({
+    panel,
+    actions,
+}: {
+    readonly panel: string
+    readonly actions: AgentActions<Msg, Ctx>
+}): AgentToolDescriptor[] {
     return Object.entries(actions).map(([name, spec]) => ({
         name: `${panel}.${name}`,
         description: spec.description,
@@ -256,13 +275,18 @@ export type AgentCallResult =
  * the panel's current context and sends it. The kit's surface and tests
  * share it.
  */
-export function runAgentAction<Msg, Ctx, S extends AgentInputSpec>(
-    spec: AgentActionSpec<Msg, Ctx, S>,
-    raw: unknown,
-    context: Ctx,
-    send: (msg: Msg) => void
-): AgentCallResult {
-    const checked = checkAgentInput(spec.input, raw)
+export function runAgentAction<Msg, Ctx, S extends AgentInputSpec>({
+    spec,
+    raw,
+    context,
+    send,
+}: {
+    readonly spec: AgentActionSpec<Msg, Ctx, S>
+    readonly raw: unknown
+    readonly context: Ctx
+    readonly send: (msg: Msg) => void
+}): AgentCallResult {
+    const checked = checkAgentInput({ spec: spec.input, raw })
     if (checked._tag === 'Invalid')
         return { _tag: 'Rejected', problems: checked.problems }
     const msg = spec.toMessage(checked.input, context)

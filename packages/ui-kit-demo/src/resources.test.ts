@@ -87,7 +87,7 @@ describe('one declaration (src/resources.ts) for Alchemy, the local config and t
         })
         expect(resources.liveRooms).toBe(LIVE_ROOMS)
         expect(read('alchemy.run.ts')).toContain(
-            'uiKitApp(resources, { appDir: import.meta.dirname })'
+            'uiKitApp({ resources, appDir: import.meta.dirname })'
         )
         for (const className of [
             resources.durableObjects.FEED_CHANNEL.className,

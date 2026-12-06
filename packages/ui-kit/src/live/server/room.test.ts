@@ -25,12 +25,12 @@ async function editor(
     user: LiveUser,
     access: 'Editor' | 'Reader'
 ) {
-    const socket = await connect(
+    const socket = await connect({
         core,
         fake,
-        roomRequest(BOARD, user, { doc: 'body', access })
-    )
-    const client = yClient(core, socket, 'body')
+        request: roomRequest({ room: BOARD, user, doc: 'body', access }),
+    })
+    const client = yClient({ core, socket, field: 'body' })
     client.start()
     await client.pump()
     return { socket, client }
@@ -39,9 +39,21 @@ async function editor(
 describe('live rooms: collaborative docs (Yjs)', () => {
     it("two clients converge; a reader's writes are refused; persist runs debounced and says `saved`", async () => {
         const t = roomSetup({ editors: new Set(['a', 'b']) })
-        const watcher = await connect(t.core, t.fake, roomRequest(BOARD, GUEST))
-        const a = await editor(t, member('a', 'Alice'), 'Editor')
-        const b = await editor(t, member('b', 'Bob'), 'Editor')
+        const watcher = await connect({
+            core: t.core,
+            fake: t.fake,
+            request: roomRequest({ room: BOARD, user: GUEST }),
+        })
+        const a = await editor(
+            t,
+            member({ userId: 'a', name: 'Alice' }),
+            'Editor'
+        )
+        const b = await editor(
+            t,
+            member({ userId: 'b', name: 'Bob' }),
+            'Editor'
+        )
         const r = await editor(t, GUEST, 'Reader')
 
         a.client.type(0, 'Alice-AAAA ')
@@ -78,7 +90,11 @@ describe('live rooms: collaborative docs (Yjs)', () => {
             { editors: new Set(['a']), seed: 'seeded ' },
             db
         )
-        const a = await editor(first, member('a', 'Alice'), 'Editor')
+        const a = await editor(
+            first,
+            member({ userId: 'a', name: 'Alice' }),
+            'Editor'
+        )
         expect(a.client.text()).toBe('seeded ')
         a.client.type(7, 'and edited')
         await a.client.pump()
@@ -93,7 +109,11 @@ describe('live rooms: collaborative docs (Yjs)', () => {
 
     it('compacts the update log and refuses writes past maxBytes', async () => {
         const t = roomSetup({ editors: new Set(['a']) })
-        const a = await editor(t, member('a', 'Alice'), 'Editor')
+        const a = await editor(
+            t,
+            member({ userId: 'a', name: 'Alice' }),
+            'Editor'
+        )
         for (let i = 0; i < 250; i += 1) {
             a.client.type(0, 'x')
             t.fake.advance(1000) // stay inside the token bucket
@@ -113,12 +133,19 @@ describe('live rooms: collaborative docs (Yjs)', () => {
     it("re-checks edit access on writes; a failed check closes the session's sockets (4403)", async () => {
         const editors = new Set(['a'])
         const t = roomSetup({ editors })
-        const presence = await connect(
-            t.core,
-            t.fake,
-            roomRequest(BOARD, member('a', 'Alice'))
+        const presence = await connect({
+            core: t.core,
+            fake: t.fake,
+            request: roomRequest({
+                room: BOARD,
+                user: member({ userId: 'a', name: 'Alice' }),
+            }),
+        })
+        const a = await editor(
+            t,
+            member({ userId: 'a', name: 'Alice' }),
+            'Editor'
         )
-        const a = await editor(t, member('a', 'Alice'), 'Editor')
         a.client.type(0, 'one')
         await a.client.pump()
         // Within 30 s of the Worker's check: no re-check.
@@ -138,8 +165,16 @@ describe('live rooms: collaborative docs (Yjs)', () => {
 
     it("relays awareness, and removes a closed socket's awareness for the others", async () => {
         const t = roomSetup({ editors: new Set(['a', 'b']) })
-        const a = await editor(t, member('a', 'Alice'), 'Editor')
-        const b = await editor(t, member('b', 'Bob'), 'Editor')
+        const a = await editor(
+            t,
+            member({ userId: 'a', name: 'Alice' }),
+            'Editor'
+        )
+        const b = await editor(
+            t,
+            member({ userId: 'b', name: 'Bob' }),
+            'Editor'
+        )
         a.client.announce({ name: 'Alice' })
         await a.client.pump()
         await b.client.pump()
@@ -156,7 +191,11 @@ describe('live rooms: collaborative docs (Yjs)', () => {
 
     it('a failing persist keeps the doc due (the alarm retries)', async () => {
         const t = roomSetup({ editors: new Set(['a']), persistFails: true })
-        const a = await editor(t, member('a', 'Alice'), 'Editor')
+        const a = await editor(
+            t,
+            member({ userId: 'a', name: 'Alice' }),
+            'Editor'
+        )
         a.client.type(0, 'x')
         await a.client.pump()
         t.fake.advance(1000)

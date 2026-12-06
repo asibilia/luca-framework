@@ -233,7 +233,7 @@ export function createRoomHub(deps: RoomHubDeps = browserDeps()): RoomHub {
             retry = deps.setTimeout(connect, delay)
         }
         const backoff = () => {
-            schedule(jitteredDelay(step, deps.random()))
+            schedule(jitteredDelay({ step, random: deps.random() }))
             step = Math.min(step * 2, LIVE_TIMING.RECONNECT_MAX_MS)
         }
         function connect(): void {

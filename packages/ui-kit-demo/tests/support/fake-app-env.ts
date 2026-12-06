@@ -56,10 +56,10 @@ export async function callProgram<A, E extends { readonly _tag: string }, R>(
     } = {}
 ) {
     const record: CallRecord = { sessionRead: false, cookies: [] }
-    const result = await runEffectResult(
-        program as never as Effect.Effect<A, E, never>,
-        AppLayer,
-        callServicesLayer(
+    const result = await runEffectResult({
+        effect: program as never as Effect.Effect<A, E, never>,
+        layer: AppLayer,
+        requestLayer: callServicesLayer(
             {
                 env: options.env ?? fakeAppEnv(),
                 ctx: options.ctx,
@@ -68,8 +68,8 @@ export async function callProgram<A, E extends { readonly _tag: string }, R>(
                 clientIp: options.clientIp,
             },
             record
-        )
-    )
+        ),
+    })
     return { result, record }
 }
 

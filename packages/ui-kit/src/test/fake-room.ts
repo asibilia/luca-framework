@@ -167,23 +167,23 @@ export function fakeRoom(db: Database = new Database(':memory:')): FakeRoom {
 let peerCounter = 0
 
 /** A request as the Worker route forwards it to the room. */
-export function roomRequest(
-    room: { readonly type: string; readonly key: string },
-    user: LiveUser,
-    options: {
-        readonly doc?: string
-        readonly access?: 'Editor' | 'Reader'
-    } = {}
-): Request {
+export function roomRequest({
+    room,
+    user,
+    doc,
+    access,
+}: {
+    readonly room: { readonly type: string; readonly key: string }
+    readonly user: LiveUser
+    readonly doc?: string
+    readonly access?: 'Editor' | 'Reader'
+}): Request {
     peerCounter += 1
     const identity: LiveIdentity = {
         peer: `peer-${peerCounter}`,
         user,
-        access: options.access ?? 'Reader',
-        socket:
-            options.doc === undefined
-                ? { _tag: 'Room' }
-                : { _tag: 'Doc', doc: options.doc },
+        access: access ?? 'Reader',
+        socket: doc === undefined ? { _tag: 'Room' } : { _tag: 'Doc', doc },
         room,
     }
     return new Request(`https://x/live/room/${room.type}/${room.key}`, {
@@ -192,11 +192,15 @@ export function roomRequest(
 }
 
 /** Connects through the core; returns the server-side socket (what the room holds). */
-export async function connect(
-    core: RoomCore,
-    fake: FakeRoom,
-    request: Request
-): Promise<FakeSocket> {
+export async function connect({
+    core,
+    fake,
+    request,
+}: {
+    readonly core: RoomCore
+    readonly fake: FakeRoom
+    readonly request: Request
+}): Promise<FakeSocket> {
     const before = fake.sockets.length
     const response = await core.fetch(request)
     if (fake.sockets.length === before)
@@ -204,11 +208,15 @@ export async function connect(
     return fake.sockets[fake.sockets.length - 1]!
 }
 
-export const member = (
-    userId: string,
-    name: string,
-    session = `sess-${userId}`
-): LiveUser => ({
+export const member = ({
+    userId,
+    name,
+    session = `sess-${userId}`,
+}: {
+    readonly userId: string
+    readonly name: string
+    readonly session?: string
+}): LiveUser => ({
     _tag: 'Member',
     userId,
     name,
@@ -221,7 +229,15 @@ export const GUEST: LiveUser = { _tag: 'Guest' }
  * answers the server's sync step 1, sends its own, forwards local updates,
  * and applies what the server sends. `pump()` delivers the server's frames.
  */
-export function yClient(core: RoomCore, socket: FakeSocket, field: string) {
+export function yClient({
+    core,
+    socket,
+    field,
+}: {
+    readonly core: RoomCore
+    readonly socket: FakeSocket
+    readonly field: string
+}) {
     const doc = new Y.Doc()
     const awareness = new awarenessProtocol.Awareness(doc)
     let read = 0

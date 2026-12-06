@@ -322,7 +322,10 @@ export function createDocProvider(
             retry = deps.setTimeout(connect, 0)
             return
         }
-        retry = deps.setTimeout(connect, jitteredDelay(step, deps.random()))
+        retry = deps.setTimeout(
+            connect,
+            jitteredDelay({ step, random: deps.random() })
+        )
         step = Math.min(step * 2, LIVE_TIMING.RECONNECT_MAX_MS)
     }
 
@@ -335,7 +338,10 @@ export function createDocProvider(
             ws = deps.openSocket(options.path)
         } catch (error) {
             console.error(`[collab] doc ${options.path} failed to open:`, error)
-            retry = deps.setTimeout(connect, jitteredDelay(step, deps.random()))
+            retry = deps.setTimeout(
+                connect,
+                jitteredDelay({ step, random: deps.random() })
+            )
             step = Math.min(step * 2, LIVE_TIMING.RECONNECT_MAX_MS)
             return
         }

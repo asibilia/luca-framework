@@ -3,7 +3,7 @@ import { defineRoom } from "./single-room.ts";
 import { LIVE_ROOMS } from "./live-rooms.ts";
 import { resolveUser } from "./auth.ts";
 
-export const rooms = createLiveRooms(LIVE_ROOMS, {
+export const rooms = createLiveRooms({ decl: LIVE_ROOMS, hooks: {
   resolveUser,
   types: {
     page: { key: (k: string) => k === "home" }, // expect
@@ -18,7 +18,7 @@ export const rooms = createLiveRooms(LIVE_ROOMS, {
       docs: {},
     },
   },
-});
+} });
 
 export const Lobby = defineRoom("lobby", { presence: true }); // expect
 

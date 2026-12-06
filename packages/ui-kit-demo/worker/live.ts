@@ -11,7 +11,10 @@ import { liveRoomHooks } from '../src/server/room-hooks.ts'
  * hooks). `createWorker` asks it first; the kit's dev side Worker asks it
  * under `vite dev`, with the dev server's origins.
  */
-export const liveRooms = createLiveRooms(LIVE_ROOMS, liveRoomHooks)
+export const liveRooms = createLiveRooms({
+    decl: LIVE_ROOMS,
+    hooks: liveRoomHooks,
+})
 
 export function routeLive(
     request: Request,

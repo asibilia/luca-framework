@@ -371,18 +371,21 @@ describe('closed-kit, zero-solid-js & query registry boundaries', () => {
 
     it('createQueryRegistry names entries from keys, stays lazy, and handles 0-arg, optional-arg, and required-arg queries', async () => {
         let calls = 0
-        const registry = createQueryRegistry('demo', {
-            health: async () => {
-                calls += 1
-                return ok({ status: 'ok' })
-            },
-            feed: async (tick?: number) => {
-                calls += 1
-                return ok({ tick: tick ?? 0 })
-            },
-            character: async (id: string) => {
-                calls += 1
-                return ok({ id })
+        const registry = createQueryRegistry({
+            id: 'demo',
+            queries: {
+                health: async () => {
+                    calls += 1
+                    return ok({ status: 'ok' })
+                },
+                feed: async (tick?: number) => {
+                    calls += 1
+                    return ok({ tick: tick ?? 0 })
+                },
+                character: async (id: string) => {
+                    calls += 1
+                    return ok({ id })
+                },
             },
         })
 

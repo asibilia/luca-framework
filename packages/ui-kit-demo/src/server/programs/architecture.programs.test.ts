@@ -35,8 +35,8 @@ describe('architecture feedback programs', () => {
                 },
             })
         )
-        const okRes = await runEffectResult(
-            submitArchitectureFeedbackProgram({
+        const okRes = await runEffectResult({
+            effect: submitArchitectureFeedbackProgram({
                 notes: 'Looks clean',
                 feedback_comments: [
                     {
@@ -48,19 +48,19 @@ describe('architecture feedback programs', () => {
                 ],
                 modified_snippets: [],
             }),
-            fakeFeedbackLayer
-        )
+            layer: fakeFeedbackLayer,
+        })
         expect(okRes._tag).toBe('Ok')
         expect(captured.length).toBe(1)
 
-        const errRes = await runEffectResult(
-            submitArchitectureFeedbackProgram({
+        const errRes = await runEffectResult({
+            effect: submitArchitectureFeedbackProgram({
                 notes: 'fail write',
                 feedback_comments: [],
                 modified_snippets: [],
             }),
-            fakeFeedbackLayer
-        )
+            layer: fakeFeedbackLayer,
+        })
         expect(errRes).toEqual({
             _tag: 'Err',
             error: { _tag: 'FeedbackWriteError', message: 'Disk full' },

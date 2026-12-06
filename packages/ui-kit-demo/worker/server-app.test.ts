@@ -23,8 +23,13 @@ describe("the demo's server app: page status, the sign-in guard and its pages", 
     it('/plans/<unknown> is 404, a known plan and other pages are 200; with no bindings a probe never claims 404', async () => {
         const env = fakeAppEnv()
         const statusOf = async (path: string, e: unknown = env) =>
-            (await prepareAppRequest(serverApp, new Request(at(path)), e))
-                .status
+            (
+                await prepareAppRequest({
+                    app: serverApp,
+                    request: new Request(at(path)),
+                    env: e,
+                })
+            ).status
         expect(await statusOf('/plans/nope')).toBe(404)
         expect(await statusOf('/plans/nope?tab=stats')).toBe(404)
         expect(await statusOf('/plans/voltar-main')).toBe(200)
@@ -42,11 +47,11 @@ describe("the demo's server app: page status, the sign-in guard and its pages", 
     it('/account without a session redirects to sign-in with ?next=; with one it renders privately', async () => {
         const db = fakeDemoD1()
         const env = fakeAppEnv({ DB: db })
-        const anonymous = await prepareAppRequest(
-            serverApp,
-            new Request(at('/account?tab=x')),
-            env
-        )
+        const anonymous = await prepareAppRequest({
+            app: serverApp,
+            request: new Request(at('/account?tab=x')),
+            env,
+        })
         expect(anonymous.prelude._tag).toBe('Respond')
         if (anonymous.prelude._tag === 'Respond') {
             expect(anonymous.prelude.response.status).toBe(303)
@@ -59,25 +64,26 @@ describe("the demo's server app: page status, the sign-in guard and its pages", 
             signInProgram({ display_name: 'Voltar' }),
             { env }
         )
-        const page = await prepareAppRequest(
-            serverApp,
-            withCookie(at('/account'), signed.record.cookies[0]!),
-            env
-        )
+        const page = await prepareAppRequest({
+            app: serverApp,
+            request: withCookie(at('/account'), signed.record.cookies[0]!),
+            env,
+        })
         expect(page.prelude).toMatchObject({
             _tag: 'Render',
             session: { _tag: 'SignedIn' },
         })
         expect(
-            finishPage(new Response('<html>'), page.prelude).headers.get(
-                'Cache-Control'
-            )
+            finishPage({
+                response: new Response('<html>'),
+                prelude: page.prelude,
+            }).headers.get('Cache-Control')
         ).toBe('private, no-store')
     })
 
     it("classifies the demo's paths: its pages, the NotFound page, static 404s", () => {
         const kind = (path: string, method = 'GET') =>
-            classifyPath(routes, path, method)
+            classifyPath({ routes, pathname: path, method })
         expect(kind('/')).toMatchObject({
             _tag: 'Page',
             route: { tag: 'LiveDemo', auth: 'public' },

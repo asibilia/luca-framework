@@ -245,10 +245,13 @@ async function cold(appDir: string, runs: number, path: string): Promise<void> {
 }
 
 /** `ui-kit measure-cpu [path] [count]` or `ui-kit measure-cpu --cold [runs] [path]`. */
-export async function measureCpu(
-    appDir: string,
-    args: readonly string[]
-): Promise<void> {
+export async function measureCpu({
+    appDir,
+    args,
+}: {
+    readonly appDir: string
+    readonly args: readonly string[]
+}): Promise<void> {
     if (args[0] === '--cold') {
         await cold(appDir, Number(args[1] ?? 5), args[2] ?? '/')
     } else {

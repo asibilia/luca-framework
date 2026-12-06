@@ -4,9 +4,11 @@ import { calleeName, isFunction, unwrap } from '../ast.js'
  * Live rooms (framework-rules.md, "Multiplayer"): permissions are a
  * framework hook, not a fixed policy. Every room type the app wires up
  * supplies `authorize(user, room, action)`. The kit API
- * (`@alecsibilia/ui-kit/live/server`): `createLiveRooms(LIVE_ROOMS, { resolveUser,
- * types: { page: { authorize, key }, plan: { authorize, docs } } })`.
- * Checked: the options object of a room factory call (option `factories`;
+ * (`@alecsibilia/ui-kit/live/server`): `createLiveRooms({ decl: LIVE_ROOMS,
+ * hooks: { resolveUser, types: { page: { authorize, key }, plan: {
+ * authorize, docs } } } })`.
+ * Checked: the hooks of a room factory call (its `hooks` property, or its
+ * options object when it has none; option `factories`;
  * default `createLiveRooms`, plus `createRoomObject` / `defineRoom` /
  * `defineLiveRoom` for single-room helpers), and any object literal typed
  * as the hooks (option `hookTypes`; default `LiveRoomsHooks`: `const hooks:
@@ -144,11 +146,15 @@ export default {
             CallExpression: (node) => {
                 const factory = calleeName(node.callee)
                 if (!factories.has(factory)) return
-                const options = node.arguments
+                const first = node.arguments
                     .map(unwrap)
                     .find((a) => a?.type === 'ObjectExpression')
+                // The kit's object form: `{ decl, hooks }`; the hooks are
+                // checked when inline, else where they are declared (typed hooks).
+                const hooksProp = first && findProperty(first, 'hooks')
+                const options = hooksProp ? unwrap(hooksProp.value) : first
                 // An identifier argument is checked where it is declared (typed hooks).
-                if (!options) return
+                if (options?.type !== 'ObjectExpression') return
                 const name = node.arguments
                     .map(unwrap)
                     .find(

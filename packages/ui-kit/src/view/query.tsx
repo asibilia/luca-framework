@@ -183,7 +183,7 @@ function QueryOutcomePublisher(props: {
  *   pending={<Spinner />} ok={(c) => <Text>{c.name}</Text>} />
  *
  * // Exhaustive in-place error views; retry = a Message whose update returns
- * // plannerRefetch("simStats") (a kit Refetch Command)
+ * // plannerRefetch({ name: "simStats" }) (a kit Refetch Command)
  * <Query query={plannerQueries.simStats} input={{}}
  *   pending={<Spinner />} ok={(s) => <Text>{s.runNumber}</Text>}
  *   error={{

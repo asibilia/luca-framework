@@ -41,7 +41,10 @@ import {
 export const loadViewer = GET(
     async (): Promise<ResultValue<Viewer, ViewerLoadError>> => {
         'use server'
-        return runRead(PRIVATE_READ, getViewerProgram(undefined))
+        return runRead({
+            policy: PRIVATE_READ,
+            program: getViewerProgram(undefined),
+        })
     }
 )
 
@@ -49,7 +52,10 @@ export const loadViewer = GET(
 export const loadAccount = GET(
     async (): Promise<ResultValue<Account, AccountLoadError>> => {
         'use server'
-        return runRead(PRIVATE_READ, getAccountProgram(undefined))
+        return runRead({
+            policy: PRIVATE_READ,
+            program: getAccountProgram(undefined),
+        })
     }
 )
 

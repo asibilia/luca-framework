@@ -55,9 +55,9 @@ export async function main(args: readonly string[]): Promise<number> {
             return 0
         }
         case 'preview':
-            return preview(appDir, rest)
+            return preview({ appDir, args: rest })
         case 'measure-cpu':
-            await measureCpu(appDir, rest)
+            await measureCpu({ appDir, args: rest })
             return 0
         case 'check': {
             const problems = checkApp(appDir)
@@ -75,7 +75,7 @@ export async function main(args: readonly string[]): Promise<number> {
                 console.error('usage: ui-kit feature <name>')
                 return 1
             }
-            for (const file of featureFiles(appDir, name)) console.log(file)
+            for (const file of featureFiles({ appDir, name })) console.log(file)
             return 0
         }
         default:

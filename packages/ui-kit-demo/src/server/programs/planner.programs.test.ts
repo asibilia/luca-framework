@@ -56,24 +56,24 @@ describe('planner programs with swappable test Layers', () => {
             })
         )
 
-        const loaded = await runEffectResult(
-            getPlanProgram('voltar-main'),
-            fakePlanLayer
-        )
+        const loaded = await runEffectResult({
+            effect: getPlanProgram('voltar-main'),
+            layer: fakePlanLayer,
+        })
         expect(loaded._tag).toBe('Ok')
         if (loaded._tag === 'Ok') {
             expect(loaded.value.character_name).toBe('FakeVoltar')
             expect(loaded.value.version).toBe(7)
         }
 
-        const conflicted = await runEffectResult(
-            saveDraftProgram({
+        const conflicted = await runEffectResult({
+            effect: saveDraftProgram({
                 plan_id: 'voltar-main',
                 version: 7,
                 slots: EMPTY_SLOTS,
             }),
-            fakePlanLayer
-        )
+            layer: fakePlanLayer,
+        })
         expect(conflicted._tag).toBe('Err')
         if (conflicted._tag === 'Err') {
             expect(conflicted.error._tag).toBe('SaveConflict')
@@ -107,10 +107,10 @@ describe('planner programs with swappable test Layers', () => {
             })
         )
 
-        const missing = await runEffectResult(
-            getPlanProgram('unknown'),
-            fakeNotFoundLayer
-        )
+        const missing = await runEffectResult({
+            effect: getPlanProgram('unknown'),
+            layer: fakeNotFoundLayer,
+        })
         expect(missing).toEqual({
             _tag: 'Err',
             error: {
@@ -121,10 +121,10 @@ describe('planner programs with swappable test Layers', () => {
         })
 
         for (const raw of [{ invalid: true }, { plan_id: 'x', version: 1 }]) {
-            const invalid = await runEffectResult(
-                saveDraftProgram(raw),
-                fakeNotFoundLayer
-            )
+            const invalid = await runEffectResult({
+                effect: saveDraftProgram(raw),
+                layer: fakeNotFoundLayer,
+            })
             expect(invalid._tag).toBe('Err')
             if (invalid._tag === 'Err') {
                 expect(invalid.error._tag).toBe('ValidationFailed')
@@ -133,10 +133,10 @@ describe('planner programs with swappable test Layers', () => {
                 )
             }
         }
-        const empty = await runEffectResult(
-            getPlanProgram(''),
-            fakeNotFoundLayer
-        )
+        const empty = await runEffectResult({
+            effect: getPlanProgram(''),
+            layer: fakeNotFoundLayer,
+        })
         expect(empty).toMatchObject({
             _tag: 'Err',
             error: { _tag: 'ValidationFailed' },
@@ -157,10 +157,10 @@ describe('planner programs with swappable test Layers', () => {
             })
         )
         expect(
-            await runEffectResult(
-                getCharacterProgram('nobody'),
-                fakeCharacterLayer
-            )
+            await runEffectResult({
+                effect: getCharacterProgram('nobody'),
+                layer: fakeCharacterLayer,
+            })
         ).toEqual({
             _tag: 'Err',
             error: {
@@ -170,10 +170,10 @@ describe('planner programs with swappable test Layers', () => {
             },
         })
 
-        const fromLive = await runEffectResult(
-            getCharacterProgram('nobody'),
-            CharacterRepo.layer
-        )
+        const fromLive = await runEffectResult({
+            effect: getCharacterProgram('nobody'),
+            layer: CharacterRepo.layer,
+        })
         expect(fromLive).toMatchObject({
             _tag: 'Err',
             error: { _tag: 'CharacterNotFound', character_id: 'nobody' },

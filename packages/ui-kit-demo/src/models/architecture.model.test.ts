@@ -144,7 +144,10 @@ describe('architecture.model (0ms Foldkit stepped story tests)', () => {
             })
             .expectModel((m) => expect(m.drafts['snip-model']).toBe(edited))
             .expectCommands([
-                writeStorage(draftStorageKey('snip-model'), edited),
+                writeStorage({
+                    key: draftStorageKey('snip-model'),
+                    value: edited,
+                }),
             ])
             // Step away and back — draft persists
             .send({ _tag: 'NextStep', totalSnippets: 2 })
@@ -153,7 +156,12 @@ describe('architecture.model (0ms Foldkit stepped story tests)', () => {
             // Reset clears draft
             .send({ _tag: 'SnippetReset', snippetId: 'snip-model' })
             .expectModel((m) => expect(m.drafts['snip-model']).toBeUndefined())
-            .expectCommands([writeStorage(draftStorageKey('snip-model'), null)])
+            .expectCommands([
+                writeStorage({
+                    key: draftStorageKey('snip-model'),
+                    value: null,
+                }),
+            ])
     })
 
     it('blocks empty submit, submits extracted feedback comments & notes, and handles receipt', () => {
@@ -233,7 +241,11 @@ describe('architecture init Command (local drafts, no onReady)', () => {
         const [model, commands] = initArchitecture()
         expect(model).toEqual(initialArchitectureModel)
         expect(commands).toEqual([
-            readStorage([NOTES_KEY], localDraftsRead, [DRAFT_KEY_PREFIX]),
+            readStorage({
+                keys: [NOTES_KEY],
+                toMessage: localDraftsRead,
+                prefixes: [DRAFT_KEY_PREFIX],
+            }),
         ])
 
         story(updateArchitecture, model)
@@ -266,9 +278,9 @@ describe('architecture init Command (local drafts, no onReady)', () => {
                 expect(m.drafts['snip-view']).toBe('// typed first')
             )
             .send({ _tag: 'NotesChanged', notes: 'n' })
-            .expectCommands([writeStorage(NOTES_KEY, 'n')])
+            .expectCommands([writeStorage({ key: NOTES_KEY, value: 'n' })])
             .send({ _tag: 'NotesChanged', notes: '' })
-            .expectCommands([writeStorage(NOTES_KEY, null)])
+            .expectCommands([writeStorage({ key: NOTES_KEY, value: null })])
     })
 
     it('decides a failed SubmitFinished in update', () => {
@@ -297,9 +309,11 @@ describe('@our/kit router helpers', () => {
         expect(normalizePathname('/architecture?tab=1#top')).toBe(
             '/architecture'
         )
-        expect(resolveRoute('/architecture/', routes, '/')).toBe(
-            '/architecture'
-        )
-        expect(resolveRoute('/unknown', routes, '/')).toBe('/')
+        expect(
+            resolveRoute({ pathname: '/architecture/', routes, fallback: '/' })
+        ).toBe('/architecture')
+        expect(
+            resolveRoute({ pathname: '/unknown', routes, fallback: '/' })
+        ).toBe('/')
     })
 })

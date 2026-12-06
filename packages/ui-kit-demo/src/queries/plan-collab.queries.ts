@@ -6,7 +6,10 @@ import {
 } from '../server/functions/plan-collab.server.ts'
 
 /** Plan collaboration reads (`"planCollab/<name>"`). */
-export const planCollabQueries = createQueryRegistry('planCollab', {
-    members: loadPlanMembers,
-    notes: loadPlanNotes,
+export const planCollabQueries = createQueryRegistry({
+    id: 'planCollab',
+    queries: {
+        members: loadPlanMembers,
+        notes: loadPlanNotes,
+    },
 })

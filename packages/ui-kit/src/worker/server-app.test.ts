@@ -18,7 +18,7 @@ describe('prepareAppRequest: classify, prelude, page status', () => {
         const app = fixtureServerApp()
         const env = fixtureEnv()
         const statusOf = async (path: string) =>
-            (await prepareAppRequest(app, at(path), env)).status
+            (await prepareAppRequest({ app, request: at(path), env })).status
         expect(await statusOf('/plans/missing')).toBe(404)
         expect(await statusOf('/plans/missing?tab=stats')).toBe(404)
         expect(await statusOf('/plans/voltar-main')).toBe(200)
@@ -30,11 +30,11 @@ describe('prepareAppRequest: classify, prelude, page status', () => {
 
     it('an auth-required page without a session answers the redirect and runs no probe; with one it resolves from the D1 binding', async () => {
         const app = fixtureServerApp()
-        const redirected = await prepareAppRequest(
+        const redirected = await prepareAppRequest({
             app,
-            at('/account'),
-            fixtureEnv()
-        )
+            request: at('/account'),
+            env: fixtureEnv(),
+        })
         expect(redirected.kind._tag).toBe('Page')
         expect(redirected.prelude._tag).toBe('Respond')
         expect(redirected.status).toBe(200)
@@ -45,7 +45,11 @@ describe('prepareAppRequest: classify, prelude, page status', () => {
             url: 'http://127.0.0.1:4849/account',
             user_id: 'u-voltar',
         })
-        const signedIn = await prepareAppRequest(app, request, fixtureEnv(db))
+        const signedIn = await prepareAppRequest({
+            app,
+            request,
+            env: fixtureEnv(db),
+        })
         expect(signedIn.prelude).toMatchObject({
             _tag: 'Render',
             session: { _tag: 'SignedIn' },
@@ -59,9 +63,9 @@ describe('prepareAppRequest: classify, prelude, page status', () => {
             url: 'http://127.0.0.1:4849/account',
             user_id: 'u-voltar',
         })
-        await expect(prepareAppRequest(app, request, {})).rejects.toThrow(
-            'D1 binding `DB`'
-        )
+        await expect(
+            prepareAppRequest({ app, request, env: {} })
+        ).rejects.toThrow('D1 binding `DB`')
     })
 })
 
@@ -94,11 +98,15 @@ describe('runScheduled', () => {
             ).n
         const quiet = spyOn(console, 'info').mockImplementation(() => {})
 
-        await runScheduled(app, APP_CRON, fixtureEnv(db))
+        await runScheduled({ app, cron: APP_CRON, env: fixtureEnv(db) })
         expect(ran).toEqual([APP_CRON])
         expect(count()).toBe(4)
 
-        await runScheduled(app, DEFAULT_SESSIONS_CRON, fixtureEnv(db))
+        await runScheduled({
+            app,
+            cron: DEFAULT_SESSIONS_CRON,
+            env: fixtureEnv(db),
+        })
         quiet.mockRestore()
         expect(ran).toEqual([APP_CRON])
         expect(db.db.query('SELECT user_id FROM sessions').all()).toEqual([

@@ -19,10 +19,14 @@ export function createPlanMembersCommands(
 ): CommandHandlers<PlanMembersCommand, PlanMembersMsg> {
     return {
         SubmitInvite: (cmd, ctx) => {
-            ctx.mutate(api.mutations.invite, cmd.input, (result) => ({
-                _tag: 'InviteFinished',
-                result,
-            }))
+            ctx.mutate({
+                mutation: api.mutations.invite,
+                input: cmd.input,
+                toMessage: (result) => ({
+                    _tag: 'InviteFinished',
+                    result,
+                }),
+            })
         },
     }
 }

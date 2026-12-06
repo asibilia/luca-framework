@@ -6,16 +6,20 @@ import { err, ok } from '../logic/result.ts'
 
 /* What a GET read's cache policy and outcome become as response headers. */
 
-const shared = sharedRead<{ readonly id: string }>(10, 60, (value) => [
-    'thing',
-    `thing:${value.id}`,
-    'bad tag\n',
-])
+const shared = sharedRead<{ readonly id: string }>({
+    maxAgeSec: 10,
+    staleWhileRevalidateSec: 60,
+    tags: (value) => ['thing', `thing:${value.id}`, 'bad tag\n'],
+})
 
 describe('read caching (readCacheHeaders)', () => {
     it('shared Ok: edge TTL in CDN-Cache-Control, browsers revalidate, tagged (bad tags dropped)', () => {
         expect(
-            readCacheHeaders(shared, ok({ id: 'a' }), { sessionRead: false })
+            readCacheHeaders({
+                policy: shared,
+                result: ok({ id: 'a' }),
+                read: { sessionRead: false },
+            })
         ).toEqual({
             'Cache-Control': 'no-cache',
             'CDN-Cache-Control':
@@ -26,18 +30,30 @@ describe('read caching (readCacheHeaders)', () => {
 
     it('a read that touched the session is private, no-store whatever the policy', () => {
         expect(
-            readCacheHeaders(shared, ok({ id: 'a' }), { sessionRead: true })
+            readCacheHeaders({
+                policy: shared,
+                result: ok({ id: 'a' }),
+                read: { sessionRead: true },
+            })
         ).toEqual({ 'Cache-Control': 'private, no-store' })
     })
 
     it('errors and private policies are never cached', () => {
         expect(
-            readCacheHeaders(shared, err({ _tag: 'X' }), {
-                sessionRead: false,
+            readCacheHeaders({
+                policy: shared,
+                result: err({ _tag: 'X' }),
+                read: {
+                    sessionRead: false,
+                },
             })
         ).toEqual({ 'Cache-Control': 'no-store' })
         expect(
-            readCacheHeaders(PRIVATE_READ, ok(1), { sessionRead: false })
+            readCacheHeaders({
+                policy: PRIVATE_READ,
+                result: ok(1),
+                read: { sessionRead: false },
+            })
         ).toEqual({ 'Cache-Control': 'private, no-store' })
     })
 })

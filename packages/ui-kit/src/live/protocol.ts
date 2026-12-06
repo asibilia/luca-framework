@@ -138,7 +138,13 @@ export const LIVE_TIMING = {
 export const CURSOR_FLUSH_MS = LIVE_TIMING.CURSOR_FLUSH_MS
 
 /** A room id: `type:key`. */
-export function roomIdOf(type: string, key: string): string {
+export function roomIdOf({
+    type,
+    key,
+}: {
+    readonly type: string
+    readonly key: string
+}): string {
     return `${type}:${key}`
 }
 
@@ -175,25 +181,27 @@ export type CursorRoomRef = RoomRef<string, true>
  *
  * @example
  * ```ts
- * const room = roomRef(LIVE_ROOMS, "plan", planId); // roomRef(LIVE_ROOMS, "nope", x) is a type error
+ * const room = roomRef({ decl: LIVE_ROOMS, type: "plan", key: planId }); // roomRef({ decl: LIVE_ROOMS, type: "nope", key: x }) is a type error
  * room.path; // "/live/room/plan/voltar-main"
  * room.cursors; // true (type: true), from `plan: { cursors: true }`
  * ```
  */
-export function roomRef<D extends AnyLiveRoomsDecl, T extends RoomTypeOf<D>>(
-    decl: D,
-    type: T,
-    key: string
-): RoomRef<T, CursorsOf<D, T>> {
+export function roomRef<D extends AnyLiveRoomsDecl, T extends RoomTypeOf<D>>({
+    decl,
+    type,
+    key,
+}: {
+    readonly decl: D
+    readonly type: T
+    readonly key: string
+}): RoomRef<T, CursorsOf<D, T>> {
     return {
         type,
         key,
-        id: roomIdOf(type, key),
+        id: roomIdOf({ type, key }),
         path: `${LIVE_ROOM_PATH}${type}/${encodeURIComponent(key)}`,
-        cursors: (roomCapabilities(decl, type)?.cursors ?? false) as CursorsOf<
-            D,
-            T
-        >,
+        cursors: (roomCapabilities({ decl, type })?.cursors ??
+            false) as CursorsOf<D, T>,
     }
 }
 
@@ -209,20 +217,24 @@ export interface DocRef {
 }
 
 /**
- * A declared doc of a declared room type. `docRef(LIVE_ROOMS, pageRoom, "notes")`
+ * A declared doc of a declared room type. `docRef({ decl: LIVE_ROOMS, room: pageRoom, doc: "notes" })`
  * (a type with no docs) and an undeclared doc name are type errors.
  *
  * @example
  * ```ts
- * const notes = docRef(LIVE_ROOMS, planRoom("voltar-main"), "notes");
+ * const notes = docRef({ decl: LIVE_ROOMS, room: planRoom("voltar-main"), doc: "notes" });
  * notes.path; // "/live/room/plan/voltar-main/doc/notes"
  * ```
  */
-export function docRef<D extends AnyLiveRoomsDecl, T extends DocRoomTypeOf<D>>(
-    _decl: D,
-    room: RoomRef<T>,
-    doc: DocNameOf<D, T>
-): DocRef {
+export function docRef<D extends AnyLiveRoomsDecl, T extends DocRoomTypeOf<D>>({
+    decl: _decl,
+    room,
+    doc,
+}: {
+    readonly decl: D
+    readonly room: RoomRef<T>
+    readonly doc: DocNameOf<D, T>
+}): DocRef {
     return { room, doc, path: `${room.path}/doc/${doc}` }
 }
 
@@ -234,11 +246,15 @@ export function docRef<D extends AnyLiveRoomsDecl, T extends DocRoomTypeOf<D>>(
 export function docSocket<
     D extends AnyLiveRoomsDecl,
     T extends DocRoomTypeOf<D>,
->(
-    _decl: D,
-    room: RoomRef<T>,
-    doc: DocNameOf<D, T>
-): {
+>({
+    decl: _decl,
+    room,
+    doc,
+}: {
+    readonly decl: D
+    readonly room: RoomRef<T>
+    readonly doc: DocNameOf<D, T>
+}): {
     readonly serverPath: string
     readonly roomname: string
     readonly path: string
@@ -292,11 +308,14 @@ export function parseLivePath(pathname: string): LivePath | 'Bad' | undefined {
 }
 
 /** Whether a parsed path names a declared type (and, for a doc socket, a declared doc). */
-export function isDeclaredPath(
-    decl: AnyLiveRoomsDecl,
-    path: LivePath
-): boolean {
-    const caps = roomCapabilities(decl, path.type)
+export function isDeclaredPath({
+    decl,
+    path,
+}: {
+    readonly decl: AnyLiveRoomsDecl
+    readonly path: LivePath
+}): boolean {
+    const caps = roomCapabilities({ decl, type: path.type })
     if (!caps) return false
     return path._tag === 'Room' || caps.docs.includes(path.doc)
 }
@@ -323,10 +342,13 @@ export const MAX_CURSOR_FRAME = 24
  * @param xFraction - 0..1 across the surface's width
  * @param yPx - CSS px down from the surface's top
  */
-export function encodeCursor(
-    xFraction: number,
-    yPx: number
-): string | undefined {
+export function encodeCursor({
+    xFraction,
+    yPx,
+}: {
+    readonly xFraction: number
+    readonly yPx: number
+}): string | undefined {
     if (
         !(xFraction >= 0 && xFraction <= 1) ||
         !(yPx >= 0 && yPx < CURSOR_Y_MAX)

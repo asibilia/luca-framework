@@ -119,7 +119,7 @@ src/server/functions/planner.server.ts  programs/planner.programs.ts  services/p
 
 **What layer-first costs.** One feature is spread over up to a dozen folders; deleting or reviewing it means visiting each; a PR's diff is scattered; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
 
-**Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp(resources, { appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
+**Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp({ resources, appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 
 ## Import boundaries
 

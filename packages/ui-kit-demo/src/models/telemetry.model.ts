@@ -45,8 +45,11 @@ function requestMode(
     return [
         model,
         [
-            plannerRefetch('simStats', {
-                simulate_overload: mode === TelemetryMode.SimulatedError,
+            plannerRefetch({
+                name: 'simStats',
+                input: {
+                    simulate_overload: mode === TelemetryMode.SimulatedError,
+                },
             }),
         ],
     ]

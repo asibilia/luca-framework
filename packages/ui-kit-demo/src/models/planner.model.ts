@@ -82,7 +82,7 @@ export type Draft = { readonly _tag: 'None' } | EditingDraft
 /**
  * An edit in progress: the slots on screen (`slots`) and the server's slots
  * at the draft's `version` (`baseSlots`), so a conflicted save can be
- * rebased field by field (`rebaseDraft(baseSlots, slots, server.slots)`).
+ * rebased field by field (`rebaseDraft({ base: baseSlots, mine: slots, theirs: server.slots })`).
  */
 export type EditingDraft = {
     readonly _tag: 'Editing'
@@ -305,7 +305,10 @@ function saveConflicted(
                 message: `Someone saved v${conflict.actual_version} first. Your edits are kept; putting them on top of it...`,
             },
         },
-        [{ _tag: 'CancelAutosave' }, refetchPlanner('plan', conflict.plan_id)],
+        [
+            { _tag: 'CancelAutosave' },
+            refetchPlanner({ name: 'plan', input: conflict.plan_id }),
+        ],
     ]
 }
 
@@ -319,7 +322,11 @@ function rebaseOnto(
     draft: EditingDraft,
     plan: GearPlan
 ): readonly [PlanModel, readonly PlanCommand[]] {
-    const rebased = rebaseDraft(draft.baseSlots, draft.slots, plan.slots)
+    const rebased = rebaseDraft({
+        base: draft.baseSlots,
+        mine: draft.slots,
+        theirs: plan.slots,
+    })
     if (rebased.unchanged) {
         return [
             {
@@ -440,7 +447,7 @@ function reconcilePlan(
     if (
         draft &&
         model.saveState._tag === 'Rebasing' &&
-        caughtUpWith(model.saveState, plan)
+        caughtUpWith({ conflict: model.saveState, server: plan })
     ) {
         return rebaseOnto(model, draft, plan)
     }
@@ -492,7 +499,10 @@ export const plannerAgent = agentActions<PlanMessage, GearPlan>()({
             'Equip a catalog item in its gear slot on the plan shown (the slot follows from the item). The planner autosaves 1.5 s after the last edit.',
         effect: 'write',
         input: {
-            itemId: agentField.oneOf(ITEM_IDS, 'Catalog item id to equip'),
+            itemId: agentField.oneOf({
+                values: ITEM_IDS,
+                description: 'Catalog item id to equip',
+            }),
         },
         toMessage: (input, plan) => ({
             _tag: 'SlotEquipped',
@@ -505,7 +515,12 @@ export const plannerAgent = agentActions<PlanMessage, GearPlan>()({
         description:
             'Empty one gear slot on the plan shown (autosaves like an edit).',
         effect: 'write',
-        input: { slot: agentField.oneOf(GEAR_SLOTS, 'Gear slot to empty') },
+        input: {
+            slot: agentField.oneOf({
+                values: GEAR_SLOTS,
+                description: 'Gear slot to empty',
+            }),
+        },
         toMessage: (input, plan) => ({
             _tag: 'SlotRemoved',
             slot: input.slot,

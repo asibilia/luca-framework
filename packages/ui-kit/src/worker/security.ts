@@ -51,10 +51,13 @@ export type InlinePolicy =
  * the UI kit's `style` attributes (BarChart widths), which nonces and
  * hashes can't cover.
  */
-export function contentSecurityPolicy(
-    policy: InlinePolicy,
-    hosts: CspHosts = DEFAULT_CSP_HOSTS
-): string {
+export function contentSecurityPolicy({
+    policy,
+    hosts = DEFAULT_CSP_HOSTS,
+}: {
+    readonly policy: InlinePolicy
+    readonly hosts?: CspHosts
+}): string {
     const scriptSources =
         policy._tag === 'Nonce'
             ? [`'nonce-${policy.nonce}'`]
@@ -136,10 +139,13 @@ export async function scriptHashes(html: string): Promise<string[]> {
 }
 
 /** Copies `response` with `headers` added (Worker responses' headers may be immutable). */
-export function withHeaders(
-    response: Response,
-    headers: Readonly<Record<string, string>>
-): Response {
+export function withHeaders({
+    response,
+    headers,
+}: {
+    readonly response: Response
+    readonly headers: Readonly<Record<string, string>>
+}): Response {
     const copy = new Response(response.body, response)
     for (const [name, value] of Object.entries(headers)) {
         copy.headers.set(name, value)
@@ -148,7 +154,13 @@ export function withHeaders(
 }
 
 /** The same response with another status (the body still streams). */
-export function withStatus(response: Response, status: number): Response {
+export function withStatus({
+    response,
+    status,
+}: {
+    readonly response: Response
+    readonly status: number
+}): Response {
     return new Response(response.body, { status, headers: response.headers })
 }
 

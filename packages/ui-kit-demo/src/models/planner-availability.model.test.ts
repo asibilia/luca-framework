@@ -108,58 +108,64 @@ describe('planner availability (Way 2: character query outcomes -> planner Messa
             outcome,
         })
         expect(
-            messageForOutcome(
-                plannerListens,
-                character({
+            messageForOutcome({
+                listens: plannerListens,
+                event: character({
                     _tag: 'Failed',
                     error: {
                         _tag: 'CharacterNotFound',
                         characterId: 'x',
                         message: 'nope',
                     } as never,
-                })
-            )
+                }),
+            })
         ).toEqual({
             _tag: 'CharacterUnavailable',
             reason: 'CharacterNotFound',
             detail: 'nope',
         })
         expect(
-            messageForOutcome(
-                plannerListens,
-                character({
+            messageForOutcome({
+                listens: plannerListens,
+                event: character({
                     _tag: 'Failed',
                     error: {
                         _tag: 'Unexpected',
                         message: 'Something went wrong.',
                     } as never,
-                })
-            )
+                }),
+            })
         ).toEqual({
             _tag: 'CharacterUnavailable',
             reason: 'Unexpected',
             detail: 'Something went wrong.',
         })
         expect(
-            messageForOutcome(
-                plannerListens,
-                character({ _tag: 'Succeeded', value: {} })
-            )
+            messageForOutcome({
+                listens: plannerListens,
+                event: character({ _tag: 'Succeeded', value: {} }),
+            })
         ).toEqual({ _tag: 'CharacterAvailable' })
         // Queries the planner does not listen to produce no Message
         expect(
-            messageForOutcome(plannerListens, {
-                queryId: 'planner/simStats',
-                inputKey: '',
-                outcome: { _tag: 'Succeeded', value: {} },
+            messageForOutcome({
+                listens: plannerListens,
+                event: {
+                    queryId: 'planner/simStats',
+                    inputKey: '',
+                    outcome: { _tag: 'Succeeded', value: {} },
+                },
             })
         ).toBeUndefined()
         // Another registry's query with the same name never matches
         expect(
-            messageForOutcome(plannerListens, {
-                queryId: 'other/character',
-                inputKey: '"voltar-main"',
-                outcome: { _tag: 'Succeeded', value: {} },
+            messageForOutcome({
+                listens: plannerListens,
+                event: {
+                    queryId: 'other/character',
+                    inputKey: '"voltar-main"',
+                    outcome: { _tag: 'Succeeded', value: {} },
+                },
             })
         ).toBeUndefined()
     })

@@ -9,7 +9,10 @@ export const getLiveFeedProgram = (raw: unknown) =>
     Effect.gen(function* () {
         // Decoded (it is a public endpoint) but unused: the snapshot comes from
         // the clock.
-        yield* decodeInput(LoadLiveFeedInput, 'live feed tick')(raw)
+        yield* decodeInput({
+            schema: LoadLiveFeedInput,
+            what: 'live feed tick',
+        })(raw)
         const feed = yield* MarketFeed
         return yield* feed.fetchLatest()
     })

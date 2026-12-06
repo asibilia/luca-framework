@@ -25,8 +25,12 @@ describe('kit form state (pure)', () => {
                 ],
             },
         })
-        expect(fieldErrorOf(rejected, 'displayName')).toBe('Too short.')
-        expect(fieldErrorOf(rejected, 'other')).toBeUndefined()
+        expect(fieldErrorOf({ status: rejected, field: 'displayName' })).toBe(
+            'Too short.'
+        )
+        expect(
+            fieldErrorOf({ status: rejected, field: 'other' })
+        ).toBeUndefined()
         expect(formMessageOf(rejected)).toBe('Whole form.')
         expect(
             formMessageOf(
@@ -56,35 +60,42 @@ describe('kit form state (pure)', () => {
                 },
             },
         }
-        const mine = flashViewFor(flash, '/_server/abc')
+        const mine = flashViewFor({ flash, formUrl: '/_server/abc' })
         expect(mine.values).toEqual({ displayName: 'x' })
-        expect(fieldErrorOf(mine.status, 'displayName')).toBe('Short.')
-        expect(flashViewFor(flash, '/_server/other').status._tag).toBe('Idle')
-        expect(flashViewFor(undefined, '/_server/abc').status._tag).toBe('Idle')
         expect(
-            flashViewFor(
-                { ...flash, outcome: { _tag: 'Thrown' } },
-                '/_server/abc'
-            ).status._tag
+            fieldErrorOf({ status: mine.status, field: 'displayName' })
+        ).toBe('Short.')
+        expect(
+            flashViewFor({ flash, formUrl: '/_server/other' }).status._tag
+        ).toBe('Idle')
+        expect(
+            flashViewFor({ flash: undefined, formUrl: '/_server/abc' }).status
+                ._tag
+        ).toBe('Idle')
+        expect(
+            flashViewFor({
+                flash: { ...flash, outcome: { _tag: 'Thrown' } },
+                formUrl: '/_server/abc',
+            }).status._tag
         ).toBe('Failed')
         expect(
-            flashViewFor(
-                { ...flash, outcome: { _tag: 'Truncated' } },
-                '/_server/abc'
-            ).status._tag
+            flashViewFor({
+                flash: { ...flash, outcome: { _tag: 'Truncated' } },
+                formUrl: '/_server/abc',
+            }).status._tag
         ).toBe('Idle')
         // A no-JS success that came back to the page: Succeeded (what `<Form success>`
         // shows, e.g. the account page's "Display name saved"), typed values dropped.
-        const saved = flashViewFor(
-            {
+        const saved = flashViewFor({
+            flash: {
                 ...flash,
                 outcome: {
                     _tag: 'Returned',
                     result: { _tag: 'Ok', value: { displayName: 'x' } },
                 },
             },
-            '/_server/abc'
-        )
+            formUrl: '/_server/abc',
+        })
         expect(saved).toEqual({ status: { _tag: 'Succeeded' }, values: {} })
     })
 

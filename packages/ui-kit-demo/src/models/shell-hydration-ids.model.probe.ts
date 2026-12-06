@@ -68,17 +68,26 @@ console.log(
         }),
         initCommands: nextSiblingId(() => {
             createModel<Model, Msg, ReturnType<typeof readStorage<Msg>>>({
-                init: [{ n: 0 }, [readStorage(['k'], read)]],
+                init: [
+                    { n: 0 },
+                    [readStorage({ keys: ['k'], toMessage: read })],
+                ],
                 update,
             })
         }),
         initCommandsWithEverything: nextSiblingId(() => {
             createModel<Model, Msg, ReturnType<typeof navigate>>({
-                init: () => [{ n: 0 }, [navigate('/x', { replace: true })]],
+                init: () => [
+                    { n: 0 },
+                    [navigate({ href: '/x', replace: true })],
+                ],
                 update,
                 urlChanged: (): Msg => ({ _tag: 'Tick' }),
                 subscriptions: () => [
-                    every(1000, (): Msg => ({ _tag: 'Tick' })),
+                    every({
+                        ms: 1000,
+                        toMessage: (): Msg => ({ _tag: 'Tick' }),
+                    }),
                 ],
             })
         }),

@@ -43,7 +43,10 @@ export function PageNavigation(props: {
     const rules = speculationRulesFor(props.routes)
     const url = event ? new URL(event.request.url) : undefined
     const client = url
-        ? clientNavigationFor(props.routes, `${url.pathname}${url.search}`)
+        ? clientNavigationFor({
+              table: props.routes,
+              url: `${url.pathname}${url.search}`,
+          })
         : undefined
     return (
         <>

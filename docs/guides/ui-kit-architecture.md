@@ -37,7 +37,7 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | --- | --- |
 | Read | `<Query query={registry.x} input={...}>` over a `GET` server function; refresh with `refetch`. |
 | Write + revalidate | Command, then `ctx.mutate`, then a `...Finished` Message decided in `update`; `invalidates` refetches; a mutation that changes a shared read awaits `EdgeCache.purge(tags)`. |
-| Live feature | `subscriptions`: `channel(url)` to a Durable Object, or a live room. |
+| Live feature | `subscriptions`: `channel({ url, decode, toMessage })` to a Durable Object, or a live room. |
 | Who's here, cursors, shared text | Live rooms ([guide](ui-kit-live-rooms.md)). |
 | Form | `<Form mutation status onSubmit next>`; the model holds `FormStatus`; field errors come from `ValidationFailed.field_errors`. |
 | Auth-gated page | `auth: "required"` in the table (the Worker sends a 303 to `/sign-in?next=` before render); programs `yield* sessions.require` and fail with `Unauthorized`; the kit's route model redirects client-side the same way. |
@@ -50,7 +50,7 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 
 ## Data flow
 
-**Reads.** `<Query>` runs in process during SSR (serialized, adopted on hydration) and in the browser when `input` changes or on refetch, as a GET to `/_server/...`. Each read declares a cache policy next to its server function (`READ_CACHE` in `server/functions/<feature>.server.ts`, built with `sharedRead(maxAgeSec, staleWhileRevalidateSec, tags)` or `PRIVATE_READ`), and `runRead` turns it into headers:
+**Reads.** `<Query>` runs in process during SSR (serialized, adopted on hydration) and in the browser when `input` changes or on refetch, as a GET to `/_server/...`. Each read declares a cache policy next to its server function (`READ_CACHE` in `server/functions/<feature>.server.ts`, built with `sharedRead({ maxAgeSec, staleWhileRevalidateSec, tags })` or `PRIVATE_READ`), and `runRead` turns it into headers:
 
 - shared `Ok`: `Cache-Control: no-cache` (browsers revalidate), `CDN-Cache-Control: public, max-age, stale-while-revalidate` (Workers Cache), `Cache-Tag`;
 - private: `private, no-store`; an `Err`: `no-store`;
@@ -62,7 +62,7 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 
 **Writes.** After `Ok` the kit bumps every invalidated query in the page's scope, across islands. A mutation that changes a shared read purges its tag first, so the refetch misses the edge. The purge API allows 5 requests per minute per account (bucket of 25), so per-write purges fit only rare writes.
 
-**Conflicts.** A versioned save that loses a race fails with a typed `SaveConflict { expected_version, actual_version }`. `update` keeps the draft, shows a notice and refetches. When the refetched value catches up (`caughtUpWith`), `rebaseDraft(base, mine, theirs)` merges per field: the user's edited fields win, untouched fields take the server's value, and the merged draft autosaves again.
+**Conflicts.** A versioned save that loses a race fails with a typed `SaveConflict { expected_version, actual_version }`. `update` keeps the draft, shows a notice and refetches. When the refetched value catches up (`caughtUpWith`), `rebaseDraft({ base, mine, theirs })` merges per field: the user's edited fields win, untouched fields take the server's value, and the merged draft autosaves again.
 
 **Forms.** Without JS: a real POST to the server function's URL with hidden `_return` and `_next` fields. Solid's CSRF check (`Sec-Fetch-Site` / `Origin`) refuses cross-site posts; the kit answers 303 with Solid's encrypted 60 s flash cookie, and the next render shows the outcome. `_next` and `_return` must be local paths. With JS: `onSubmit(fields)` sends a Message, a Command runs `ctx.mutate`, and `formStatusOf(result)` gives the status. Accepted limitation: a no-JS post from a browser that sends `Origin: null` without `Sec-Fetch-Site` (Safari before 16.4) is refused, because pages send no Referer; accepting `Origin: null` would let any origin post.
 

@@ -15,8 +15,9 @@ import { calleeName, unwrap } from '../ast.js'
  *   (`"/architecture"`, `` `/characters/${id}` `` against
  *   `/characters/:characterId`);
  * - any literal starting with `/` given to a navigation sink: a JSX
- *   `href` / `to` attribute, or the first argument of `pushUrl`,
- *   `navigate`, `redirect` or `Response.redirect`.
+ *   `href` / `to` attribute, the first argument of `pushUrl`, `redirect`
+ *   or `Response.redirect`, or the `href` of the kit's
+ *   `navigate({ href })` (or a first argument of `navigate`).
  *
  * The route table is the nearest `routes.ts` above the linted file (or the
  * `routesFile` option, resolved from the working directory); its paths are
@@ -30,6 +31,8 @@ import { calleeName, unwrap } from '../ast.js'
 const ROUTES_FILE = 'routes.ts'
 const PATH_ENTRY = /\bpath\s*:\s*(["'])(\/[^"'\n]*)\1/g
 const SINKS = new Set(['pushUrl', 'navigate', 'redirect'])
+/** Sinks that take `{ href }` (the kit's `navigate`). */
+const OBJECT_SINKS = new Set(['navigate'])
 const JSX_SINKS = new Set(['href', 'to'])
 
 const tableCache = new Map()
@@ -90,6 +93,28 @@ const isSink = (node) => {
     if (parent?.type === 'CallExpression' && parent.arguments[0] === target) {
         const name = calleeName(parent.callee)
         return name !== undefined && SINKS.has(name)
+    }
+    // The kit's object form: `navigate({ href: "/x" })`.
+    if (
+        parent?.type === 'Property' &&
+        parent.value === target &&
+        (parent.key?.name ?? parent.key?.value) === 'href'
+    ) {
+        let object = parent.parent
+        let call = object?.parent
+        while (
+            call &&
+            (call.type === 'TSAsExpression' ||
+                call.type === 'TSSatisfiesExpression')
+        ) {
+            object = call
+            call = call.parent
+        }
+        return (
+            call?.type === 'CallExpression' &&
+            call.arguments[0] === object &&
+            OBJECT_SINKS.has(calleeName(call.callee))
+        )
     }
     return false
 }
