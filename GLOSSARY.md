@@ -248,6 +248,26 @@ _Avoid_: status file, live journal
 
 ### Reviewing the work
 
+**Goldfish reader**:
+A fresh, read-only reviewer that sees only a plan and the repo, never the conversation behind it, so it finds the gaps an agent would have to guess at. `/luca-spec-check` runs three.
+_Avoid_: cold reviewer, fresh eyes
+
+**Advocate**:
+An informed reviewer that speaks for one side, the UI kit or the product, and checks a plan (a spec, its tickets, or a wayfinder decision ticket) against it. It reads its sources fresh each time, and every finding says what to do instead. The opposite of a goldfish reader; it never reviews code.
+_Avoid_: expert reviewer, elephant
+
+**UI kit advocate**:
+The advocate for the UI kit: why it exists, its rules and the owner's decisions, what it's good at, and where a plan fights it. It ships with the kit.
+_Avoid_: kit reviewer
+
+**Product advocate**:
+The advocate for one repo's product: its goals, its users, and what must not break, read from that repo's product brief. The same in every repo; only the brief differs.
+_Avoid_: PM agent, product reviewer
+
+**Product brief**:
+One file per repo holding the product's goals, its users, and what must not break, written from the repo's docs and a short interview with the owner. The product advocate's only source.
+_Avoid_: PRD, product doc
+
 **Story**:
 The written guide to one pull request at one commit: a summary, a map of how the changed files link, and a walk through the change in the order the code runs. The `/luca-pr-prep` skill writes it, and so does a run's story-writer for the pull request the run opened; a reviewer or a review app reads it.
 _Avoid_: walkthrough, PR summary, annotation
