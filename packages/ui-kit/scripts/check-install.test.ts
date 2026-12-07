@@ -77,7 +77,10 @@ describe('install docs', () => {
             new URL('docs/ui-kit-publishing.md', KIT_DIR)
         ).text()
         expect(guide).toMatch(/pins[^\n]*older than 7 days/)
-        expect(guide).not.toMatch(/Add `@alecsibilia\/ui-kit` and `@alecsibilia\/oxlint-plugin-ui-kit` to its `minimumReleaseAgeExcludes`, as/)
+        const kit = '`@alecsibilia/ui-kit` and '
+        const plugin = '`@alecsibilia/oxlint-plugin-ui-kit` to its '
+        const tail = '`minimumReleaseAgeExcludes`, as'
+        expect(guide).not.toContain(kit + plugin + tail)
     })
 })
 
