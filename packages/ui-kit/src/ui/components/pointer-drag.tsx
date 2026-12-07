@@ -1,14 +1,8 @@
 /** @jsxImportSource @solidjs/web */
 
-import { createSignal, onCleanup, type Element as SolidElement } from 'solid-js'
+import type { Element as SolidElement } from 'solid-js'
 
-/** Arrow keys and the direction each one steps the value in. */
-const STEP_KEYS: Readonly<Record<string, number>> = {
-    ArrowRight: 1,
-    ArrowUp: 1,
-    ArrowLeft: -1,
-    ArrowDown: -1,
-}
+import { createPointerDrag, exactNumber } from './pointer-drag-core.ts'
 
 function clamp({
     value,
@@ -56,9 +50,11 @@ function valueAt({
  * a drag starts (`onStart`), drops (`onDrop`, with the value under the
  * pointer) or is cancelled (`onCancel`: Escape, or the browser cancelling
  * the pointer). Arrow keys on the focused track call `onStep` with `step`
- * or `-step`, and the paired number field (`valueLabel`) calls `onValue`
- * with an exact typed value, so keyboards and browser agents can do
- * everything a drag does. Island code only: it keeps browser state.
+ * or `-step` (a delta, as `ChartHandle` does: the model owns the value and
+ * its bounds; a `Slider` is a native input, so it reports the new value),
+ * and the paired number field (`valueLabel`) calls `onValue` with an exact
+ * typed value, so keyboards and browser agents can do everything a drag
+ * does. Island code only: it keeps browser state.
  */
 export function PointerDrag(props: {
     /** The slider's accessible name. */
@@ -80,41 +76,21 @@ export function PointerDrag(props: {
     /** Names this part for the `focus({ id })` Command. */
     readonly focusId?: string
 }): SolidElement {
-    const [preview, setPreview] = createSignal<number | undefined>(undefined)
-    let pointerId: number | undefined
-    let captured = false
-    let lastX = 0
-    let frame: number | undefined
+    const drag = createPointerDrag({
+        props,
+        at: ({ el, clientX }) => {
+            const { min, max, step } = props
+            return valueAt({ track: el, x: clientX, min, max, step })
+        },
+        fallback: () => props.value,
+    })
 
-    const shown = () => preview() ?? props.value
+    const shown = () => drag.preview() ?? props.value
     const range = () => Math.max(props.max - props.min, Number.EPSILON)
     const percent = () => {
         const ratio = (shown() - props.min) / range()
         return clamp({ value: ratio * 100, min: 0, max: 100 })
     }
-    const at = (track: Element) => {
-        const { min, max, step } = props
-        return valueAt({ track, x: lastX, min, max, step })
-    }
-
-    const stopFrame = () => {
-        if (frame !== undefined) cancelAnimationFrame(frame)
-        frame = undefined
-    }
-    const end = (track: Element) => {
-        stopFrame()
-        if (captured && pointerId !== undefined) {
-            try {
-                track.releasePointerCapture(pointerId)
-            } catch {
-                // the browser already released it
-            }
-        }
-        captured = false
-        pointerId = undefined
-        setPreview(undefined)
-    }
-    onCleanup(stopFrame)
 
     return (
         <div class="ui-pointer-drag" data-testid={props.testId}>
@@ -128,55 +104,11 @@ export function PointerDrag(props: {
                 aria-valuenow={shown()}
                 aria-valuetext={props.valueText}
                 data-focus-id={props.focusId}
-                onPointerDown={(e) => {
-                    if (pointerId !== undefined || e.button !== 0) return
-                    pointerId = e.pointerId
-                    lastX = e.clientX
-                    // A synthetic pointer can't be captured; the drag still
-                    // runs on the track's own events.
-                    try {
-                        e.currentTarget.setPointerCapture(e.pointerId)
-                        captured = true
-                    } catch {
-                        captured = false
-                    }
-                    props.onStart?.()
-                }}
-                onPointerMove={(e) => {
-                    if (e.pointerId !== pointerId) return
-                    lastX = e.clientX
-                    if (frame !== undefined) return
-                    const track = e.currentTarget
-                    frame = requestAnimationFrame(() => {
-                        frame = undefined
-                        if (pointerId !== undefined) setPreview(at(track))
-                    })
-                }}
-                onPointerUp={(e) => {
-                    if (e.pointerId !== pointerId) return
-                    lastX = e.clientX
-                    const value = at(e.currentTarget) ?? props.value
-                    end(e.currentTarget)
-                    props.onDrop?.(value)
-                }}
-                onPointerCancel={(e) => {
-                    if (e.pointerId !== pointerId) return
-                    end(e.currentTarget)
-                    props.onCancel?.()
-                }}
-                onKeyDown={(e) => {
-                    if (e.key === 'Escape' && pointerId !== undefined) {
-                        e.preventDefault()
-                        end(e.currentTarget)
-                        props.onCancel?.()
-                        return
-                    }
-                    const direction = STEP_KEYS[e.key]
-                    if (direction === undefined || pointerId !== undefined)
-                        return
-                    e.preventDefault()
-                    props.onStep?.(direction * props.step)
-                }}
+                onPointerDown={drag.onPointerDown}
+                onPointerMove={drag.onPointerMove}
+                onPointerUp={drag.onPointerUp}
+                onPointerCancel={drag.onPointerCancel}
+                onKeyDown={drag.onKeyDown}
             >
                 <svg
                     class="ui-pointer-drag-bar"
@@ -207,11 +139,8 @@ export function PointerDrag(props: {
                 step={props.step}
                 value={props.value}
                 onChange={(e) => {
-                    const typed = e.currentTarget.value
-                    const value = Number(typed)
-                    if (typed !== '' && Number.isFinite(value)) {
-                        props.onValue?.(value)
-                    }
+                    const value = exactNumber({ raw: e.currentTarget.value })
+                    if (value !== undefined) props.onValue?.(value)
                 }}
             />
         </div>

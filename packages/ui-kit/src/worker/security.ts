@@ -5,7 +5,9 @@
  */
 
 import {
+    CSP_HOST_LISTS,
     DEFAULT_SECURITY,
+    type CspHostList,
     type CspHosts,
     type SecurityTable,
 } from '../logic/security.ts'
@@ -31,18 +33,17 @@ export const DEFAULT_CSP_HOSTS: ResolvedCspHosts = {
 
 /** The security table's host lists added to the kit defaults. */
 export function cspHostsOf(security: SecurityTable): ResolvedCspHosts {
-    const app = security.cspHosts
-    const merged = (list: keyof CspHosts) => [
-        ...new Set([...DEFAULT_CSP_HOSTS[list], ...(app[list] ?? [])]),
+    const merged = (list: CspHostList) => [
+        ...new Set([
+            ...DEFAULT_CSP_HOSTS[list],
+            ...(security.cspHosts[list] ?? []),
+        ]),
     ]
-    return {
-        script: merged('script'),
-        connect: merged('connect'),
-        img: merged('img'),
-        style: merged('style'),
-        font: merged('font'),
-        frame: merged('frame'),
+    const hosts: Record<CspHostList, readonly string[]> = {
+        ...DEFAULT_CSP_HOSTS,
     }
+    for (const list of CSP_HOST_LISTS) hosts[list] = merged(list)
+    return hosts
 }
 
 /** The asset file a prerendered path is written to (`/docs` → `docs.html`). */
@@ -78,35 +79,31 @@ export type InlinePolicy =
  * `security` is the app's table (`src/security.ts`; default: the kit's):
  * its host lists are added to the kit defaults, `wasm` adds
  * `'wasm-unsafe-eval'` to `script-src` and `blobWorkers` adds `blob:` to
- * `worker-src`. `hosts` replaces the merged lists outright (a list left
- * out is empty).
+ * `worker-src`.
  */
 export function contentSecurityPolicy({
     policy,
     security = DEFAULT_SECURITY,
-    hosts = cspHostsOf(security),
 }: {
     readonly policy: InlinePolicy
     readonly security?: SecurityTable
-    readonly hosts?: CspHosts
 }): string {
+    const hosts = cspHostsOf(security)
     const scriptSources =
         policy._tag === 'Nonce'
             ? [`'nonce-${policy.nonce}'`]
             : policy.scriptHashes
-    const styleHosts = hosts.style ?? []
     const styleDirectives =
         policy._tag === 'Nonce'
             ? [
                   [
                       "style-src 'self'",
                       `'nonce-${policy.nonce}'`,
-                      ...styleHosts,
+                      ...hosts.style,
                   ].join(' '),
                   "style-src-attr 'unsafe-inline'",
               ]
-            : [["style-src 'self' 'unsafe-inline'", ...styleHosts].join(' ')]
-    const frameHosts = hosts.frame ?? []
+            : [["style-src 'self' 'unsafe-inline'", ...hosts.style].join(' ')]
     return [
         "default-src 'self'",
         "base-uri 'none'",
@@ -117,14 +114,14 @@ export function contentSecurityPolicy({
             "script-src 'self'",
             ...scriptSources,
             ...(security.wasm ? ["'wasm-unsafe-eval'"] : []),
-            ...(hosts.script ?? []),
+            ...hosts.script,
         ].join(' '),
         ...styleDirectives,
-        ["img-src 'self' data:", ...(hosts.img ?? [])].join(' '),
-        ["font-src 'self' data:", ...(hosts.font ?? [])].join(' '),
-        ["connect-src 'self'", ...(hosts.connect ?? [])].join(' '),
-        ...(frameHosts.length > 0
-            ? [["frame-src 'self'", ...frameHosts].join(' ')]
+        ["img-src 'self' data:", ...hosts.img].join(' '),
+        ["font-src 'self' data:", ...hosts.font].join(' '),
+        ["connect-src 'self'", ...hosts.connect].join(' '),
+        ...(hosts.frame.length > 0
+            ? [["frame-src 'self'", ...hosts.frame].join(' ')]
             : []),
         security.blobWorkers ? "worker-src 'self' blob:" : "worker-src 'self'",
     ].join('; ')

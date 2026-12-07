@@ -1,6 +1,7 @@
 /**
  * Views for the chart tests: a full chart composed from the `/ui/chart`
- * parts, and a bar chart whose marks come from a changing source.
+ * parts, a bar chart whose marks come from a changing source, and a chart
+ * whose marks, ticks and line come straight from the `/logic` geometry.
  */
 import {
     ChartAxis,
@@ -8,7 +9,47 @@ import {
     ChartFrame,
     ChartLine,
     ChartRule,
+    type ChartBarMark,
+    type ChartLineMark,
+    type ChartTick,
 } from '../../src/ui/chart/index.ts'
+
+/** A geometry chart's state: what a model selector would compute with `/logic`. */
+export interface GeometryChartState {
+    readonly rows: readonly {
+        readonly id: string
+        readonly fire: number
+        readonly frost: number
+    }[]
+    readonly bars: readonly ChartBarMark[]
+    readonly ticks: readonly ChartTick[]
+    readonly lines: readonly ChartLineMark[]
+}
+
+export function GeometryChartView(props: {
+    readonly state: GeometryChartState
+    readonly send: (msg: never) => void
+}) {
+    return (
+        <ChartFrame
+            caption="Damage by school"
+            description="Stacked fire and frost damage for each gear slot."
+            width={200}
+            height={100}
+            columns={[
+                { key: 'id', label: 'Slot' },
+                { key: 'fire', label: 'Fire' },
+                { key: 'frost', label: 'Frost' },
+            ]}
+            rows={props.state.rows}
+            rowKey={(row: { readonly id: string }) => row.id}
+        >
+            <ChartAxis side="left" at={20} ticks={props.state.ticks} />
+            <ChartBars marks={props.state.bars} />
+            <ChartLine marks={props.state.lines} />
+        </ChartFrame>
+    )
+}
 
 export interface ChartState {
     readonly bars: readonly {

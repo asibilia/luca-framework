@@ -30,6 +30,7 @@ import {
     totalBreakdownDps,
 } from '../models/live-demo.model.ts'
 import { DEMO_PLAN_ID } from '../models/shell.model.ts'
+import { UpgradeGainChart } from '../views/live-demo-upgrade-gain-chart.tsx'
 
 /**
  * `/`: the live demo. Static server HTML (SSR per request, sent whole)
@@ -202,6 +203,8 @@ export default function LiveDemoPage() {
                                 trigger IntersectionObserver and hydrate the
                                 interactive comparison explorer.
                             </Text>
+                            {/* The island's chart, drawn here from the saved candidates at zero JS. */}
+                            <UpgradeGainChart candidates={UPGRADE_CANDIDATES} />
                             <DataTable<UpgradeCandidate>
                                 rows={UPGRADE_CANDIDATES}
                                 rowKey={(row) => row.id}

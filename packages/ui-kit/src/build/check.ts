@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
+
+import { loadSecuritySync } from './app-modules.ts'
 
 /**
  * `ui-kit check`: the import-graph checks lint can't do one file at a
@@ -188,34 +189,10 @@ function absoluteOrigin(src: string): string | undefined {
     }
 }
 
-const loadModuleSync = createRequire(import.meta.url)
-
-/** The app's `img` hosts from `src/security.ts` (none without the file). */
-function imgHosts(appDir: string): readonly string[] {
-    const path = resolve(appDir, 'src/security.ts')
-    if (!existsSync(path)) return []
-    // The app's table module, loaded synchronously: a pure data module.
-    const mod: unknown = loadModuleSync(path)
-    const security: unknown =
-        typeof mod === 'object' && mod !== null
-            ? Reflect.get(mod, 'security')
-            : undefined
-    const hosts: unknown =
-        typeof security === 'object' && security !== null
-            ? Reflect.get(security, 'cspHosts')
-            : undefined
-    const img: unknown =
-        typeof hosts === 'object' && hosts !== null
-            ? Reflect.get(hosts, 'img')
-            : undefined
-    return Array.isArray(img)
-        ? img.filter((h): h is string => typeof h === 'string')
-        : []
-}
-
 /**
  * An `Image` whose `src` literal is an absolute URL on a host outside the
- * app's `img` hosts. A non-literal `src` is left to the browser's CSP.
+ * app's `img` hosts (the security table, loaded as `ui-kit prerender`
+ * loads it). A non-literal `src` is left to the browser's CSP.
  */
 function imageHostProblems({
     appDir,
@@ -230,7 +207,9 @@ function imageHostProblems({
         .filter((src) => absoluteOrigin(src) !== undefined)
     if (outside.length === 0) return []
     const allowed = new Set(
-        imgHosts(appDir).map((host) => absoluteOrigin(host) ?? host)
+        (loadSecuritySync(appDir).cspHosts.img ?? []).map(
+            (host) => absoluteOrigin(host) ?? host
+        )
     )
     return outside
         .filter((src) => !allowed.has(absoluteOrigin(src) ?? ''))

@@ -26,7 +26,8 @@ import {
  * `dist/client/_headers`: each page's CSP (its inline scripts' SHA-256
  * hashes, and the app's `src/security.ts` options), the headers every asset carries, a year's `immutable`
  * caching for the hashed `/assets/*`, and each worker script's own CSP
- * (the workers `src/browser-tasks.ts` declares). The app's own rules (Vite's
+ * (the workers `src/browser-tasks.ts` declares; a `src/browser-tasks/`
+ * worker it doesn't declare fails the build). The app's own rules (Vite's
  * copy of `public/_headers`) follow the kit's; they may not set a CSP, and
  * the whole file must fit Cloudflare's `_headers` limits.
  *
@@ -122,6 +123,37 @@ function workerScript(manifest: Manifest, name: string): string {
     )
 }
 
+/** A worker script's manifest key in `src/browser-tasks/`; group 1 is its base name. */
+const TASK_WORKER = /^src\/browser-tasks\/([^/]+)\.worker\.[cm]?[jt]s$/
+
+/** `armory-sim` → `armorySim`. */
+function camel(name: string): string {
+    return name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())
+}
+
+/**
+ * Fails when Vite's manifest has a worker script in `src/browser-tasks/`
+ * that no entry of `src/browser-tasks.ts` declares: the kit writes a
+ * worker's CSP only from its declaration, so it would ship with none.
+ */
+function checkUndeclaredWorkers({
+    manifest,
+    declared,
+}: {
+    manifest: Manifest
+    declared: Iterable<string>
+}): void {
+    const names = new Set([...declared].map(kebab))
+    for (const key of Object.keys(manifest)) {
+        const base = TASK_WORKER.exec(key)?.[1]
+        if (base !== undefined && !names.has(base)) {
+            throw new Error(
+                `prerender: ${key} is a worker script that no entry in src/browser-tasks.ts declares, so it would ship with no CSP. Add it to its task's workers: { ${camel(base)}: { wasm: false } }.`
+            )
+        }
+    }
+}
+
 /** The app's own `_headers` (none: empty), with no CSP of its own. */
 async function readAppHeaders(file: string): Promise<string> {
     let text: string
@@ -169,6 +201,10 @@ export async function prerender({ appDir }: { appDir: string }): Promise<void> {
         deployed
     )
     const taskWorkers = await loadTaskWorkers(appDir)
+    checkUndeclaredWorkers({
+        manifest: deployed,
+        declared: taskWorkers.keys(),
+    })
     // The app's own rules (Vite copied `public/_headers`), kept after the kit's.
     const appHeaders = await readAppHeaders(HEADERS_FILE)
 

@@ -20,6 +20,7 @@ import {
     selectionView,
     updateExplorer,
 } from '../models/live-demo-upgrade-explorer.model.ts'
+import { UpgradeGainChart } from '../views/live-demo-upgrade-gain-chart.tsx'
 
 export interface UpgradeExplorerIslandProps {
     readonly candidates: readonly UpgradeCandidate[]
@@ -129,6 +130,10 @@ export default function UpgradeExplorerIsland(
                 </Button>
                 <Text variant="muted">{rankLabel(state())}</Text>
             </Stack>
+
+            <UpgradeGainChart
+                candidates={filteredCandidates(state(), props.candidates)}
+            />
 
             <BarChart
                 max={selection().projectedDps + 80}

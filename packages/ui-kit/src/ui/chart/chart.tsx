@@ -2,58 +2,15 @@
 
 import { createUniqueId, For, type Element as SolidElement } from 'solid-js'
 
+import type {
+    ChartBarMark,
+    ChartLineMark,
+    ChartRuleMark,
+    ChartSeries,
+    ChartTick,
+} from '../../logic/chart-geometry.ts'
 import { DataTable } from '../components/lists.tsx'
 import { byId } from '../list-keys.ts'
-
-/** A series color slot, styled by the token `--ui-chart-<n>`. */
-export type ChartSeries =
-    | 's1'
-    | 's2'
-    | 's3'
-    | 's4'
-    | 's5'
-    | 's6'
-    | 's7'
-    | 's8'
-    | 's9'
-    | 's10'
-    | 's11'
-    | 's12'
-
-/** One bar, in viewBox units. */
-export interface ChartBarMark {
-    /** Stable id: the mark is kept (and updated in place) while its id stays. */
-    readonly id: string
-    readonly x: number
-    readonly y: number
-    readonly width: number
-    readonly height: number
-    readonly series: ChartSeries
-}
-
-/** One line: an SVG path `d` (from `linePath`), in viewBox units. */
-export interface ChartLineMark {
-    readonly id: string
-    readonly d: string
-    readonly series: ChartSeries
-}
-
-/** One straight rule (a target, a mean, a cap), in viewBox units. */
-export interface ChartRuleMark {
-    readonly id: string
-    readonly x1: number
-    readonly y1: number
-    readonly x2: number
-    readonly y2: number
-    readonly series?: ChartSeries
-}
-
-/** One axis tick: its position along the axis, and its label. */
-export interface ChartTick {
-    readonly id: string
-    readonly at: number
-    readonly label: string
-}
 
 /** A column of the chart's data table: a row field and its header. */
 export interface ChartColumn<Row> {
@@ -127,7 +84,8 @@ export function ChartFrame<Row extends object>(props: {
 /**
  * An axis: tick marks and labels. `side` says where the labels sit; `at`
  * is the axis position across it (an x for `left`/`right`, a y for
- * `top`/`bottom`), and each tick's `at` is its position along it.
+ * `top`/`bottom`), and each tick's `at` is its position along it, in
+ * viewBox units (`niceTicks({ domain, scale })` gives exactly that).
  */
 export function ChartAxis(props: {
     readonly side: 'left' | 'right' | 'top' | 'bottom'

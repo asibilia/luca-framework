@@ -47,26 +47,33 @@ describe('chart geometry helpers', () => {
     })
 
     it('niceTicks returns ticks with id, position and formatted label', () => {
-        const ticks = niceTicks({ domain: [0, 2000], count: 5 })
+        const scale = linearScale({ domain: [0, 2000], range: [100, 0] })
+        const ticks = niceTicks({ domain: [0, 2000], scale, count: 5 })
         expect(ticks.length).toBeGreaterThan(1)
-        expect(ticks[0]!.at).toBe(0)
-        expect(ticks[ticks.length - 1]!.at).toBe(2000)
+        expect(ticks[0]).toMatchObject({ value: 0, at: 100, label: '0' })
+        expect(ticks[ticks.length - 1]).toMatchObject({ value: 2000, at: 0 })
         expect(new Set(ticks.map((t) => t.id)).size).toBe(ticks.length)
         for (const tick of ticks) {
             expect(typeof tick.id).toBe('string')
             expect(typeof tick.at).toBe('number')
             expect(typeof tick.label).toBe('string')
         }
-        expect(ticks.find((t) => t.at === 1000)?.label).toBe('1,000')
+        expect(ticks.find((t) => t.value === 1000)).toMatchObject({
+            at: 50,
+            label: '1,000',
+        })
     })
 
     it('stackMarks returns stacked marks with stable ids', () => {
         const input = {
             rows: [
-                { id: 'a', values: { s1: 2, s2: 3 } },
-                { id: 'b', values: { s1: 5, s2: 0 } },
+                { id: 'a', values: { fire: 2, frost: 3 } },
+                { id: 'b', values: { fire: 5, frost: 0 } },
             ],
-            series: ['s1', 's2'] as const,
+            series: [
+                { key: 'fire', slot: 's1' },
+                { key: 'frost', slot: 's2' },
+            ] as const,
             x: bandScale({ domain: ['a', 'b'], range: [0, 100], padding: 0 }),
             y: linearScale({ domain: [0, 10], range: [100, 0] }),
         }
@@ -78,11 +85,22 @@ describe('chart geometry helpers', () => {
                 expect(typeof mark[key]).toBe('number')
             }
         }
-        expect(new Set(marks.map((m) => m.id)).size).toBe(marks.length)
-        const first = marks.find((m) => m.series === 's1' && m.x === 0)!
-        expect(first).toMatchObject({ x: 0, width: 50, height: 20, y: 80 })
-        const second = marks.find((m) => m.series === 's2' && m.x === 0)!
-        expect(second).toMatchObject({ height: 30, y: 50 })
+        expect(marks.map((m) => m.id)).toEqual([
+            'a:fire',
+            'a:frost',
+            'b:fire',
+            'b:frost',
+        ])
+        const first = marks.find((m) => m.id === 'a:fire')!
+        expect(first).toMatchObject({
+            x: 0,
+            width: 50,
+            height: 20,
+            y: 80,
+            series: 's1',
+        })
+        const second = marks.find((m) => m.id === 'a:frost')!
+        expect(second).toMatchObject({ height: 30, y: 50, series: 's2' })
         const again = stackMarks(input)
         expect(again.map((m) => m.id)).toEqual(marks.map((m) => m.id))
     })

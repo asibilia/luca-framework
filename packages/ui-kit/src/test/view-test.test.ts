@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
+import { publicSubpaths } from '../../scripts/check-install.ts'
 import { renderHtml, runViewProbe } from './index.ts'
 
 // Plain `bun test` has no Solid preload, so compile the view with the kit's
@@ -123,10 +124,8 @@ describe('package and docs', () => {
     })
 
     test('the install check imports the new subpath and uses the preload', () => {
-        const check = readFileSync(
-            join(KIT_DIR, 'scripts/check-install.ts'),
-            'utf8'
-        )
-        expect(check).toContain('test/dom-preload')
+        const imported = publicSubpaths(manifest.exports)
+        expect(imported).toContain('./test/view')
+        expect(imported).toContain('./test/dom-preload')
     })
 })

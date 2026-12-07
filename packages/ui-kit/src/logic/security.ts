@@ -45,7 +45,8 @@ export interface SecurityTable {
     readonly blobWorkers: boolean
 }
 
-const CSP_HOST_LISTS: readonly CspHostList[] = [
+/** Every host list, in the order the policy writes them. */
+export const CSP_HOST_LISTS: readonly CspHostList[] = [
     'script',
     'connect',
     'img',

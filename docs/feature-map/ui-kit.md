@@ -193,7 +193,7 @@ Tests:
 
 ## Charts
 
-The `/ui/chart` subpath: `ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine` and `ChartRule`, SVG parts sized by `viewBox`, keyed by mark `id`, colored by the twelve `--ui-chart-N` series tokens, with the same numbers as a table in a `<details>`. `BarChart` is drawn as SVG. The architecture guide states the rendering rule.
+The `/ui/chart` subpath: `ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine` and `ChartRule`, SVG parts sized by `viewBox`, keyed by mark `id`, colored by the twelve `--ui-chart-N` series tokens, with the same numbers as a table in a `<details>`. The parts take `/logic`'s chart geometry types, so `stackMarks`, `niceTicks` and `linePath` output feeds them as-is. `BarChart` is drawn as SVG. The architecture guide states the rendering rule.
 
 Reached by: `@alecsibilia/ui-kit/ui/chart`.
 

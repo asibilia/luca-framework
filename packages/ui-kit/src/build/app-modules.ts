@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -54,19 +55,34 @@ export async function loadResources(appDir: string): Promise<ResourcesDecl> {
     )
 }
 
+const SECURITY_FILE = 'src/security.ts'
+
+/** The security table in a loaded `src/security.ts`, checked by `defineSecurity`. */
+function securityOf(mod: unknown): SecurityTable {
+    return defineSecurity(
+        exportOf<SecuritySpec>(mod, 'security', SECURITY_FILE)
+    )
+}
+
 /**
  * The app's security table (`src/security.ts`, `security`), checked by
  * `defineSecurity`; the kit defaults when the app has no such file.
  */
 export async function loadSecurity(appDir: string): Promise<SecurityTable> {
-    if (!existsSync(resolve(appDir, 'src/security.ts'))) return DEFAULT_SECURITY
-    return defineSecurity(
-        exportOf<SecuritySpec>(
-            await load(appDir, 'src/security.ts'),
-            'security',
-            'src/security.ts'
-        )
-    )
+    if (!existsSync(resolve(appDir, SECURITY_FILE))) return DEFAULT_SECURITY
+    return securityOf(await load(appDir, SECURITY_FILE))
+}
+
+const loadModuleSync = createRequire(import.meta.url)
+
+/**
+ * {@link loadSecurity} for a synchronous caller (`ui-kit check`): the same
+ * export, the same `defineSecurity` check and the same defaults.
+ */
+export function loadSecuritySync(appDir: string): SecurityTable {
+    const path = resolve(appDir, SECURITY_FILE)
+    if (!existsSync(path)) return DEFAULT_SECURITY
+    return securityOf(loadModuleSync(path))
 }
 
 /**

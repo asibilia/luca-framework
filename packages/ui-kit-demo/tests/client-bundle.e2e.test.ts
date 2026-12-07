@@ -14,8 +14,10 @@ import { beforeAll, describe, expect, it } from 'bun:test'
  *   imports statically) carries none of the `?raw` source text behind
  *   /architecture (a lazy chunk: `lib/architecture-snippets.lazy.ts`, loaded
  *   with `import()`),
- *   no island's code (each island is its own lazy chunk) and none of the
- *   agent surface (a lazy chunk, loaded only when the agent flag is on).
+ *   no island's code (each island is its own lazy chunk), none of the
+ *   agent surface (a lazy chunk, loaded only when the agent flag is on) and
+ *   none of the kit's `/ui/chart` parts (the demo's chart island is a
+ *   `wake: 'visible'` lazy chunk; its page renders the same chart at zero JS).
  */
 
 const appDir = join(import.meta.dir, '..')
@@ -191,6 +193,21 @@ describe("the demo's client bundle (dist/client)", () => {
         expect(
             [...chunks.keys()].some((f) => f.startsWith('agent-surface-'))
         ).toBe(true)
+    })
+
+    it('keeps /ui/chart code out of the shared client entry, in a lazy chunk the demo loads', () => {
+        // Markers: class names only the kit's /ui/chart parts render.
+        const markers = [
+            'ui-chart-caption',
+            'ui-chart-axis',
+            'ui-chart-bars',
+            'ui-chart-handle',
+        ]
+        const hasChart = (file: string) =>
+            markers.some((m) => (chunks.get(file) ?? '').includes(m))
+        expect(sharedEntryChunks().filter(hasChart)).toEqual([])
+        // The demo does draw a /ui/chart chart in the browser (its lazy island).
+        expect([...chunks.keys()].filter(hasChart).length).toBeGreaterThan(0)
     })
 
     it('keeps Yjs, the doc provider and CodeMirror out of the shared entry and the Worker', () => {

@@ -2,18 +2,19 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
-import { consumerManifest, publicSubpaths } from './check-install.ts'
+import {
+    consumerBunfig,
+    consumerManifest,
+    publicSubpaths,
+    thirdPartyPins,
+    youngPins,
+} from './check-install.ts'
 
 const KIT_DIR = new URL('..', import.meta.url)
 
-// Loaded lazily so the old tests above still register while these helpers
-// don't exist yet.
-const installCheck = (): Promise<any> => import('./check-install.ts')
-
 describe('consumerBunfig', () => {
-    test('sets a 7-day release age and excludes exactly the two kit names', async () => {
-        const { consumerBunfig } = await installCheck()
-        const bunfig: string = consumerBunfig()
+    test('sets a 7-day release age and excludes exactly the two kit names', () => {
+        const bunfig = consumerBunfig()
         expect(bunfig).toContain('minimumReleaseAge = 604800')
         expect(bunfig).toContain(
             'minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]'
@@ -24,8 +25,7 @@ describe('consumerBunfig', () => {
 })
 
 describe('thirdPartyPins', () => {
-    test('lists exact third-party pins from dependencies and peers, not the kit names', async () => {
-        const { thirdPartyPins } = await installCheck()
+    test('lists exact third-party pins from dependencies and peers, not the kit names', () => {
         expect(
             thirdPartyPins({
                 dependencies: { yjs: '13.6.0' },
@@ -33,15 +33,14 @@ describe('thirdPartyPins', () => {
                     effect: '4.2.0',
                     '@alecsibilia/oxlint-plugin-ui-kit': '1.0.0',
                 },
-            }).sort() as string[]
+            }).sort()
         ).toEqual(['effect@4.2.0', 'yjs@13.6.0'])
     })
 })
 
 describe('youngPins', () => {
     const now = new Date('2026-12-07T00:00:00Z')
-    test('reports a pin published less than 7 days ago', async () => {
-        const { youngPins } = await installCheck()
+    test('reports a pin published less than 7 days ago', () => {
         expect(
             youngPins({
                 pins: ['effect@4.2.0', 'yjs@13.6.0'],
@@ -53,8 +52,7 @@ describe('youngPins', () => {
             })
         ).toEqual(['effect@4.2.0'])
     })
-    test('reports nothing when every pin is older than 7 days', async () => {
-        const { youngPins } = await installCheck()
+    test('reports nothing when every pin is older than 7 days', () => {
         expect(
             youngPins({
                 pins: ['effect@4.2.0'],

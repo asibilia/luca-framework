@@ -2,6 +2,8 @@
 
 import { For, type Element as SolidElement } from 'solid-js'
 
+import { exactNumber, STEP_KEYS } from './pointer-drag-core.ts'
+
 /** One choice in a `Select` or `SegmentedControl`. */
 export interface ChoiceOption {
     readonly value: string
@@ -92,14 +94,6 @@ export function SegmentedControl(props: {
     )
 }
 
-/** Arrow keys that step a slider: up/right add a step, down/left take one. */
-const STEP_KEYS: Readonly<Record<string, 1 | -1>> = {
-    ArrowRight: 1,
-    ArrowUp: 1,
-    ArrowLeft: -1,
-    ArrowDown: -1,
-}
-
 const clamp = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, value))
 
@@ -132,7 +126,10 @@ const stepValue = (
  * A labelled native `<input type="range">`. Posted under `name` with JS
  * off; with JS, `onInput` gets each new value, and arrow keys step the
  * model's value by `step` within `min`..`max` (without `onInput`, the
- * browser steps it). Pair it with a `NumberField` where exact values matter.
+ * browser steps it). An arrow key sends the new value, like a drag or a
+ * typed value on a native input does; the drag parts (`PointerDrag`,
+ * `ChartHandle`) send a step delta instead, since the model owns their
+ * value. Pair it with a `NumberField` where exact values matter.
  */
 export function Slider(props: {
     readonly label: string
@@ -218,11 +215,8 @@ export function NumberField(props: {
                 data-testid={props.testId}
                 data-focus-id={props.focusId}
                 onInput={(e) => {
-                    const raw = e.currentTarget.value
-                    const value = Number(raw)
-                    if (raw.trim() !== '' && Number.isFinite(value)) {
-                        props.onInput?.(value)
-                    }
+                    const value = exactNumber({ raw: e.currentTarget.value })
+                    if (value !== undefined) props.onInput?.(value)
                 }}
             />
         </label>

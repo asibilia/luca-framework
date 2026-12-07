@@ -2,7 +2,7 @@
 
 A UI kit for apps on Cloudflare Workers, built on Solid 2 and Effect 4. It gives an app Foldkit's structure (pure models, Messages, Commands) with Solid's fine-grained speed, renders every page as static server HTML with islands, and owns the plumbing around it: the Worker entry, the Vite setup, the build steps, sessions, read caching, rate limits, live rooms and the Alchemy stack, all derived from one resource declaration.
 
-The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every part. The rules and their reasons are in the guides:
+The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most parts (its README lists the rest). The rules and their reasons are in the guides:
 
 | Guide | What it covers |
 | --- | --- |
@@ -35,7 +35,8 @@ Published to npm as alphas. Until a stable version ships, `latest` is the newest
 bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
 bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
     alchemy@2.0.0-beta.87 @alchemy.run/cloudflare@2.0.0-beta.87 \
-    oxlint @alecsibilia/oxlint-plugin-ui-kit @solidjs/compiler@2.0.3
+    oxlint @alecsibilia/oxlint-plugin-ui-kit @solidjs/compiler@2.0.3 \
+    happy-dom@20.0.0
 ```
 
 A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha. Exclude exactly the two kit packages in its `bunfig.toml`:
@@ -224,11 +225,11 @@ export const security = defineSecurity({
 // vite.config.ts
 export default defineConfig({ plugins: [uiKit({ resources })] })
 
-// alchemy.run.ts: deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
-export default uiKitApp({ resources, appDir: import.meta.dirname })
+// alchemy.run.ts: in the app's Alchemy.Stack, deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
+const { worker } = yield* uiKitWorker({ resources, appDir: import.meta.dirname, domain })
 ```
 
-`workers.dev` is on for `pr-<n>` previews and off on `prod`, which needs a `domain`: call `uiKitWorker({ resources, appDir, domain })` in the app's own `Alchemy.Stack`. It also takes `use` (the app's own D1/R2; a sessions database there needs `migrationsDir: uiKitMigrations({ appDir, resources })`), `env` and `workersDev`, and returns the Worker and every resource it made.
+`workers.dev` is on for `pr-<n>` previews and off on `prod`, so `prod` needs a `domain` (or `workersDev: true`); set it on `prod` only. `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrationsDir: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is that stack without `domain`: PR previews only.
 
 **9. Scripts** (`package.json`):
 
@@ -245,8 +246,8 @@ export default uiKitApp({ resources, appDir: import.meta.dirname })
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
 - `ui-kit preview [--port N]` runs the built Worker on local workerd.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
-- `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx`, `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make for you to make by hand.
-- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (minus those of a longer registered feature such as `<name>-detail`), the island and route entries and feature-list change it would make, and every file that would still import a removed file. `--remove --yes` does it; you fix those importers.
+- `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx` with a `renderHtml` test and a view probe run by `runViewProbe` (needs `happy-dom`), `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make.
+- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (not those of a longer feature such as `<name>-detail`), the island and route entries and feature-list change it would make, and every file that would still import a removed file. `--remove --yes` does it; you fix those importers.
 
 ## Files the player brings
 
@@ -267,7 +268,7 @@ bunx ui-kit advocate install          # copies it to .claude/agents/ui-kit-advoc
 bunx ui-kit advocate install --force  # replaces a copy that differs (after a kit upgrade)
 ```
 
-It never overwrites a different file without `--force`. Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
+Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
 
 ## Testing
 

@@ -196,17 +196,14 @@ describe('uiKitWorker and uiKitMigrations', () => {
         )
     })
 
-    it('uiKitWorker defaults main and assets, and uiKitApp is built on it', () => {
-        const dir = import.meta.dirname
-        const source = (file: string) => readFileSync(join(dir, file), 'utf8')
-        const defining = readdirSync(dir)
-            .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-            .map(source)
-            .find((text) => /function uiKitWorker\b/.test(text))
-        expect(defining).toBeDefined()
-        expect(defining).toContain("'./dist/server/server.js'")
-        expect(defining).toContain("'./dist/client'")
-        const app = source('app.ts')
+    it('uiKitWorker defaults main and assets, and uiKitApp is built on it', async () => {
+        const props = workerOf(await runOn('pr-1', {}))
+        expect(props.main).toBe('./dist/server/server.js')
+        expect(props.assets).toBe('./dist/client')
+        // uiKitApp's stack can't run in a unit test: running it builds
+        // Cloudflare's providers and state store, which need an HttpClient,
+        // credentials and the network. So its wiring is read from its source.
+        const app = readFileSync(join(import.meta.dirname, 'app.ts'), 'utf8')
         expect(app).toMatch(/uiKitWorker\(\{[^}]*resources/s)
         expect(app).not.toContain('Cloudflare.Worker(')
     })

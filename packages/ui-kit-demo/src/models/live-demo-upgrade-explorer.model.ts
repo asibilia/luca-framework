@@ -6,6 +6,7 @@ import {
 import type { Tone } from '@alecsibilia/ui-kit/ui'
 
 import { browserTasks } from '../browser-tasks.ts'
+import { dpsBarChart, type DpsBarChart } from '../lib/dps-bar-chart.ts'
 import type { UpgradeCandidate } from '../lib/gear-catalog.ts'
 
 export type PriorityFilter = 'All' | 'BiS' | 'High'
@@ -157,6 +158,48 @@ export function selectionView(
         dpsGain: selected.dpsGain,
         projectedDps: baselineDps + selected.dpsGain,
         withLabel: `With ${selected.itemName}`,
+    }
+}
+
+/** A candidate's row in the upgrade gain chart (its data table). */
+export interface UpgradeGainRow {
+    readonly id: string
+    readonly item: string
+    readonly boss: string
+    readonly dpsGain: number
+}
+
+/** The upgrade gain chart: one bar per candidate, labelled by its boss. */
+export interface UpgradeGainChart {
+    readonly rows: readonly UpgradeGainRow[]
+    readonly geometry: DpsBarChart
+}
+
+/**
+ * The candidates' DPS gain as a `/ui/chart` bar chart. The live demo page
+ * draws it from the saved candidates in the explorer's server fallback;
+ * the `visible` explorer island draws it from the candidates its filter
+ * shows, so a filter change updates the kept bars in place (keyed by id).
+ */
+export function upgradeGainChart(
+    candidates: readonly UpgradeCandidate[]
+): UpgradeGainChart {
+    const rows: readonly UpgradeGainRow[] = candidates.map((c) => ({
+        id: c.id,
+        item: c.itemName,
+        boss: c.boss,
+        dpsGain: c.dpsGain,
+    }))
+    return {
+        rows,
+        geometry: dpsBarChart({
+            bars: rows.map((row) => ({
+                id: row.id,
+                label: row.boss,
+                dps: row.dpsGain,
+            })),
+            series: 's2',
+        }),
     }
 }
 

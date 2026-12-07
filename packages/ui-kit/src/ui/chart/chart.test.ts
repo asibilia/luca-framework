@@ -3,6 +3,13 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
+import {
+    bandScale,
+    linePath,
+    linearScale,
+    niceTicks,
+    stackMarks,
+} from '../../logic/index.ts'
 import { renderHtml, runViewProbe } from '../../test/index.ts'
 
 // Plain `bun test` has no Solid preload, so compile the views with the
@@ -17,6 +24,24 @@ async function chart() {
     const { ChartView, initialBars } =
         await import('../../../testing/chart/chart-views.tsx')
     return renderHtml({ view: ChartView, state: { bars: initialBars } })
+}
+
+/** The attributes of each `<name>` tag in `html`, in document order. */
+function tagsOf(html: string, name: string): Record<string, string>[] {
+    const tags = html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'g'))
+    return [...tags].map((tag) => {
+        const attrs = (tag[1] ?? '').matchAll(/([\w-]+)="([^"]*)"/g)
+        return Object.fromEntries([...attrs].map((a) => [a[1], a[2]]))
+    })
+}
+
+/** Each SVG `<text>`'s `y` and its text, in document order. */
+function labelsOf(html: string): { y: string; label: string }[] {
+    const texts = html.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)
+    return [...texts].map((text) => ({
+        y: /\by="([^"]*)"/.exec(text[1] ?? '')?.[1] ?? '',
+        label: (text[2] ?? '').replace(/<!--[\s\S]*?-->/g, ''),
+    }))
 }
 
 describe('the /ui/chart subpath', () => {
@@ -98,6 +123,62 @@ describe('chart geometry attributes', () => {
         expect(html).toMatch(/<path[^>]*\bd="M10 90L60 20"/)
         expect(html).toMatch(/<line[^>]*\bx2="200"/)
         expect(html).not.toMatch(/\sstyle=/)
+    })
+})
+
+describe('/logic chart geometry in the chart parts', () => {
+    test('stackMarks, niceTicks and linePath output draws at its scaled viewBox positions', async () => {
+        const rows = [
+            { id: 'head', fire: 20, frost: 10 },
+            { id: 'chest', fire: 40, frost: 20 },
+        ]
+        const x = bandScale({
+            domain: ['head', 'chest'],
+            range: [20, 200],
+            padding: 0,
+        })
+        const y = linearScale({ domain: [0, 60], range: [90, 0] })
+        const bars = stackMarks({
+            rows: rows.map((row) => ({
+                id: row.id,
+                values: { fire: row.fire, frost: row.frost },
+            })),
+            series: [
+                { key: 'fire', slot: 's1' },
+                { key: 'frost', slot: 's2' },
+            ],
+            x,
+            y,
+        })
+        const ticks = niceTicks({ domain: [0, 60], scale: y, count: 3 })
+        const center = (id: string) => (x.start(id) ?? 0) + x.bandwidth / 2
+        const total = linePath({
+            points: [
+                { x: center('head'), y: y(30) },
+                { x: center('chest'), y: y(60) },
+            ],
+        })
+        const lines = [{ id: 'total', d: total, series: 's3' as const }]
+        const { GeometryChartView } =
+            await import('../../../testing/chart/chart-views.tsx')
+        const { html } = renderHtml({
+            view: GeometryChartView,
+            state: { rows, bars, ticks, lines },
+        })
+        const bar = 'ui-chart-bar ui-chart-'
+        expect(tagsOf(html, 'rect')).toMatchObject([
+            { x: '20', y: '60', width: '90', height: '30', class: `${bar}s1` },
+            { x: '20', y: '45', width: '90', height: '15', class: `${bar}s2` },
+            { x: '110', y: '30', width: '90', height: '60', class: `${bar}s1` },
+            { x: '110', y: '0', width: '90', height: '30', class: `${bar}s2` },
+        ])
+        expect(labelsOf(html)).toEqual([
+            { y: '90', label: '0' },
+            { y: '60', label: '20' },
+            { y: '30', label: '40' },
+            { y: '0', label: '60' },
+        ])
+        expect(tagsOf(html, 'path')).toMatchObject([{ d: 'M65 45L155 0' }])
     })
 })
 

@@ -51,12 +51,16 @@ describe('security headers', () => {
         )
         const custom = contentSecurityPolicy({
             policy: { _tag: 'Nonce', nonce },
-            hosts: { script: ['https://cdn.example'], connect: [] },
+            security: defineSecurity({
+                cspHosts: { script: ['https://cdn.example'] },
+            }),
         })
         expect(custom).toContain(
-            `script-src 'self' 'nonce-${nonce}' https://cdn.example;`
+            `script-src 'self' 'nonce-${nonce}' https://static.cloudflareinsights.com https://cdn.example;`
         )
-        expect(custom).not.toContain('cloudflareinsights')
+        expect(custom).toContain(
+            "connect-src 'self' https://cloudflareinsights.com"
+        )
     })
 
     it('prerendered pages: hashes of the inline executable scripts only', async () => {

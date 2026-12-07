@@ -23,7 +23,7 @@ Each subpath is one folder, `packages/ui-kit/src/<subpath>/index.ts(x)`. There i
 - **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a module exporting only `GET`, which `"use server"` stubs need). Browser-only subpaths (`/client`, `/tasks`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both. The guards are in `packages/ui-kit/guards/`.
 - **Source in the repo, `dist/` when published.** In this repo every `exports` target points at `src/`, so `bun test`, Vite and `tsc` read the source. `bun scripts/build.ts --pack` (`prepack`) builds `dist/` with TypeScript 7 (Solid JSX kept as `.jsx` for the app's compiler) and points `exports` at it; `postpack` restores the source manifest. Plain Bun can't run the `.jsx`; `/test/solid-preload` compiles it on load. Publishing: [ui-kit-publishing.md](ui-kit-publishing.md).
 - Also exported: `/ui/jsx-runtime` and `/ui/jsx-dev-runtime` (the closed JSX), `/ui/html` and its runtimes (app components' JSX), `/ui/styles.css`, `/server/form-actions-setup` (the no-JS form protocol, installed by the Vite plugin) and `/migrations/*` (the kit's SQL).
-- **Peer dependencies** are pinned exactly where the kit depends on internals: `solid-js` and `@solidjs/web` 2.0.4 (the hydration reset), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, `alchemy` and `@alchemy.run/cloudflare` 2.0.0-beta.87, `wrangler` 4.158.0; `vite` is `^8.4.1`. The tooling peers are optional. Yjs and CodeMirror are dependencies, reachable only through browser-only subpaths.
+- **Peer dependencies** and their exact pins: the [kit README](../README.md#install).
 
 ### The kit package
 
@@ -130,6 +130,8 @@ src/server/functions/planner.server.ts  programs/planner.programs.ts  services/p
 src/models/<name>.model.ts        Model, Msg, Command, initial model, pure update, a selector
 src/models/<name>.model.test.ts   story(update, init) over the Messages
 src/views/<name>-panel.tsx        dumb JSX: reads selectors, sends Messages
+src/views/<name>-panel.test.ts    renderHtml, and runViewProbe over the probe below
+src/views/<name>-panel.view.probe.tsx  renderView: clicks and sent Messages (happy-dom)
 src/islands/<name>-island.tsx     owns the model (createModel), renders the panel
 src/pages/<name>-page.tsx         static HTML around <Island of={islands.<nameCamel>}>
 src/islands.ts                    + <nameCamel>: { wake: 'load', load: () => import(...) }
@@ -141,7 +143,7 @@ Other layers (schemas, commands, page models, queries, mutations, server code) a
 
 `ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
 
-**Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp({ resources, appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
+**Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is an `Alchemy.Stack` with `uiKitWorker({ resources, appDir, domain })` (`uiKitApp`: previews only). Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 
 ## Import boundaries
 

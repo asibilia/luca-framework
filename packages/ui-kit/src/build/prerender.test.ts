@@ -116,6 +116,22 @@ describe("ui-kit prerender: worker scripts and the app's own _headers", () => {
         expect(blockOf(headers, '/assets/index-0a1b2c3d.js')).toBe('')
     })
 
+    it('fails the build for a src/browser-tasks/ worker script that no table entry declares', async () => {
+        const manifest = {
+            ...(JSON.parse(WORKER_MANIFEST) as Record<string, unknown>),
+            'src/browser-tasks/orphan.worker.ts': {
+                file: 'assets/orphan-0f0f0f0f.js',
+            },
+        }
+        const appDir = builtAppWith({
+            'src/browser-tasks.ts': TASK_TABLE,
+            'dist/client/.vite/manifest.json': JSON.stringify(manifest),
+        })
+        await expect(headersOf(appDir)).rejects.toThrow(
+            "prerender: src/browser-tasks/orphan.worker.ts is a worker script that no entry in src/browser-tasks.ts declares, so it would ship with no CSP. Add it to its task's workers: { orphan: { wasm: false } }."
+        )
+    })
+
     it("keeps the app's own _headers rules, after the kit's rules", async () => {
         const headers = await headersOf(
             builtAppWith({

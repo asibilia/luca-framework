@@ -2,6 +2,14 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'bun:test'
 
+import { renderHtml } from '../test/index.ts'
+
+// Plain `bun test` has no Solid preload, so compile the view with the kit's
+// own preload before importing it.
+await import('../test/solid-preload.ts')
+const { FocusPartsView } =
+    await import('../../testing/view-probe/focus-parts-view.tsx')
+
 describe('clipboard and focus Commands: public surface', () => {
     it('/logic exports writeClipboard and focus', async () => {
         const logic: Record<string, unknown> = await import('../logic/index.ts')
@@ -9,41 +17,25 @@ describe('clipboard and focus Commands: public surface', () => {
         expect(typeof logic.focus).toBe('function')
     })
 
-    it('kit controls and Heading take a focusId rendered as data-focus-id', async () => {
-        const dir = join(import.meta.dir, '..', 'ui', 'components')
-        const controls = await Bun.file(join(dir, 'controls.tsx')).text()
-        const text = await Bun.file(join(dir, 'text.tsx')).text()
-        const bodyOf = (source: string, name: string) => {
-            const after = source.split(`export function ${name}(`)[1] ?? ''
-            return after.split(/\nexport function /)[0] ?? ''
-        }
-        // [part, source, the focusable element the attribute must sit on]
-        const parts: Array<[string, string, string[]]> = [
-            ['Button', controls, ['button']],
-            ['TextArea', controls, ['textarea']],
-            ['TextInput', controls, ['input']],
-            ['SubmitButton', controls, ['button']],
-            ['Heading', text, ['h1', 'h2', 'h3']],
+    it('kit controls and Heading take a focusId rendered as data-focus-id', () => {
+        const page = renderHtml({ view: FocusPartsView, state: { note: '' } })
+        const focusIdOf = (role: string, name: string) =>
+            page.getByRole(role, name).attributes['data-focus-id']
+        expect(focusIdOf('button', 'Save')).toBe('save-button')
+        expect(focusIdOf('button', 'Send')).toBe('send-button')
+        expect(focusIdOf('textbox', 'Note')).toBe('note-field')
+        expect(focusIdOf('textbox', 'Name')).toBe('name-field')
+        const headings = [
+            { name: 'Plans', tag: 'H1', id: 'top-heading' },
+            { name: 'Gear', tag: 'H2', id: 'gear-heading' },
+            { name: 'Stats', tag: 'H3', id: 'stats-heading' },
         ]
-        for (const [name, source, tags] of parts) {
-            const body = bodyOf(source, name)
-            expect(body).toContain('readonly focusId?: string')
-            // One attribute per focusable element, each on its own tag.
-            const attr = 'data-focus-id={props.focusId}'
-            const uses = body.split(attr).length - 1
-            expect(uses).toBe(tags.length)
-            for (const tag of tags) {
-                const open = new RegExp(`<${tag}\\s[^>]*?data-focus-id=`, 's')
-                expect(body).toMatch(open)
-            }
-        }
-        const heading = bodyOf(text, 'Heading')
-        for (const tag of ['h1', 'h2', 'h3']) {
-            const open = new RegExp(
-                `<${tag}\\s[^>]*?data-focus-id=\\{props\\.focusId\\}[^>]*?tabindex=`,
-                's'
-            )
-            expect(heading).toMatch(open)
+        for (const { name, tag, id } of headings) {
+            const heading = page.getByRole('heading', name)
+            expect(heading.tagName).toBe(tag)
+            expect(heading.attributes['data-focus-id']).toBe(id)
+            // A heading isn't focusable by default, so a named one is.
+            expect(heading.attributes.tabindex).toBe('-1')
         }
     })
 })
