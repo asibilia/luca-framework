@@ -9,8 +9,14 @@ import { byId } from '../list-keys.ts'
 
 export function Heading(props: {
     readonly level?: 1 | 2 | 3
+    /**
+     * Names this heading for the `focus({ id })` Command (it then also
+     * takes `tabindex="-1"`, so a script can focus it).
+     */
+    readonly focusId?: string
     readonly children: SolidElement
 }): SolidElement {
+    const tabIndex = () => (props.focusId === undefined ? undefined : -1)
     return (
         <Show
             when={props.level === 1}
@@ -18,16 +24,32 @@ export function Heading(props: {
                 <Show
                     when={props.level === 2}
                     fallback={
-                        <h3 class="ui-heading ui-heading--3">
+                        <h3
+                            class="ui-heading ui-heading--3"
+                            data-focus-id={props.focusId}
+                            tabindex={tabIndex()}
+                        >
                             {props.children}
                         </h3>
                     }
                 >
-                    <h2 class="ui-heading ui-heading--2">{props.children}</h2>
+                    <h2
+                        class="ui-heading ui-heading--2"
+                        data-focus-id={props.focusId}
+                        tabindex={tabIndex()}
+                    >
+                        {props.children}
+                    </h2>
                 </Show>
             }
         >
-            <h1 class="ui-heading ui-heading--1">{props.children}</h1>
+            <h1
+                class="ui-heading ui-heading--1"
+                data-focus-id={props.focusId}
+                tabindex={tabIndex()}
+            >
+                {props.children}
+            </h1>
         </Show>
     )
 }

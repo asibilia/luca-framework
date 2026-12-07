@@ -12,7 +12,7 @@ A page is **static server HTML with islands**. The route table (`src/routes.ts`)
 | --- | --- | --- |
 | Model: `init` / `update` / Message, selectors | `models/*.model.ts` | Elm |
 | Commands and handlers (`ctx.mutate`, `debounce`, `cancel`, `send`), init Commands | `commands/*.commands.ts` | Elm `Cmd` |
-| Kit Commands: `refetch`, `navigate`, `readStorage` / `writeStorage`, `scrollToTop` | models | SolidStart `revalidate`, Elm `Browser.Navigation` |
+| Kit Commands: `refetch`, `navigate`, `readStorage` / `writeStorage`, `scrollToTop`, `writeClipboard`, `focus` (a kit part's `focusId`) | models | SolidStart `revalidate`, Elm `Browser.Navigation` |
 | Query registry + `GET(...)` server function | `queries/`, `server/functions/` | SolidStart `query()` |
 | `<Query pending ok error>` | islands, pages | `createAsync` + `<Suspense>` |
 | Mutation registry: `run`, `invalidates`, `changesAccess` | `mutations/` | Remix `action` + revalidation |

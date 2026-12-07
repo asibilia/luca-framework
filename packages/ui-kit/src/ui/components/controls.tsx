@@ -8,12 +8,15 @@ export function Button(props: {
     readonly disabled?: boolean
     readonly onClick?: () => void
     readonly testId?: string
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
     readonly children: SolidElement
 }): SolidElement {
     return (
         <button
             type="button"
             data-testid={props.testId}
+            data-focus-id={props.focusId}
             disabled={props.disabled}
             class={[
                 'ui-button',
@@ -37,6 +40,8 @@ export function TextArea(props: {
     readonly placeholder?: string
     readonly rows?: number
     readonly testId?: string
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
     readonly onInput: (value: string) => void
 }): SolidElement {
     return (
@@ -45,6 +50,7 @@ export function TextArea(props: {
             <textarea
                 class="ui-textarea"
                 data-testid={props.testId}
+                data-focus-id={props.focusId}
                 rows={props.rows ?? 4}
                 placeholder={props.placeholder}
                 value={props.value}
@@ -144,6 +150,8 @@ export function TextInput(props: {
     readonly required?: boolean
     readonly invalid?: boolean
     readonly testId?: string
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
 }): SolidElement {
     // Read once: the DOM owns the value after first render (a reactive
     // `value` would overwrite what the user typed).
@@ -160,6 +168,7 @@ export function TextInput(props: {
             aria-invalid={props.invalid ? 'true' : undefined}
             aria-describedby={props.invalid ? `${props.id}-error` : undefined}
             data-testid={props.testId}
+            data-focus-id={props.focusId}
         />
     )
 }
@@ -169,12 +178,15 @@ export function SubmitButton(props: {
     readonly variant?: 'primary' | 'default' | 'danger'
     readonly disabled?: boolean
     readonly testId?: string
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
     readonly children: SolidElement
 }): SolidElement {
     return (
         <button
             type="submit"
             data-testid={props.testId}
+            data-focus-id={props.focusId}
             disabled={props.disabled}
             class={[
                 'ui-button',
