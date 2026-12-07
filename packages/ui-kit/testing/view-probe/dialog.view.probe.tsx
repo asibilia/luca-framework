@@ -61,10 +61,13 @@ const afterShiftTabFromFirst = label(document.activeElement)
 // keydown was prevented.
 const sentBeforeEscape = view.sent.length
 const escape = press(last, 'Escape')
+let defaultBlocked = escape.defaultPrevented
 if (!escape.defaultPrevented) {
-    dialog.dispatchEvent(
-        new Event('cancel', { bubbles: false, cancelable: true })
-    )
+    const cancel = new Event('cancel', { bubbles: false, cancelable: true })
+    dialog.dispatchEvent(cancel)
+    defaultBlocked = cancel.defaultPrevented
+    // A browser closes the dialog itself unless `cancel` was prevented.
+    if (!cancel.defaultPrevented) dialog.close()
 }
 await tick()
 const sentByEscape = view.sent.length - sentBeforeEscape
@@ -87,6 +90,7 @@ console.log(
         sentByEscape,
         sent: view.sent,
         openAfterEscape,
+        defaultBlocked,
         focusAfterClose,
     })
 )

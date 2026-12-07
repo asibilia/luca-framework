@@ -162,17 +162,19 @@ export function Dialog(props: {
             }}
         >
             <Show when={props.open}>
-                <div class="ui-card-head">
-                    <h2 class="ui-heading ui-heading--2">{props.title}</h2>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => props.onClose()}
-                    >
-                        Close
-                    </Button>
+                <div class="ui-dialog-body">
+                    <div class="ui-card-head">
+                        <h2 class="ui-heading ui-heading--2">{props.title}</h2>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => props.onClose()}
+                        >
+                            Close
+                        </Button>
+                    </div>
+                    {props.children}
                 </div>
-                {props.children}
             </Show>
         </dialog>
     )

@@ -20,6 +20,7 @@ describe('Dialog', () => {
         sentByEscape: number
         sent: Array<Record<string, unknown>>
         openAfterEscape: boolean
+        defaultBlocked: boolean
         focusAfterClose: string
     }
 
@@ -40,6 +41,7 @@ describe('Dialog', () => {
     test('Escape sends the close Message and the dialog stays open until the model closes it', () => {
         expect(out.sentByEscape).toBe(1)
         expect(out.sent).toEqual([{ _tag: 'CloseRequested' }])
+        expect(out.defaultBlocked).toBe(true)
         expect(out.openAfterEscape).toBe(true)
     })
 })
