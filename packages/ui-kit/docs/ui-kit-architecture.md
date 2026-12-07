@@ -49,7 +49,7 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
-| Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts` (its `workers` are `browser-tasks/<name>.worker.ts` scripts, each given its own CSP), and `runTask({ task, input, key, toMessage })` from `update`. |
+| Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts` (its `workers` are `browser-tasks/<name>.worker.ts` scripts, each given its own CSP), and `runTask({ task, input, key, toMessage })` from `update`. A long run with progress (a sim) is the `task({ task, input, key, onProgress, toMessage })` subscription, keyed by a run id: leaving the running state aborts it, and progress is coalesced (newest value, at most one Message per frame and ten a second). |
 | Third-party widget | An island whose script loads in a browser task with `once: 'document'` (its config set in the task module, never an inline script), plus an owner-approved host in `src/security.ts` (`defineSecurity({ cspHosts })`: `script`, `connect`, `img`, `style`, `font`, `frame`, each added to the kit defaults). |
 
 ## Data flow

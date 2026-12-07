@@ -99,6 +99,7 @@ Reached by: `@alecsibilia/ui-kit/logic` (`defineBrowserTasks`, `runTask`, `TaskU
 Tests:
 
 - `packages/ui-kit/src/logic/browser-tasks.test.ts`
+- `packages/ui-kit/src/runtime/subscription-runner.test.ts`
 - `packages/ui-kit/src/vite/worker-build.test.ts`
 
 ## Live rooms

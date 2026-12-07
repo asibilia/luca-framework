@@ -9,26 +9,32 @@ import type { Result, Tagged } from '../logic/result.ts'
  */
 
 /**
- * Declares a browser task. `run` gets the input and an `AbortSignal` (a
- * newer run with the same key, or the model going away, aborts it) and
- * returns `ok(value)` or `err(taggedError)`, or a promise of one. A throw
- * reaches the model as `Unexpected`.
+ * Declares a browser task. `run` gets the input, an `AbortSignal` (a newer
+ * run with the same key, or the model going away, aborts it: terminate the
+ * task's workers on it) and `progress(value)` (a `task` subscription sends
+ * the newest value as a Message), and returns `ok(value)` or
+ * `err(taggedError)`, or a promise of one. A throw reaches the model as
+ * `Unexpected`.
  *
  * @example
  * ```ts
  * export default defineBrowserTask({
- *     run: async ({ input, signal }: BrowserTaskArgs<SimInput>) =>
+ *     run: async ({ input, signal, progress }: BrowserTaskArgs<SimInput, number>) =>
  *         input.gear.length === 0
  *             ? err({ _tag: 'NoGear' })
- *             : ok(await simulate(input.gear, signal)),
+ *             : ok(await simulate(input.gear, signal, progress)),
  * })
  * ```
  */
-export function defineBrowserTask<I, R extends Result<unknown, Tagged>>({
+export function defineBrowserTask<
+    I,
+    R extends Result<unknown, Tagged>,
+    P = unknown,
+>({
     run,
 }: {
-    readonly run: (args: BrowserTaskArgs<I>) => R | Promise<R>
-}): BrowserTask<I, R> {
+    readonly run: (args: BrowserTaskArgs<I, P>) => R | Promise<R>
+}): BrowserTask<I, R, P> {
     return { _tag: 'BrowserTask', run }
 }
 

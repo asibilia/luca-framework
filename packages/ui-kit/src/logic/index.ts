@@ -61,6 +61,7 @@ export {
 export {
     defineBrowserTasks,
     runTask,
+    task,
     TaskUnavailable,
     type BrowserTask,
     type BrowserTaskArgs,
@@ -72,6 +73,7 @@ export {
     type RunTaskCommand,
     type TaskErrorOf,
     type TaskResult,
+    type TaskSubscription,
     type TaskValueOf,
 } from './browser-tasks.ts'
 export {

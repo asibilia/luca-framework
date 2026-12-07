@@ -12,21 +12,34 @@ import type { Err, Ok, Result, Tagged } from './result.ts'
  * `runTask` the way island props flow from `load`.
  */
 
-/** What a task's `run` gets: its input, and a signal aborted when the run is cancelled. */
-export interface BrowserTaskArgs<I> {
+/**
+ * What a task's `run` gets: its input, a signal aborted when the run is
+ * cancelled, and `progress(value)` to report progress (a `task`
+ * subscription coalesces it; a `runTask` run ignores it).
+ */
+export interface BrowserTaskArgs<I, P = unknown> {
     readonly input: I
     readonly signal: AbortSignal
+    readonly progress: (value: P) => void
 }
 
 /** A task module's default export (`defineBrowserTask` from `/tasks`). */
-export interface BrowserTask<I, R extends Result<unknown, Tagged>> {
+export interface BrowserTask<
+    I,
+    R extends Result<unknown, Tagged>,
+    P = unknown,
+> {
     readonly _tag: 'BrowserTask'
-    readonly run: (args: BrowserTaskArgs<I>) => R | Promise<R>
+    readonly run: (args: BrowserTaskArgs<I, P>) => R | Promise<R>
 }
 
 /** A task module, as its `load` thunk resolves it. */
-export interface BrowserTaskModule<I, R extends Result<unknown, Tagged>> {
-    readonly default: BrowserTask<I, R>
+export interface BrowserTaskModule<
+    I,
+    R extends Result<unknown, Tagged>,
+    P = unknown,
+> {
+    readonly default: BrowserTask<I, R, P>
 }
 
 /** A worker a task starts (the kit writes its CSP from this). */
@@ -39,8 +52,9 @@ export interface BrowserTaskWorker {
 export interface BrowserTaskSpec<
     I = any,
     R extends Result<unknown, Tagged> = any,
+    P = any,
 > {
-    readonly load: () => Promise<BrowserTaskModule<I, R>>
+    readonly load: () => Promise<BrowserTaskModule<I, R, P>>
     readonly workers?: Readonly<Record<string, BrowserTaskWorker>>
     /** `'document'`: the task runs at most once per document; later runs get its result. */
     readonly once?: 'document'
@@ -50,7 +64,8 @@ export interface BrowserTaskSpec<
 export type BrowserTaskDef<
     I = any,
     R extends Result<unknown, Tagged> = any,
-> = BrowserTaskSpec<I, R> & { readonly name: string }
+    P = any,
+> = BrowserTaskSpec<I, R, P> & { readonly name: string }
 
 /** The table `defineBrowserTasks` returns. */
 export type BrowserTaskTable<T extends Record<string, BrowserTaskSpec>> = {
@@ -150,4 +165,66 @@ export function runTask<I, R extends Result<unknown, Tagged>, Msg>({
     readonly toMessage: (result: TaskResult<R>) => Msg
 }): RunTaskCommand<Msg> {
     return { _tag: 'RunTask', task, input, key, toMessage }
+}
+
+/**
+ * A long-running browser task as a subscription (kit-internal shape; build
+ * it with `task(...)`). It runs while its key is in the list.
+ */
+export interface TaskSubscription<Msg> {
+    readonly _tag: 'Task'
+    readonly key: string
+    readonly keySource: 'explicit'
+    readonly task: BrowserTaskDef
+    readonly input: unknown
+    readonly onProgress?: (value: any) => Msg
+    readonly toMessage: (result: Result<any, any>) => Msg
+}
+
+/**
+ * The `task` subscription: runs a long browser task (a sim) while it is in
+ * the model's subscription list, keyed by a run id. Leaving the list aborts
+ * the run (its workers shut down on the signal) and a changed `key` stops
+ * the old run before the new one starts; a stopped run delivers nothing.
+ * Progress is coalesced to the newest value, at most one Message per
+ * animation frame and ten a second, and the newest value always arrives
+ * before `toMessage(result)`. Input, progress and result must be
+ * structured-clonable.
+ *
+ * @example
+ * ```ts
+ * subscriptions: (model) =>
+ *     model.sim._tag === 'Running'
+ *         ? [task({ task: browserTasks.armorySim, input: model.sim.input, key: model.sim.runId, onProgress: simProgressed, toMessage: simFinished })]
+ *         : [],
+ * ```
+ */
+export function task<
+    I,
+    R extends Result<unknown, Tagged>,
+    P,
+    Msg,
+    ProgressMsg = never,
+>({
+    task: def,
+    input,
+    key,
+    onProgress,
+    toMessage,
+}: {
+    readonly task: BrowserTaskDef<I, R, P>
+    readonly input: I
+    readonly key: string
+    readonly onProgress?: (value: P) => ProgressMsg
+    readonly toMessage: (result: TaskResult<R>) => Msg
+}): TaskSubscription<Msg | ProgressMsg> {
+    return {
+        _tag: 'Task',
+        key: `task:${def.name}:${key}`,
+        keySource: 'explicit',
+        task: def,
+        input,
+        onProgress,
+        toMessage,
+    }
 }
