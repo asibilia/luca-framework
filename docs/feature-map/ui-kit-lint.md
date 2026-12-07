@@ -13,6 +13,16 @@ Tests:
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/app-layout.test.ts`
 
+## App components
+
+An app's own styled view parts in `src/components/<name>.component.tsx`: `layer-placement` and `layer-imports` know the folder (it imports `lib`, type-only `schemas`, other components, `/ui`, `/logic`, and `For` and `Match` from `/view`; only views, islands and pages import it), `html-jsx-only-in-components` keeps the `/ui/html` JSX source in that folder, `no-raw-style-props` allows `class` there but never `style`, `feature-name` skips it, and the preset turns on the JSX accessibility rules there.
+
+Reached by: `oxlint` on an app's `src/components/`, with or without the preset.
+
+Tests:
+
+- `packages/oxlint-plugin-ui-kit/src/app-components.test.ts`
+
 ## Features across the layers
 
 `feature-name` (a warning) checks that base names and feature subfolders start with a known feature (the rule option `features`, or `settings["ui-kit"].features`) and reports imports of another feature's views, islands or commands. `feature-wiring` (a warning) checks that each page is routed, each island is in the island table or loaded by an island, each server function is used by a registry, and each page model is read by an island.

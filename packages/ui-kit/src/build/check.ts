@@ -7,7 +7,8 @@ import { dirname, join, relative, resolve } from 'node:path'
  *
  * 1. No Effect is reachable from a browser folder: from every file in
  *    `lib/`, `models/`, `commands/`, `page-models/`, `queries/`,
- *    `mutations/`, `views/`, `islands/`, `pages/` and the root tables,
+ *    `mutations/`, `components/`, `views/`, `islands/`, `pages/` and the
+ *    root tables,
  *    following value imports (type-only imports are erased; `import()` is
  *    a lazy chunk, checked on its own; `server/functions/` are RPC stubs in
  *    the browser), nothing reaches `effect` or a server-only kit subpath.
@@ -26,6 +27,7 @@ const BROWSER_FOLDERS = [
     'page-models',
     'queries',
     'mutations',
+    'components',
     'views',
     'islands',
     'pages',

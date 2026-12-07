@@ -40,6 +40,18 @@
             "types": "./src/ui/jsx-runtime.ts",
             "default": "./src/ui/jsx-runtime.ts"
         },
+        "./ui/html": {
+            "types": "./src/ui/html/index.ts",
+            "default": "./src/ui/html/index.ts"
+        },
+        "./ui/html/jsx-runtime": {
+            "types": "./src/ui/html/jsx-runtime.ts",
+            "default": "./src/ui/html/jsx-runtime.ts"
+        },
+        "./ui/html/jsx-dev-runtime": {
+            "types": "./src/ui/html/jsx-runtime.ts",
+            "default": "./src/ui/html/jsx-runtime.ts"
+        },
         "./ui/code-editor": {
             "types": "./src/ui/code-editor/index.tsx",
             "workerd": "./guards/browser-only.js",

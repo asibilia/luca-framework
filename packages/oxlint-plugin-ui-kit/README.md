@@ -32,6 +32,8 @@ An app's `.oxlintrc.json` extends the preset. It scopes every rule by folder (`*
 
 Other options, all optional: `client-only-dynamic-import` `lazyModules` (more lazy-module regexes; `.lazy` modules are built in), `interactive-only-in-islands` `islandFiles` and `islandTable` (default: the nearest `src/islands.ts`), `no-raw-cookies` `allow`, `no-hardcoded-route-strings` `routesFile`, `persist-in-client-section` `routeTable`, `live-room-authorize` `factories` and `hookTypes`, `no-public-cache-with-session` `publicHelpers` and `readRunners`, `use-server-decodes-input` `decoders` and `delegates`, `model-imports-pure` `banned`.
 
+**App components** are an app's own styled view parts in `src/components/<name>.component.tsx`, on the kit's `/ui/html` JSX source. The preset knows the folder: `layer-placement` wants the `.component.tsx` suffix, `layer-imports` lets them import `lib/`, type-only `schemas/`, other components, `/ui`, `/logic`, and only `For` and `Match` from `/view` (and lets only views, islands and pages import them), and every dumb-JSX rule applies to them.
+
 Rules that need to know the app's layout find `src/` from the file's path (the nearest `/src/` segment), so they work in any repo layout.
 
 ## Rules
@@ -42,9 +44,11 @@ Rules that need to know the app's layout find `src/` from the file's path (the n
 | `layer-imports` | `src/**`, `worker/**`, `alchemy.run.ts` | the import matrix: which folder may import which, and which kit subpaths; tests import anything |
 | `table-targets` | `src/routes.ts`, `src/islands.ts` | route thunks point at `pages/*-page.tsx`; island thunks at `islands/*-island.tsx` (`wake: "load"`) or `*-island.lazy.tsx` |
 | `schema-snake-case` | `src/schemas/**` | `Schema.Struct` / `TaggedStruct` / `Class` / `TaggedClass` / `TaggedError` / `TaggedUnion` keys are `snake_case` or `_tag` |
-| `feature-name` (warn) | `src/**` | base names and feature subfolders start with a known feature; no importing another feature's views, islands or commands |
+| `feature-name` (warn) | `src/**` | base names and feature subfolders start with a known feature; no importing another feature's views, islands or commands (`lib/` and `components/` are skipped) |
 | `feature-wiring` (warn) | `src/**` | each page is routed, each island in the island table (or loaded by an island), each server function used by a registry, each page model read by an island |
-| `no-logic-in-jsx`, `component-body-bindings-only`, `jsx-calls-send-or-selector`, `jsx-handler-sends-message`, `no-destructure-props`, `no-show-or-errored`, `for-requires-keyed`, `no-raw-style-props` | `src/**/*.tsx` | dumb views on the closed kit |
+| `no-logic-in-jsx`, `component-body-bindings-only`, `jsx-calls-send-or-selector`, `jsx-handler-sends-message`, `no-destructure-props`, `no-show-or-errored`, `for-requires-keyed`, `no-raw-style-props` | `src/**/*.tsx` | dumb views on the closed kit; no `class` or `style` props, except `class` in app components (`src/components/`), which still never take `style` |
+| `html-jsx-only-in-components` | `src/**`, `worker/**` | the `/ui/html` JSX source (plain HTML and SVG tags) only in app components: its pragma or an import of it outside `src/components/` is an error |
+| oxlint's `jsx-a11y` rules (its plugin, in the default categories) | `src/components/**/*.tsx` | plain tags in app components keep working for screen readers, crawlers and browser agents |
 | `interactive-only-in-islands`, `island-props-json`, `island-persist`, `no-model-init-from-query`, `form-mutation-from-registry` | `src/**/*.tsx` | islands are the only code that ships JS; their props are JSON; forms post through a mutation registry |
 | `island-state-via-page-model`, `no-late-hydration`, `persist-in-client-section` (warn) | `src/**`, `worker/**` | islands share state only through page models; the kit owns hydration; `persist` only in client-navigation sections |
 | `model-imports-pure`, `no-nullable-in-model`, `no-boolean-in-model`, `no-impure-call-in-model` | `src/models/**` | models are pure, with named states |

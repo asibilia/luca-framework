@@ -48,7 +48,7 @@ List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Nothing 
 
 Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (the client navigation's hydration reset is checked against them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers (Vite, the Solid plugin, wrangler, Alchemy) are optional for code that doesn't build or deploy. Yjs and CodeMirror are the kit's own dependencies, reachable only through browser-only subpaths.
 
-The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: app JSX is the kit's closed set, so a raw HTML tag is a type error.
+The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags typed against the real elements, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
 ## Subpaths
 
@@ -59,6 +59,7 @@ There is no bare import: every import names its layer. Each subpath is one folde
 | `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), the kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
+| `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |

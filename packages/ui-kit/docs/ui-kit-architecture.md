@@ -28,6 +28,7 @@ A page is **static server HTML with islands**. The route table (`src/routes.ts`)
 | Live rooms: typed room refs, `presence` / `roomSaved`, `<LiveCursors>`, `<CollabText>` | `live-rooms.ts`, models, islands | Liveblocks, PartyKit, Phoenix Presence |
 | Agent actions (draft): `agentActions(...)` + `<AgentActions>` | models, islands | WebMCP `registerTool` |
 | The closed UI kit, lint rules, tsc probes | everywhere | design-system-only codebases, `eslint-plugin-solid` |
+| App components: an app's own styled view parts on plain HTML and SVG (`/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`, `class` over token variables, no `style`) | `components/`, used by views, islands and pages | a design system's local components |
 
 Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worker/index.ts` (`createWorker`), `worker/server-app.ts` (`defineServerApp`), `vite.config.ts` (`uiKit`), `alchemy.run.ts` (`uiKitApp`). See the [kit README](../README.md).
 
@@ -44,6 +45,7 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | Static vs per-request page | `render: "prerender" \| "ssr"`; for SSR, `ssr: "whole"` (default) or `"stream"`. |
 | Head, share card, JSON-LD | `head` on the route (data, or a function of params); `<Head>` inside the page's `<Query ok>` for data-dependent parts. |
 | Sitemap, robots | From the table at build (`ui-kit seo-files`); param routes need a provider in `sitemap-sources.ts`. |
+| A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
 | Third-party widget | An island, plus an owner-approved host in `src/security.ts` (`defineSecurity({ cspHosts })`: `script`, `connect`, `img`, `style`, `font`, `frame`, each added to the kit defaults). |

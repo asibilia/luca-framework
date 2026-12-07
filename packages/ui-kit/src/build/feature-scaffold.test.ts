@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 
+import { checkApp } from './check.ts'
 import {
     applyFeaturePlan,
     describeFeaturePlan,
@@ -277,6 +278,31 @@ export const lazy = () => import('../models/plan.model')
         expect(text('src/models/plan-detail.model.ts')).toBe(
             'export const detail = 1\n'
         )
+    })
+
+    it("treats components/ as a layer: `ui-kit check` follows it as browser code, and --remove deletes a feature's app components and reports their importers", () => {
+        write({
+            'src/components/plan-slot.component.tsx':
+                'export const PlanSlot = () => null\n',
+            'src/components/shell-badge.component.tsx':
+                "import { Effect } from 'effect'\nexport const ShellBadge = () => Effect.void\n",
+            'src/views/shell-panel.tsx':
+                "import { PlanSlot } from '../components/plan-slot.component.tsx'\nexport const ShellPanel = () => PlanSlot\n",
+        })
+        expect(checkApp(appDir)).toContain(
+            'browser code reaches server-only effect: src/components/shell-badge.component.tsx -> effect'
+        )
+        const plan = planFeatureRemove({ appDir, name: 'plan' })
+        expect(plan.remove).toEqual([
+            'src/components/plan-slot.component.tsx',
+            'src/models/plan.model.ts',
+        ])
+        expect(plan.importers).toEqual([
+            {
+                file: 'src/views/shell-panel.tsx',
+                specifier: '../components/plan-slot.component.tsx',
+            },
+        ])
     })
 
     it('refuses a name with nothing to remove', () => {

@@ -21,8 +21,8 @@ import { filenameOf } from '../ast.js'
  * - or in a layer folder whose suffix it carries: `lib/` plain `.ts` (or
  *   `.lazy.ts`), `schemas/` `.schema.ts`, `models/` `.model.ts`,
  *   `commands/` `.commands.ts`, `page-models/` `.page-model.ts`,
- *   `queries/` `.queries.ts`, `mutations/` `.mutations.ts`, `views/` plain
- *   `.tsx`, `islands/` `-island.tsx` / `-island.lazy.tsx` (or `.lazy.ts`),
+ *   `queries/` `.queries.ts`, `mutations/` `.mutations.ts`, `components/`
+ *   `.component.tsx` (app components), `views/` plain `.tsx`, `islands/` `-island.tsx` / `-island.lazy.tsx` (or `.lazy.ts`),
  *   `pages/` `-page.tsx`, `server/functions/` `.server.ts`,
  *   `server/programs/` `.programs.ts`, `server/services/` `.services.ts`.
  *
@@ -50,6 +50,7 @@ const FOLDERS = {
     ],
     queries: [new RegExp(`^${NAME}\\.queries\\.ts$`), '`.queries.ts`'],
     mutations: [new RegExp(`^${NAME}\\.mutations\\.ts$`), '`.mutations.ts`'],
+    components: [new RegExp(`^${NAME}\\.component\\.tsx$`), '`.component.tsx`'],
     views: [new RegExp(`^${NAME}\\.tsx$`), 'plain `.tsx`'],
     islands: [
         new RegExp(`^${NAME}-island(?:\\.lazy)?\\.tsx$|^${NAME}\\.lazy\\.ts$`),
@@ -103,7 +104,7 @@ export default {
         },
         messages: {
             unknownFolder:
-                '`src/{{folder}}/` is not a layer folder. App code goes in `lib/`, `schemas/`, `models/`, `commands/`, `page-models/`, `queries/`, `mutations/`, `views/`, `islands/`, `pages/` or `server/{functions,programs,services}/`.',
+                '`src/{{folder}}/` is not a layer folder. App code goes in `lib/`, `schemas/`, `models/`, `commands/`, `page-models/`, `queries/`, `mutations/`, `components/`, `views/`, `islands/`, `pages/` or `server/{functions,programs,services}/`.',
             unknownRootFile:
                 '`{{name}}` is not an allowed file at the root of `{{where}}`. Allowed: {{allowed}}.',
             suffix: '`{{name}}` is in `{{layer}}/`, whose files are {{expected}}.',

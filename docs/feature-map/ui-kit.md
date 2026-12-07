@@ -150,6 +150,19 @@ Tests:
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
 
+## App components
+
+The `/ui/html` JSX source (`@alecsibilia/ui-kit/ui/html` and its `jsx-runtime`): plain HTML and SVG tags with no `style` prop, for an app's own styled view parts in `src/components/`, while pages, islands and views stay on the closed kit. `ui-kit check` and `ui-kit feature` know the `components/` layer, the install check imports the subpath, and the README and guides define the term.
+
+Reached by: `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */` in an app's `src/components/<name>.component.tsx`.
+
+Tests:
+
+- `packages/ui-kit/scripts/app-components-guides.test.ts`
+- `packages/ui-kit/scripts/check-install.test.ts`
+- `packages/ui-kit/src/build/feature-scaffold.test.ts`
+- `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
+
 ## The UI kit advocate
 
 The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.

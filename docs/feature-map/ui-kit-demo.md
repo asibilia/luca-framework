@@ -115,5 +115,6 @@ Reached by: `bun test packages/ui-kit-demo/tests`.
 Tests:
 
 - `packages/ui-kit-demo/tests/closed-kit.e2e.test.ts`
+- `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
 - `packages/ui-kit-demo/tests/client-bundle.e2e.test.ts`
 - `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts`

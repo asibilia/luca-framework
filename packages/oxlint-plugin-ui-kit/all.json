@@ -12,6 +12,7 @@
         "ui-kit/feature-wiring": "error",
         "ui-kit/for-requires-keyed": "error",
         "ui-kit/form-mutation-from-registry": "error",
+        "ui-kit/html-jsx-only-in-components": "error",
         "ui-kit/interactive-only-in-islands": "error",
         "ui-kit/island-persist": "error",
         "ui-kit/island-props-json": "error",

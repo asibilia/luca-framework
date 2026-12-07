@@ -64,8 +64,24 @@
                 "ui-kit/persist-in-client-section": "warn",
                 "ui-kit/no-late-hydration": "error",
                 "ui-kit/live-room-authorize": "error",
-                "ui-kit/no-raw-websocket": "error"
+                "ui-kit/no-raw-websocket": "error",
+                "ui-kit/html-jsx-only-in-components": "error"
             }
+        },
+        {
+            "files": [
+                "**/src/components/**/*.tsx"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.tsx",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "plugins": [
+                "jsx-a11y"
+            ]
         },
         {
             "files": [

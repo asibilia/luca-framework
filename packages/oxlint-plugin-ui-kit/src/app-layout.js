@@ -16,6 +16,9 @@ export const KIT_SUBPATHS = new Set([
     'ui',
     'ui/jsx-runtime',
     'ui/jsx-dev-runtime',
+    'ui/html',
+    'ui/html/jsx-runtime',
+    'ui/html/jsx-dev-runtime',
     'ui/styles.css',
     'ui/code-editor',
     'ui/collab-text',
@@ -56,10 +59,19 @@ export const SRC_FOLDERS = new Set([
     'page-models',
     'queries',
     'mutations',
+    'components',
     'views',
     'islands',
     'pages',
 ])
+
+/** The kit's JSX source for app components (`src/components/` only). */
+export const HTML_JSX_SOURCE = `${KIT}/ui/html`
+
+/** Is `source` the `/ui/html` JSX source or its runtime? */
+export const isHtmlJsxSource = (source) =>
+    typeof source === 'string' &&
+    (source === HTML_JSX_SOURCE || source.startsWith(`${HTML_JSX_SOURCE}/`))
 
 /** Layer folders under `src/server/`. */
 export const SERVER_FOLDERS = new Set(['functions', 'programs', 'services'])

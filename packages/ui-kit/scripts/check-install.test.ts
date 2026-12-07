@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+
 import { describe, expect, test } from 'bun:test'
 
 import { consumerManifest, publicSubpaths } from './check-install.ts'
@@ -95,6 +97,15 @@ describe('publicSubpaths', () => {
                 './package.json': './package.json',
             })
         ).toEqual(['./logic', './ui/jsx-runtime'])
+    })
+
+    test("imports the kit's /ui/html JSX source and its runtime", async () => {
+        const manifest = await Bun.file(
+            join(import.meta.dir, '..', 'package.json')
+        ).json()
+        const subpaths = publicSubpaths(manifest.exports)
+        expect(subpaths).toContain('./ui/html')
+        expect(subpaths).toContain('./ui/html/jsx-runtime')
     })
 })
 

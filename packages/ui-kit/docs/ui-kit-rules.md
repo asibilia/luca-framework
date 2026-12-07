@@ -42,9 +42,10 @@ Not wired yet: prod's custom domain (planned under `foreverturbo.com`). `uiKitAp
 - Decisions (which view, which label, which error state) live in models, as state or selectors.
 - Times and numbers are formatted with a fixed locale and time zone in model selectors, so server and browser print the same thing. Servers send times as epoch ms.
 
-## Views: `views/`, `islands/`, `pages/`
+## Views: `views/`, `islands/`, `pages/`, `components/`
 
-- **A closed kit.** `jsxImportSource` is `@alecsibilia/ui-kit/ui`, so raw HTML tags are type errors. Kit parts take tokens, not `class` or `style`.
+- **A closed kit, with one open layer: `src/components/`.** `jsxImportSource` is `@alecsibilia/ui-kit/ui`, so raw HTML tags are type errors in pages, islands and views. Kit parts take tokens, not `class` or `style`. Only app components in `src/components/` switch to the `/ui/html` JSX source (below).
+- **App components.** An app component is an app's own styled view part, in `src/components/<name>.component.tsx`. It sets `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */` and may use plain HTML and SVG tags, typed against the real elements. It styles with `class`, naming the app's own stylesheet classes, which use only `var(--…)` values for colors, radii and fonts; the app adds its own tokens as CSS custom properties in one app token stylesheet. `style` is a type error and a lint error there (`ui-kit/no-raw-style-props`), and the pragma or an import of `/ui/html` anywhere else is a lint error (`ui-kit/html-jsx-only-in-components`). Every view rule below applies to app components too, and the JSX accessibility rules are on for them. They import `lib/`, type-only `schemas/`, other components, `/ui`, `/logic`, and only `For` and `Match` from `/view`; only views, islands and pages import them.
 - No `solid-js` or `@solidjs/*` imports in app code (`ui-kit/no-solid-imports`).
 - Banned in JSX: `?:`, `&&`, `||`, `??`, `===`, `!==`, `!`, `<`, `>`, `<=`, `>=`, `typeof`, `instanceof`, `in`, `?.`, function bodies and `function` expressions (`ui-kit/no-logic-in-jsx`). Comparisons and negations are decisions: they become selectors.
 - Calls in JSX are only `send(...)` and selectors from models (`ui-kit/jsx-calls-send-or-selector`). A component body holds only bindings: `return`, `const [x, send] = ...` from the kit, kit hook calls, selector calls, plain aliases and types (`ui-kit/component-body-bindings-only`).
@@ -96,6 +97,7 @@ Dated decisions from the spike. Each states the decision and why.
 - **Page transitions** (2026-12-05): two layers, the second by named section. See [page transitions](ui-kit-page-transitions.md).
 - **Structure and standards** (2026-12-05): app code is layer-first; tests sit next to the code; generic plumbing lives in the kit. Luca adopts the kit's stack (TypeScript 7, Effect Schema, Effect `Context.Service` classes, oxlint) while keeping luca's formatting options and lint rules and `snake_case` wire and database keys. Luca's own code keeps Zod (decided 2026-12-06): agent SDKs such as the Claude Agent SDK's `tool()` take Zod, so Effect Schema stays inside the kit and its apps, and a schema that crosses between them meets at Standard Schema, unconverted.
 - **Final structure calls** (2026-12-05): the kit owns only the `sessions` table (apps own users and pass `lookupUser`); the formatter is oxfmt with luca's options and its import sorting; the cross-feature import check (`ui-kit/feature-name`) is a warning until the armory moves.
+- **App components** (2026-12-07): an app keeps its own styled view parts, app components, in `src/components/<name>.component.tsx`, on the kit's second JSX source, `/ui/html` (plain HTML and SVG tags, no `style`). Pages, islands and views stay on the closed kit, so a part the kit lacks (a gear slot, character art) has a sanctioned home without opening every layer. `feature-name` skips `components/`, as it skips `lib/`.
 
 ## Testing
 
