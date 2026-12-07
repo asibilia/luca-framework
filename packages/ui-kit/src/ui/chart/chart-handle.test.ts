@@ -36,6 +36,18 @@ describe('ChartHandle', () => {
         expect(page.html).not.toMatch(/\sstyle=/)
     })
 
+    test('a frame holding a handle is not role img, so the slider stays in the accessibility tree', async () => {
+        const { HandleView } =
+            await import('../../../testing/chart/chart-handle-view.tsx')
+        const page = renderHtml({
+            view: HandleView,
+            state: { x: 20, y: 20 },
+            send: () => {},
+        })
+        expect(page.html).not.toMatch(/role="img"/)
+        expect(page.html).toMatch(/<svg[^>]*role="group"/)
+    })
+
     describe('in a view probe', () => {
         // Run inside each test, so every test registers by name even when
         // the probe fails.

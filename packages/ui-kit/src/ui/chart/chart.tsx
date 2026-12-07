@@ -72,7 +72,10 @@ const cellText = (value: unknown) =>
  * `viewBox` (`0 0 width height`) with the caption as its name and
  * `description` as its description, and the same numbers as a `DataTable`
  * inside a `<details>`. Children are the chart's marks (`ChartAxis`,
- * `ChartBars`, `ChartLine`, `ChartRule`).
+ * `ChartBars`, `ChartLine`, `ChartRule`). Set `interactive` when the
+ * chart holds a `ChartHandle`: the SVG is then a named `group`, not an
+ * `img`, because an `img`'s children are hidden from the accessibility
+ * tree and the handle's slider must stay visible to it.
  */
 export function ChartFrame<Row extends object>(props: {
     readonly caption: string
@@ -84,6 +87,8 @@ export function ChartFrame<Row extends object>(props: {
     /** Stable id of a table row (e.g. `(row) => row.id`). */
     readonly rowKey: (row: Row) => string | number
     readonly dataLabel?: string
+    /** The chart holds interactive marks (a `ChartHandle`). */
+    readonly interactive?: boolean
     readonly children?: SolidElement
 }): SolidElement {
     const captionId = createUniqueId()
@@ -96,7 +101,7 @@ export function ChartFrame<Row extends object>(props: {
             <svg
                 class="ui-chart-svg"
                 viewBox={`0 0 ${props.width} ${props.height}`}
-                role="img"
+                role={props.interactive === true ? 'group' : 'img'}
                 aria-labelledby={captionId}
                 aria-describedby={descId}
             >

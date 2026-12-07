@@ -28,6 +28,7 @@ export function HandleView(props: {
             columns={[{ key: 'id', label: 'Role' }]}
             rows={[{ id: 'strength' }]}
             rowKey={(row: { readonly id: string }) => row.id}
+            interactive
         >
             <ChartHandle
                 id="strength"

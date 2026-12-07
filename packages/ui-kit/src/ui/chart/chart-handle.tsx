@@ -52,7 +52,9 @@ function viewBoxPoint({
 
 /**
  * A draggable chart point (a radar vertex, a target on a line), drawn as a
- * circle at (`x`, `y`) in viewBox units inside a `ChartFrame`. To the
+ * circle at (`x`, `y`) in viewBox units inside a `ChartFrame` set to
+ * `interactive` (an `img` frame would hide it from the accessibility
+ * tree). To the
  * browser it is an ARIA slider: `label` names it, and `value`, `min`, `max`
  * and `valueText` describe it. It keeps pointer positions itself (shown at
  * most once per animation frame) and calls back only when a drag starts
