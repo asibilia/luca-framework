@@ -1,8 +1,10 @@
 # Spec (draft): UI kit gaps for the HeartGold website
 
 > Draft body for a spec issue. Specs in this repo are GitHub issues; the owner
-> posts this one, splits it into tickets (the plan beside it,
-> `docs/superpowers/plans/2026-12-07-ui-kit-heroes-gaps.md`, lists them), and
+> posts this one, splits it into tickets (two plans list them:
+> `docs/superpowers/plans/2026-12-07-ui-kit-heroes-gaps.md` for K1 to K3 and
+> `docs/superpowers/plans/2026-12-07-ui-kit-heroes-gaps-views-and-guard.md`
+> for K4 and K5), and
 > runs `/luca-spec-check` before adding `ready-for-agent`.
 
 ## Problem Statement
@@ -27,6 +29,15 @@ kit must gain first"). The kit (`0.1.0-alpha.3`) can't host it yet:
 4. **App-drawn visuals.** The trading cards, Pokémon pictures and the Daily
    vote's looks need the app's own styled parts, a generic image and a theme
    (light and dark, the app's fonts and colors). The kit's set is closed.
+5. **A route guard.** Before render the kit answers a page only with the
+   `auth: "required"` 303, or a status probe's 200 or 404 from route params,
+   with no session and no host. The website must decide from the session
+   (signed in, which user), the route and the host: 404 for an admin page a
+   player asks for, a 303 to sign-in, a 301 for an old Trainer or card id, a
+   410 for an old personal link, and host handling (`next.`, and `family.`
+   sending to `/trainers`).
+
+The gaps are K1 to K5 in that order.
 
 ## What is already decided elsewhere (spec #852, not built yet)
 
@@ -40,6 +51,7 @@ This spec builds **only what #852 doesn't**, and its tickets are blocked by
 | 2. Email | nothing | all of it |
 | 3. Domains | #854: an optional `domain`; `workersDev` off on `prod` by default | the domain's shape (canonical name, aliases, redirects), `domain` on `uiKitApp`, the rules guide |
 | 4. Visuals | #856: app components (`src/components/`, `/ui/html` JSX, app token stylesheet); #861: `Image`; #853: `img`/`font`/`style` CSP hosts | a public **theme token** contract with light and dark; how the app's stylesheet loads; `Image` options for pixel art |
+| 5. Route guard | nothing (#852 rules out raw HTTP routes; the guard answers page requests only). #853 changes `defineServerApp` too, so K5 waits for it | all of it |
 
 **"Apps register their own view parts" is #856's app components**: an app
 registers a part by putting it in `src/components/<name>.component.tsx`; the
@@ -60,6 +72,11 @@ separate registration API is added. The kit gets **no** card or picture part.
 4. **Theme.** The kit's tokens become a documented public contract with a
    light and a dark scheme; an app overrides them in one stylesheet,
    `src/theme.css`, loaded after the kit's.
+5. **Route guard.** `defineServerApp({ guard })`: an Effect run before render
+   with the request (URL and host), the matched route or none, and the
+   resolved session, answering render (200 or 410), not found, a redirect
+   (301, 302, 303, 307, 308) or sign-in. The app owns the decision; the kit
+   gives the hook, the session and the request.
 
 ## User Stories
 
@@ -80,6 +97,10 @@ separate registration API is added. The kit gets **no** card or picture part.
 15. As a visitor, I want the site in light or dark following my system, and a choice the app can save, so that it is readable for me.
 16. As an app author, I want my fonts and colors in one `src/theme.css` that loads after the kit's styles, so that kit parts and app components share one look.
 17. As an app author, I want `Image` to draw pixel art crisply and to choose lazy or eager loading, so that sprites stay sharp and the first picture isn't late.
+18. As an app author, I want one guard that sees the session, the route and the host before render, so that I decide who sees a page in one place.
+19. As a player, I want an admin page to be a plain 404 to me, so that it isn't advertised.
+20. As a player with an old link, I want a 301 to its new address, or a page that says the link no longer works (410), so that nothing fails silently.
+21. As an app owner, I want a guard that crashes to answer 500, never the guarded page, so that a bug can't leak a private page.
 
 ## Implementation Decisions
 
@@ -168,6 +189,30 @@ separate registration API is added. The kit gets **no** card or picture part.
 - `Image` (#861) gains `pixelated?: boolean` (crisp scaling) and
   `loading?: 'lazy' | 'eager'` (default `'lazy'`), with no `style` attribute.
 
+### 5. Route guard
+
+- `ServerApp.guard?: (input) => Effect<GuardAnswer, never, R | CallServices>`.
+  `input` is `{ url, method, route, session }`: `url.host` is the request
+  host; `route` is `{ _tag: 'Page', tag, params }` or `{ _tag: 'NoRoute' }`;
+  `session` is the resolved `SessionState`. With no guard the session stays
+  lazy, as today.
+- Answers, from `/server`: `Guard.render({ status: 200 | 410 })` renders the
+  matched page (the NotFound page for no route) with that status;
+  `Guard.notFound()` renders the NotFound page, 404, never the matched page;
+  `Guard.redirect({ to, status })` with `to` a path starting with one `/` or
+  an `https://` URL (anything else throws, so no open redirect);
+  `Guard.signIn()` is the same 303 with `?next=` that `auth: "required"` gives.
+- Order in `prepareAppRequest`, shared by the Worker and `vite dev`:
+  `auth: "required"` first, then the guard, then the status probe (only after
+  a 200 render). Page requests only: matched pages and unknown page-shaped
+  paths; never static files or server functions (mutations check their own
+  rules).
+- Every guard answer that isn't a render, and every page a guard ran for,
+  is `Cache-Control: private, no-store`. A guard defect answers 500.
+- Host-level 301s that keep the path stay Alchemy `redirects` (K3); a host
+  that needs a different path (`family.` to `/trainers`) is served by the
+  Worker as an alias and redirected by the guard.
+
 ## Testing Decisions
 
 - Unit tests on pure functions: `resourceProblems`, `migrationPlan`,
@@ -176,6 +221,9 @@ separate registration API is added. The kit gets **no** card or picture part.
 - `uiKitWorker`/`uiKitApp` option handling through their existing seams
   (#854's tests), asserting the props given to Alchemy, never a deploy.
 - `Mailer` through `fakeMailer` and a fake `send_email` binding.
+- The guard through `prepareAppRequest` with a fake app, and the status and
+  page through `createWorker`'s tests. Prior art: `server-app.test.ts`,
+  `create-worker.test.ts`.
 - `renderHtml` (#857) for `data-theme` and `Image`'s markup.
 - The demo gains a light/dark switch and a `src/theme.css`; its existing tests
   stay green.
