@@ -263,3 +263,18 @@ export {
     type FullLoadReason,
 } from './navigation-data.ts'
 export { matchPattern } from './route-params.ts'
+export {
+    bandScale,
+    linePath,
+    linearScale,
+    niceTicks,
+    polarPoint,
+    polygonPath,
+    stackMarks,
+    type BandScale,
+    type LinearScale,
+    type Point,
+    type StackMark,
+    type StackRow,
+    type Tick,
+} from './chart-geometry.ts'

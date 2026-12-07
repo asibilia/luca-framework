@@ -49,7 +49,7 @@ There is no bare import: every import names its layer. Each subpath is one folde
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`), `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, the kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`), `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), the kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
