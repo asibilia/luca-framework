@@ -53,4 +53,11 @@ export {
     CodeBlock,
     type CodeLogEntry,
 } from './components/text.tsx'
+export {
+    Disclosure,
+    Progress,
+    Image,
+    Icon,
+    type IconName,
+} from './components/static.tsx'
 export { byId, liveView } from './list-keys.ts'
