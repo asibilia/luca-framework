@@ -44,7 +44,9 @@ export const ALLOWED: Readonly<Record<string, readonly string[]>> = {
     live: ['live', 'logic'],
     runtime: ['runtime', 'logic', 'live'],
     ui: ['ui', 'ui/components', 'ui/styles'],
-    'ui/components': ['ui', 'ui/components'],
+    // `runtime` for the file parts: they keep a picked or dropped `File`
+    // where the `readFile` Command finds it.
+    'ui/components': ['ui', 'ui/components', 'runtime'],
     'ui/html': ['ui/html'],
     'ui/code-editor': ['ui/code-editor', 'ui', 'ui/components'],
     'ui/collab-text': ['ui/collab-text', 'ui', 'ui/components'],

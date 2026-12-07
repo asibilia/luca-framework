@@ -11,7 +11,7 @@ const files = new Map<unknown, File>()
 let nextRef = 0
 
 /** Keeps `file` for later `readFile`s and returns its plain reference. */
-function keep(file: File): DroppedFile {
+export function keepFile(file: File): DroppedFile {
     nextRef += 1
     const ref = `file:${nextRef}`
     files.set(ref, file)
@@ -85,7 +85,7 @@ export function pickFile({
     const changed = () => {
         done()
         const file = input.files?.item(0)
-        if (file) onPick(keep(file))
+        if (file) onPick(keepFile(file))
     }
     input.addEventListener('change', changed)
     input.addEventListener('cancel', done)
@@ -117,7 +117,7 @@ const onDrop = (event: DragEvent) => {
         const file = list.item(i)
         if (!file) continue
         let dropped: DroppedFile | undefined
-        const share = () => (dropped ??= keep(file))
+        const share = () => (dropped ??= keepFile(file))
         for (const handler of [...dropHandlers]) handler(file, share)
     }
 }

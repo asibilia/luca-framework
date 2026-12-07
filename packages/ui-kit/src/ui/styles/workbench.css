@@ -378,6 +378,22 @@
   color: #fca5a5;
 }
 
+/* ---- FileInput, DropZone ---- */
+.ui-file-input {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+
+.ui-drop-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+}
+
 /* Live rooms: the cursor surface and the kit's cursor overlay (`@alecsibilia/ui-kit/live/cursors`). */
 .ui-cursor-surface {
   position: relative;

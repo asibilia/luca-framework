@@ -7,6 +7,7 @@ export {
     TextInput,
     SubmitButton,
 } from './components/controls.tsx'
+export { FileInput, DropZone } from './components/files.tsx'
 export { Spinner, Notice, Toast, Dialog } from './components/feedback.tsx'
 export {
     DocumentShell,
