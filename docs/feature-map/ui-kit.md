@@ -191,6 +191,17 @@ Tests:
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
 
+## Charts
+
+The `/ui/chart` subpath: `ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine` and `ChartRule`, SVG parts sized by `viewBox`, keyed by mark `id`, colored by the twelve `--ui-chart-N` series tokens, with the same numbers as a table in a `<details>`. `BarChart` is drawn as SVG. The architecture guide states the rendering rule.
+
+Reached by: `@alecsibilia/ui-kit/ui/chart`.
+
+Tests:
+
+- `packages/ui-kit/src/ui/chart/chart.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-marks.view.probe.tsx`)
+- `packages/ui-kit/scripts/check-install.test.ts`
+
 ## The UI kit advocate
 
 The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.

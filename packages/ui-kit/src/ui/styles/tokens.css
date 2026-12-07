@@ -24,4 +24,17 @@
   --radius-lg: 14px;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Chart series colors (`series: 's1'` to `'s12'`); apps override them. */
+  --ui-chart-1: #38bdf8;
+  --ui-chart-2: #a78bfa;
+  --ui-chart-3: #34d399;
+  --ui-chart-4: #fbbf24;
+  --ui-chart-5: #f87171;
+  --ui-chart-6: #f472b6;
+  --ui-chart-7: #22d3ee;
+  --ui-chart-8: #a3e635;
+  --ui-chart-9: #fb923c;
+  --ui-chart-10: #818cf8;
+  --ui-chart-11: #2dd4bf;
+  --ui-chart-12: #e879f9;
 }

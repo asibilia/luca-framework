@@ -52,6 +52,10 @@
             "types": "./src/ui/html/jsx-runtime.ts",
             "default": "./src/ui/html/jsx-runtime.ts"
         },
+        "./ui/chart": {
+            "types": "./src/ui/chart/index.ts",
+            "default": "./src/ui/chart/index.ts"
+        },
         "./ui/code-editor": {
             "types": "./src/ui/code-editor/index.tsx",
             "workerd": "./guards/browser-only.js",

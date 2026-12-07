@@ -156,10 +156,10 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | `page-models/` | `lib`, `schemas` (type), `models`, `commands`, `queries`/`mutations`, `routes.ts`, `live-rooms.ts`, `browser-tasks.ts` | `/logic`, `/live` |
 | `browser-tasks/` | `lib`, `schemas`, `browser-tasks` | `/logic`, `/tasks` |
 | `queries/`, `mutations/` | `lib`, `schemas` (type), `queries`/`mutations`, `server/functions` | `/logic` |
-| `components/` | `lib`, `schemas` (type), `components` | `/ui`, `/logic`, `/ui/html`; `For`, `Match` of `/view` |
-| `views/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts` | `/view`, `/ui`, `/logic`, `/live` |
-| `islands/` | `lib`, `schemas` (type), `models`, `commands`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands` (`.lazy` thunk) | `/view`, `/ui`, `/logic`, `/live`, `/live/cursors`; a `.lazy` island also `/live/collab`, `/ui/code-editor`, `/ui/collab-text` |
-| `pages/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts`, `routes.ts` (type) | `/view`, `/ui`, `/logic` |
+| `components/` | `lib`, `schemas` (type), `components` | `/ui`, `/ui/chart`, `/logic`, `/ui/html`; `For`, `Match` of `/view` |
+| `views/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts` | `/view`, `/ui`, `/ui/chart`, `/logic`, `/live` |
+| `islands/` | `lib`, `schemas` (type), `models`, `commands`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands` (`.lazy` thunk) | `/view`, `/ui`, `/ui/chart`, `/logic`, `/live`, `/live/cursors`; a `.lazy` island also `/live/collab`, `/ui/code-editor`, `/ui/collab-text` |
+| `pages/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts`, `routes.ts` (type) | `/view`, `/ui`, `/ui/chart`, `/logic` |
 | `server/functions/` | `lib`, `schemas`, `server/programs`, `server/layer.ts` | `/server` |
 | `server/programs/` | `lib`, `schemas`, `server/programs`, `server/services` | `/server` |
 | `server/services/` | `lib`, `schemas`, `server/services`, `server/bindings.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
@@ -172,11 +172,11 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 
 **Deviations from the spike's plan**, each needed by real code:
 
-- `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data: route paths, room refs).
+- `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data).
 - `lib/` may import `schemas/` type-only (a helper parses a wire shape it names).
-- `server/services/` may read `resources.ts` and `server/bindings.ts` (typed bindings derived from the declaration).
+- `server/services/` may read `resources.ts` and `server/bindings.ts` (typed bindings from the declaration).
 - A row for `src/server/*.ts` (`layer.ts` merges the services; `room-hooks.ts` holds room policy; `bindings.ts`).
-- `src/security.ts` is the app's optional CSP table (`defineSecurity` from `/logic`), passed to `defineServerApp({ security })` and imported by `ui-kit prerender`, so prerendered pages get the same policy.
+- `src/security.ts` is the app's optional CSP table (`defineSecurity` from `/logic`), passed to `defineServerApp({ security })` and read by `ui-kit prerender` for the same policy.
 - The entries may import the shell (`entry-server.tsx` renders `app.tsx` inside `document.tsx`); `alchemy.run.ts` may read `resources.ts`.
 
 Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and `browser-tasks/` (`ui-kit/no-effect-value-import`); no `solid-js` or `@solidjs/*` in app code; no raw `WebSocket` and no raw cookies (the kit's `Session` and `ResponseCookies` own them).

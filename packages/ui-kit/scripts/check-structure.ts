@@ -48,6 +48,7 @@ export const ALLOWED: Readonly<Record<string, readonly string[]>> = {
     // where the `readFile` Command finds it.
     'ui/components': ['ui', 'ui/components', 'runtime'],
     'ui/html': ['ui/html'],
+    'ui/chart': ['ui/chart', 'ui', 'ui/components'],
     'ui/code-editor': ['ui/code-editor', 'ui', 'ui/components'],
     'ui/collab-text': ['ui/collab-text', 'ui', 'ui/components'],
     view: ['view', 'logic', 'live', 'runtime', 'ui', 'ui/components'],
@@ -81,6 +82,7 @@ export const BROWSER_LAYERS: ReadonlySet<string> = new Set([
     'ui',
     'ui/components',
     'ui/html',
+    'ui/chart',
     'ui/code-editor',
     'ui/collab-text',
     'view',

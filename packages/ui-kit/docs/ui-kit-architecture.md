@@ -103,6 +103,8 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 
 **Late hydration is impossible through the kit.** The wake lives in the island table (a hydrated entry has no lazy wake), each hydration pass runs once, and `<Island of>` throws inside another island. A client navigation runs exactly one more pass per page, over freshly parsed DOM ([page transitions](ui-kit-page-transitions.md)).
 
+**Charts** (`/ui/chart`): saved or public data renders through `<Query ok>` at zero JS. A draft, personal or interactive chart is a `wake: 'visible'` lazy island; its fallback is that chart from saved data, its props JSON series.
+
 ## Page models
 
 - **One instance per page.** The page's scope maps each definition to its instance. The first `usePageModel(def)` creates it in a detached root (`pm-<name>`), so whichever island asks first, it costs that island no hydration ids.

@@ -36,7 +36,7 @@ export const MATRIX = {
     // in as props; `For` and `Match` keep lists keyed and branches typed.
     components: {
         app: { lib: VALUE, schemas: TYPE, components: VALUE },
-        kit: ['ui', 'logic', 'ui/html'],
+        kit: ['ui', 'ui/chart', 'logic', 'ui/html'],
         kitNames: { view: ['For', 'Match'] },
     },
     // `schemas/` type-only (a lib helper parses a wire shape it names).
@@ -102,7 +102,7 @@ export const MATRIX = {
             components: VALUE,
             ...tables(VALUE, ['islands']),
         },
-        kit: ['view', 'ui', 'logic', 'live'],
+        kit: ['view', 'ui', 'ui/chart', 'logic', 'live'],
     },
     islands: {
         app: {
@@ -116,7 +116,7 @@ export const MATRIX = {
             components: VALUE,
             islands: LAZY_THUNK,
         },
-        kit: ['view', 'ui', 'logic', 'live', 'live/cursors'],
+        kit: ['view', 'ui', 'ui/chart', 'logic', 'live', 'live/cursors'],
         lazyKit: ['live/collab', 'ui/code-editor', 'ui/collab-text'],
     },
     pages: {
@@ -131,7 +131,7 @@ export const MATRIX = {
             ...tables(VALUE, ['islands']),
             ...tables(TYPE, ['routes']),
         },
-        kit: ['view', 'ui', 'logic'],
+        kit: ['view', 'ui', 'ui/chart', 'logic'],
     },
     'server/functions': {
         app: {

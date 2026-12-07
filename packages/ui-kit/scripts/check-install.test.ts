@@ -107,6 +107,13 @@ describe('publicSubpaths', () => {
         expect(subpaths).toContain('./ui/html')
         expect(subpaths).toContain('./ui/html/jsx-runtime')
     })
+
+    test('imports the kit /ui/chart subpath', async () => {
+        const manifest = await Bun.file(
+            join(import.meta.dir, '..', 'package.json')
+        ).json()
+        expect(publicSubpaths(manifest.exports)).toContain('./ui/chart')
+    })
 })
 
 describe('consumerManifest', () => {

@@ -5,5 +5,6 @@ import { PlannerWorkspace } from "../views/planner-workspace.tsx"; // expect
 import type { PageProps } from "../pages/plan-detail-page.tsx"; // expect
 import { matchTag } from "@alecsibilia/ui-kit"; // expect
 import { route } from "@alecsibilia/ui-kit/router"; // expect
-export const used = [Match, Plan, plannerQueries, PlannerWorkspace, matchTag, route];
+import { ChartBars } from "@alecsibilia/ui-kit/ui/chart"; // expect
+export const used = [Match, Plan, plannerQueries, PlannerWorkspace, matchTag, route, ChartBars];
 export type P = PageProps;

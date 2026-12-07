@@ -72,7 +72,7 @@ export type InlinePolicy =
 /**
  * The CSP for one page. Never `'unsafe-inline'` for scripts. On SSR pages
  * `style-src` takes the nonce and `style-src-attr 'unsafe-inline'` allows
- * the UI kit's `style` attributes (BarChart widths), which nonces and
+ * the UI kit's `style` attributes (live cursor positions), which nonces and
  * hashes can't cover.
  *
  * `security` is the app's table (`src/security.ts`; default: the kit's):

@@ -20,6 +20,7 @@ export const KIT_SUBPATHS = new Set([
     'ui/html/jsx-runtime',
     'ui/html/jsx-dev-runtime',
     'ui/styles.css',
+    'ui/chart',
     'ui/code-editor',
     'ui/collab-text',
     'tasks',

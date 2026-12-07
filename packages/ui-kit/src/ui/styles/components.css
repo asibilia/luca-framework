@@ -453,6 +453,8 @@
 }
 
 .ui-bar-track {
+  display: block;
+  width: 100%;
   height: 12px;
   background: var(--bg-muted);
   border-radius: 999px;
@@ -460,11 +462,32 @@
 }
 
 .ui-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--violet));
+  fill: var(--accent);
   transition: width 260ms ease;
 }
+
+/* ---- Charts (`/ui/chart`): sized by viewBox, colored by series ---- */
+.ui-chart { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.ui-chart-caption { font-size: 0.86rem; font-weight: 600; color: var(--text); }
+.ui-chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ui-chart-svg text { font-family: var(--font-sans); font-size: 10px; fill: var(--text-muted); }
+.ui-chart-axis line { stroke: var(--border-strong); }
+.ui-chart-bar { fill: var(--ui-chart-series, var(--accent)); }
+.ui-chart-line { fill: none; stroke: var(--ui-chart-series, var(--accent)); stroke-width: 2; }
+.ui-chart-rule { stroke: var(--ui-chart-series, var(--border-strong)); stroke-dasharray: 4 3; }
+.ui-chart-data summary { cursor: pointer; font-size: 0.8rem; color: var(--text-muted); }
+.ui-chart-s1 { --ui-chart-series: var(--ui-chart-1); }
+.ui-chart-s2 { --ui-chart-series: var(--ui-chart-2); }
+.ui-chart-s3 { --ui-chart-series: var(--ui-chart-3); }
+.ui-chart-s4 { --ui-chart-series: var(--ui-chart-4); }
+.ui-chart-s5 { --ui-chart-series: var(--ui-chart-5); }
+.ui-chart-s6 { --ui-chart-series: var(--ui-chart-6); }
+.ui-chart-s7 { --ui-chart-series: var(--ui-chart-7); }
+.ui-chart-s8 { --ui-chart-series: var(--ui-chart-8); }
+.ui-chart-s9 { --ui-chart-series: var(--ui-chart-9); }
+.ui-chart-s10 { --ui-chart-series: var(--ui-chart-10); }
+.ui-chart-s11 { --ui-chart-series: var(--ui-chart-11); }
+.ui-chart-s12 { --ui-chart-series: var(--ui-chart-12); }
 
 .ui-bar-value {
   text-align: right;

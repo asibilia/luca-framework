@@ -1,6 +1,6 @@
 import { dirname } from 'node:path'
 
-import { GlobalWindow } from 'happy-dom'
+import { GlobalWindow, type HTMLTemplateElement } from 'happy-dom'
 
 import { registerSolidJsx } from './solid-jsx.ts'
 
@@ -20,6 +20,53 @@ import { registerSolidJsx } from './solid-jsx.ts'
  * of the kit).
  */
 const window = new GlobalWindow({ url: 'http://localhost/' })
+
+/**
+ * The table context a table part needs to be parsed. happy-dom drops a
+ * `<tr>`, `<td>` or `<th>` at the root of a `<template>`, where browsers
+ * keep it, and Solid builds every keyed table row (`DataTable`) from such a
+ * template.
+ */
+const TABLE_CONTEXT: Readonly<Record<string, readonly string[]>> = {
+    caption: ['table'],
+    colgroup: ['table'],
+    thead: ['table'],
+    tbody: ['table'],
+    tfoot: ['table'],
+    col: ['table', 'colgroup'],
+    tr: ['table', 'tbody'],
+    td: ['table', 'tbody', 'tr'],
+    th: ['table', 'tbody', 'tr'],
+}
+
+const templateProto = window.HTMLTemplateElement.prototype
+const templateHtml = Object.getOwnPropertyDescriptor(templateProto, 'innerHTML')
+const setTemplateHtml = templateHtml?.set
+if (templateHtml !== undefined && setTemplateHtml !== undefined) {
+    Object.defineProperty(templateProto, 'innerHTML', {
+        ...templateHtml,
+        set(this: HTMLTemplateElement, html: string) {
+            const tag = /^\s*<([a-z]+)/i.exec(html)?.[1]?.toLowerCase()
+            const context = tag === undefined ? undefined : TABLE_CONTEXT[tag]
+            if (context === undefined) {
+                setTemplateHtml.call(this, html)
+                return
+            }
+            const open = context.map((t) => `<${t}>`).join('')
+            const close = context.toReversed().map((t) => `</${t}>`)
+            setTemplateHtml.call(this, `${open}${html}${close.join('')}`)
+            let inner = this.content.firstChild
+            for (let depth = 1; depth < context.length; depth += 1) {
+                inner = inner?.firstChild ?? null
+            }
+            const nodes = inner === null ? [] : Array.from(inner.childNodes)
+            while (this.content.firstChild !== null) {
+                this.content.removeChild(this.content.firstChild)
+            }
+            for (const node of nodes) this.content.appendChild(node)
+        },
+    })
+}
 
 /** Globals Bun already has that must be happy-dom's, so DOM events work. */
 const REPLACE = new Set([

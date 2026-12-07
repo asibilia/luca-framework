@@ -112,17 +112,25 @@ export function BarChart(props: {
                 {(item) => (
                     <div class="ui-bar-row">
                         <span>{item().label}</span>
-                        <div class="ui-bar-track">
-                            <div
+                        <svg
+                            class="ui-bar-track"
+                            viewBox="0 0 100 12"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                        >
+                            <rect
                                 class="ui-bar-fill"
-                                style={{
-                                    width: `${Math.max(4, Math.round((item().value / maxVal()) * 100))}%`,
-                                }}
+                                x={0}
+                                y={0}
+                                height={12}
+                                width={Math.max(
+                                    4,
+                                    Math.round((item().value / maxVal()) * 100)
+                                )}
                             />
-                        </div>
+                        </svg>
                         <span class="ui-bar-value">
-                            {item().value}
-                            {item().unit ?? ''}
+                            {`${item().value}${item().unit ?? ''}`}
                         </span>
                     </div>
                 )}
