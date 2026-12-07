@@ -8,6 +8,13 @@ export {
     SubmitButton,
 } from './components/controls.tsx'
 export { FileInput, DropZone } from './components/files.tsx'
+export {
+    Select,
+    SegmentedControl,
+    Slider,
+    NumberField,
+    type ChoiceOption,
+} from './components/form-controls.tsx'
 export { Spinner, Notice, Toast, Dialog } from './components/feedback.tsx'
 export {
     DocumentShell,
