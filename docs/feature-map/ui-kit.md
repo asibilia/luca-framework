@@ -13,6 +13,7 @@ Tests:
 - `packages/ui-kit/src/view/command-runner.test.ts`
 - `packages/ui-kit/src/view/match.test.ts`
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
+- `packages/ui-kit/src/logic/chart-geometry.test.ts`
 
 ## Queries and mutations
 
