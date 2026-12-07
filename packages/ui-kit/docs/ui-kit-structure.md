@@ -99,12 +99,12 @@ A folder earns its place when its files run somewhere different, or may import d
 | `views/` | Dumb JSX shared by pages and islands. |
 | `islands/` | The only code that ships JS. |
 | `pages/` | Server-only static HTML. Only the route table imports a page. |
-| `browser-tasks/` | Browser-only chunks, listed by `defineBrowserTasks` in `browser-tasks.ts`. Effect is allowed. |
+| `browser-tasks/` | Browser-only chunks listed by `defineBrowserTasks` in `browser-tasks.ts`, and their workers (`workers: { armorySim }` is `armory-sim.worker.ts`). Effect is allowed. |
 | `server/functions/` | Public endpoints (`"use server"`): Solid swaps them for RPC stubs in the browser. Each decodes its input first. |
 | `server/programs/` | Effect logic, testable with fake Layers and no Solid. |
 | `server/services/` | Effect `Context.Service` classes and their Layers: data access over bindings, built once at module level. |
 
-**Suffixes repeat the folder**, so tabs, search, stack traces and imports name the kind: `lib/` plain `.ts` (`.lazy.ts` for a chunk reached only through `import()`); `schemas/` `.schema.ts`; `models/` `.model.ts`; `commands/` `.commands.ts`; `page-models/` `.page-model.ts`; `queries/` `.queries.ts`; `mutations/` `.mutations.ts`; `components/` `.component.tsx`; `views/` plain `.tsx`; `islands/` `-island.tsx` (hydrated) or `-island.lazy.tsx` (client-only); `pages/` `-page.tsx`; `browser-tasks/` `.task.lazy.ts`; `server/functions/` `.server.ts`; `server/programs/` `.programs.ts`; `server/services/` `.services.ts`.
+**Suffixes repeat the folder**, so tabs, search, stack traces and imports name the kind: `lib/` plain `.ts` (`.lazy.ts` for a chunk reached only through `import()`); `schemas/` `.schema.ts`; `models/` `.model.ts`; `commands/` `.commands.ts`; `page-models/` `.page-model.ts`; `queries/` `.queries.ts`; `mutations/` `.mutations.ts`; `components/` `.component.tsx`; `views/` plain `.tsx`; `islands/` `-island.tsx` (hydrated) or `-island.lazy.tsx` (client-only); `pages/` `-page.tsx`; `browser-tasks/` `.task.lazy.ts` (workers `.worker.ts`); `server/functions/` `.server.ts`; `server/programs/` `.programs.ts`; `server/services/` `.services.ts`.
 
 **Base names are feature names.** Every file starts with the name of the feature it belongs to: `planner.model.ts`, `planner.queries.ts`, `planner-island.tsx`, `planner-trace.model.ts`. Folders stay flat; a layer with more than about 20 files may group files into feature-named subfolders, using the same names in every layer.
 
@@ -139,7 +139,7 @@ src/routes.ts                     + <NamePascal>: { path: '/<name>', render: 'ss
 
 Other layers (schemas, commands, page models, queries, mutations, server code) are not scaffolded: each needs app decisions a starter can't make. The registry edits are made only where the tables have the documented shape (`defineIslands({ ... })`, `export const routes = { ... }`, a `"features": [...]` array); otherwise the command prints the entry to add by hand. Nothing is overwritten: an existing starter file or table key refuses the whole add.
 
-`ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (leaving out a longer registered feature's files: removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
+`ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
 
 **Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp({ resources, appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 
@@ -172,7 +172,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 
 **Deviations from the spike's plan**, each needed by real code:
 
-- `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data: route paths for the route model, room refs for presence).
+- `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data: route paths, room refs).
 - `lib/` may import `schemas/` type-only (a helper parses a wire shape it names).
 - `server/services/` may read `resources.ts` and `server/bindings.ts` (typed bindings derived from the declaration).
 - A row for `src/server/*.ts` (`layer.ts` merges the services; `room-hooks.ts` holds room policy; `bindings.ts`).

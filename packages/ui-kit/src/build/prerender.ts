@@ -97,19 +97,28 @@ function kebab(name: string): string {
 }
 
 /**
- * A declared worker's built script (`assets/armory-sim-<hash>.js`): the
- * manifest entry whose source file is named after the worker
- * (`armorySim` → `…/armory-sim.worker.ts`).
+ * A declared worker's built script (`assets/armory-sim-<hash>.js`): the one
+ * manifest entry whose source file is `<kebab-name>.worker.ts`, kept in
+ * `src/browser-tasks/` (`armorySim` → `armory-sim.worker.ts`). Only worker
+ * sources match, so a task chunk with the same base name never takes the
+ * rule.
  */
 function workerScript(manifest: Manifest, name: string): string {
-    for (const [key, entry] of Object.entries(manifest)) {
-        const base = (key.split('/').pop() ?? '').split('.')[0]
-        if ((base === kebab(name) || base === name) && entry.file) {
-            return entry.file
-        }
+    const source = `${kebab(name)}.worker`
+    const matches = Object.entries(manifest).filter(([key, entry]) => {
+        const file = key.split('/').pop() ?? ''
+        return (
+            entry.file !== undefined &&
+            file.replace(/\.[cm]?[jt]s$/, '') === source
+        )
+    })
+    if (matches.length === 1) {
+        return matches[0]?.[1].file ?? ''
     }
     throw new Error(
-        `prerender: the worker "${name}" in src/browser-tasks.ts has no built script in Vite's manifest (expected a module named ${kebab(name)}.worker.ts).`
+        matches.length === 0
+            ? `prerender: the worker "${name}" in src/browser-tasks.ts has no built script in Vite's manifest (expected src/browser-tasks/${source}.ts).`
+            : `prerender: the worker "${name}" in src/browser-tasks.ts matches more than one module named ${source}.ts in Vite's manifest; keep exactly one, in src/browser-tasks/.`
     )
 }
 

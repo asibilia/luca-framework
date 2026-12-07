@@ -67,6 +67,14 @@ const TASK_TABLE = `export const browserTasks = {
 }\n`
 
 const WORKER_MANIFEST = JSON.stringify({
+    'src/entry-client.tsx': {
+        file: 'assets/index-0a1b2c3d.js',
+        isEntry: true,
+    },
+    'src/browser-tasks/armory-sim.task.lazy.ts': {
+        file: 'assets/armory-sim-fff00000.js',
+        isDynamicEntry: true,
+    },
     'src/workers/armory-sim.worker.ts': {
         file: 'assets/armory-sim-abc12345.js',
     },
@@ -104,6 +112,8 @@ describe("ui-kit prerender: worker scripts and the app's own _headers", () => {
         expect(plain).toContain("script-src 'self'")
         expect(plain).toContain('https://api.example.com')
         expect(plain).not.toContain('wasm-unsafe-eval')
+        expect(blockOf(headers, '/assets/armory-sim-fff00000.js')).toBe('')
+        expect(blockOf(headers, '/assets/index-0a1b2c3d.js')).toBe('')
     })
 
     it("keeps the app's own _headers rules, after the kit's rules", async () => {

@@ -87,6 +87,8 @@ const fixtureFiles = (rule: string): string[] =>
 const fixturePath = (d: Diagnostic): string =>
     relative(FIXTURES_DIR, join(FIXTURES_DIR, d.filename))
 
+// Worker fixtures this suite loads by glob, such as
+// `fixtures/layer-placement/valid/src/browser-tasks/planner-sim.worker.ts`.
 describe('@alecsibilia/oxlint-plugin-ui-kit rules (real oxlint over fixtures)', () => {
     it(`runs the pinned oxlint ${OXLINT_VERSION}`, () => {
         const version = Bun.spawnSync([

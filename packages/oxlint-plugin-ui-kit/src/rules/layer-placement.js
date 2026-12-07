@@ -24,7 +24,8 @@ import { filenameOf } from '../ast.js'
  *   `queries/` `.queries.ts`, `mutations/` `.mutations.ts`, `components/`
  *   `.component.tsx` (app components), `views/` plain `.tsx`, `islands/`
  *   `-island.tsx` / `-island.lazy.tsx` (or `.lazy.ts`), `pages/`
- *   `-page.tsx`, `browser-tasks/` `.task.lazy.ts`, `server/functions/`
+ *   `-page.tsx`, `browser-tasks/` `.task.lazy.ts` (or `.worker.ts`),
+ *   `server/functions/`
  *   `.server.ts`,
  *   `server/programs/` `.programs.ts`, `server/services/` `.services.ts`.
  *
@@ -61,8 +62,8 @@ const FOLDERS = {
     ],
     pages: [new RegExp(`^${NAME}-page\\.tsx$`), '`-page.tsx`'],
     'browser-tasks': [
-        new RegExp(`^${NAME}\\.task\\.lazy\\.ts$`),
-        '`.task.lazy.ts`',
+        new RegExp(`^${NAME}\\.(?:task\\.lazy|worker)\\.ts$`),
+        '`.task.lazy.ts` (or `.worker.ts`, a worker script a task starts)',
     ],
     'server/functions': [new RegExp(`^${NAME}\\.server\\.ts$`), '`.server.ts`'],
     'server/programs': [
