@@ -10,6 +10,11 @@ await import('../../test/solid-preload.ts')
 
 const KIT_DIR = join(import.meta.dir, '../../..')
 
+type ProbeOutput = {
+    drag: { _tag: string; x?: number; y?: number }[]
+    stepped: { _tag: string; by?: number }[]
+}
+
 describe('ChartHandle', () => {
     test('/ui/chart exports ChartHandle', async () => {
         const parts: Record<string, unknown> = await import('./index.ts')
@@ -17,9 +22,8 @@ describe('ChartHandle', () => {
     })
 
     test('renders an ARIA slider with a name, a value and value text, and no style attribute', async () => {
-        const { HandleView } = await import(
-            '../../../testing/chart/chart-handle-view.tsx'
-        )
+        const { HandleView } =
+            await import('../../../testing/chart/chart-handle-view.tsx')
         const page = renderHtml({
             view: HandleView,
             state: { x: 20, y: 20 },
@@ -35,16 +39,9 @@ describe('ChartHandle', () => {
     describe('in a view probe', () => {
         // Run inside each test, so every test registers by name even when
         // the probe fails.
-        const probe = () =>
-            runViewProbe({
-                probe: join(
-                    KIT_DIR,
-                    'testing/chart/chart-handle.view.probe.tsx'
-                ),
-            }) as {
-                drag: Array<{ _tag: string; x?: number; y?: number }>
-                stepped: Array<{ _tag: string; by?: number }>
-            }
+        const PROBE = join(KIT_DIR, 'testing/chart/chart-handle.view.probe.tsx')
+        const probe = (): ProbeOutput =>
+            runViewProbe({ probe: PROBE }) as ProbeOutput
 
         test('arrow keys on the focused handle send step Messages', () => {
             const out = probe()
