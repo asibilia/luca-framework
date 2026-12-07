@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 
-import { onSettled, Show, type Element as SolidElement } from 'solid-js'
+import { createEffect, Show, type Element as SolidElement } from 'solid-js'
 
 import { Button } from './controls.tsx'
 
@@ -84,48 +84,96 @@ export function Toast(props: {
     )
 }
 
+const FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Tab from the last focusable part wraps to the first, Shift+Tab the other way. */
+function trapTab(dialog: HTMLDialogElement, e: KeyboardEvent) {
+    const parts = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE))
+    const first = parts[0]
+    const last = parts[parts.length - 1]
+    if (first === undefined || last === undefined) return
+    const active = document.activeElement
+    const target = e.shiftKey
+        ? active === first || !dialog.contains(active)
+            ? last
+            : undefined
+        : active === last || !dialog.contains(active)
+          ? first
+          : undefined
+    if (target === undefined) return
+    e.preventDefault()
+    target.focus()
+}
+
+/**
+ * A modal dialog on the native `<dialog>`, opened with `showModal()`. The
+ * model is the only source of `open`: Escape and the backdrop send
+ * `onClose` and the dialog stays open until `open` turns false. Tab stays
+ * inside while it's open, and closing returns focus to the opener.
+ */
 export function Dialog(props: {
     readonly open: boolean
     readonly title: string
     readonly onClose: () => void
     readonly children: SolidElement
 }): SolidElement {
-    onSettled(() => {
-        if (typeof window === 'undefined') return
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && props.open) {
-                props.onClose()
+    let dialogEl: HTMLDialogElement | undefined
+    let opener: HTMLElement | undefined
+
+    createEffect(
+        () => props.open,
+        (open) => {
+            const el = dialogEl
+            if (el === undefined) return
+            if (open && !el.open) {
+                const active = document.activeElement
+                opener = active instanceof HTMLElement ? active : undefined
+                el.showModal()
+            } else if (!open && el.open) {
+                el.close()
+                opener?.focus()
+                opener = undefined
             }
         }
-        window.addEventListener('keydown', onKeyDown)
-        return () => window.removeEventListener('keydown', onKeyDown)
-    })
+    )
 
     return (
-        <Show when={props.open}>
-            <div
-                class="ui-dialog-backdrop"
-                role="dialog"
-                aria-modal="true"
-                aria-label={props.title}
-                onClick={(e) => {
-                    if (e.target === e.currentTarget) props.onClose()
-                }}
-            >
-                <div class="ui-dialog">
-                    <div class="ui-card-head">
-                        <h2 class="ui-heading ui-heading--2">{props.title}</h2>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => props.onClose()}
-                        >
-                            Close
-                        </Button>
-                    </div>
-                    {props.children}
+        <dialog
+            ref={(el: HTMLDialogElement) => {
+                dialogEl = el
+            }}
+            class="ui-dialog"
+            aria-label={props.title}
+            onCancel={(e) => {
+                e.preventDefault()
+                props.onClose()
+            }}
+            onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault()
+                    props.onClose()
+                } else if (e.key === 'Tab') {
+                    trapTab(e.currentTarget, e)
+                }
+            }}
+            onClick={(e) => {
+                if (e.target === e.currentTarget) props.onClose()
+            }}
+        >
+            <Show when={props.open}>
+                <div class="ui-card-head">
+                    <h2 class="ui-heading ui-heading--2">{props.title}</h2>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => props.onClose()}
+                    >
+                        Close
+                    </Button>
                 </div>
-            </div>
-        </Show>
+                {props.children}
+            </Show>
+        </dialog>
     )
 }

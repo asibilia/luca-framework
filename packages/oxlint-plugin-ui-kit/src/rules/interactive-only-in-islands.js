@@ -31,6 +31,7 @@ import {
  *   they render once and never connect. Cursors go in through the island
  *   table (`@alecsibilia/ui-kit/live/cursors`), the collab part through a client-only
  *   island module.
+ * - `<Dialog>`: it opens with `showModal()`, so a static file never opens it.
  *
  * Island code, where all of this is allowed, is (1) a file whose path
  * matches `islandFiles` (regexes; default: a hydrated island module
@@ -48,6 +49,8 @@ import {
  */
 /** Kit parts that only work as island code (they connect to live rooms after hydration). */
 const LIVE_KIT_PARTS = new Set(['LiveCursors', 'CollabText'])
+/** Kit parts that need JS to work at all (`<Dialog>` opens with `showModal()`). */
+const SCRIPTED_KIT_PARTS = new Set(['Dialog'])
 
 export default {
     meta: {
@@ -66,6 +69,8 @@ export default {
             send: '`{{name}}(...)` never runs in a static file. Only island code sends Messages.',
             liveKitPart:
                 '`<{{tag}}>` is a live kit part: in a static file it renders once and never connects. Render it from island code (cursors: an island table entry over `@alecsibilia/ui-kit/live/cursors`; the collab part: a client-only island module).',
+            scriptedKitPart:
+                '`<{{tag}}>` opens only with JS (`showModal()`): in a static file it never opens. Render it from island code.',
             nestedIsland:
                 '`<Island load>` is a client-only widget inside a hydrated island. On a static page, add the island to the island table (`defineIslands`) and render `<Island of={islands.name}>`.',
         },
@@ -106,6 +111,14 @@ export default {
                     context.report({
                         node,
                         messageId: 'liveKitPart',
+                        data: { tag },
+                    })
+                    return
+                }
+                if (SCRIPTED_KIT_PARTS.has(tag)) {
+                    context.report({
+                        node,
+                        messageId: 'scriptedKitPart',
                         data: { tag },
                     })
                     return

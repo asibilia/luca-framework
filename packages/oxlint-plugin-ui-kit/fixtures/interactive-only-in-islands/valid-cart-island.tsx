@@ -1,6 +1,6 @@
 import { createModel, Island, usePageModel } from "@alecsibilia/ui-kit/view";
 import { LiveCursors } from "@alecsibilia/ui-kit/live/cursors";
-import { Button, Card } from "@alecsibilia/ui-kit/ui";
+import { Button, Card, Dialog } from "@alecsibilia/ui-kit/ui";
 import { cartModel, init, update } from "./page.model.ts";
 
 // An island module: client JS, everything interactive is allowed.
@@ -14,6 +14,9 @@ export default function CartIsland(props: { readonly count: number; readonly sen
       <Button onClick={() => props.send({ _tag: "Closed" })}>Close</Button>
       <Island wake="visible" load={() => import("./chart-island.lazy.tsx")} props={{ count: props.count }} send={send} fallback={<Card title="chart" />} />
       <LiveCursors room={cart().room} />
+      <Dialog open={cart().helpOpen} title="Help" onClose={() => send({ _tag: "HelpClosed" })}>
+        <Button onClick={() => send({ _tag: "HelpClosed" })}>Got it</Button>
+      </Dialog>
     </Card>
   );
 }

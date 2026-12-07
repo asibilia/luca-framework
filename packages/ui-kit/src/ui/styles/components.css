@@ -519,26 +519,24 @@
 .ui-spacer--md { height: 180px; }
 .ui-spacer--lg { height: 420px; }
 
-.ui-dialog-backdrop {
-  position: fixed;
-  inset: 0;
+.ui-dialog::backdrop {
   background: rgba(5, 8, 13, 0.74);
   backdrop-filter: blur(4px);
+}
+
+.ui-dialog[open] {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 1000;
 }
 
 .ui-dialog {
-  width: 100%;
+  width: calc(100% - 40px);
   max-width: 520px;
+  margin: auto;
+  color: inherit;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 20px 22px;
-  display: flex;
   flex-direction: column;
   gap: 14px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
