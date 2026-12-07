@@ -150,7 +150,9 @@ describe('defineSecurity and the policy it builds', () => {
 
     it("a frame host is in frame-src, and frame-ancestors 'none' stays", () => {
         const csp = hashCsp(
-            defineSecurity({ cspHosts: { frame: ['https://embed.example.com'] } })
+            defineSecurity({
+                cspHosts: { frame: ['https://embed.example.com'] },
+            })
         )
         expect(directiveOf(csp, 'frame-src')).toContain(
             'https://embed.example.com'
@@ -196,7 +198,9 @@ describe('defineSecurity and the policy it builds', () => {
 
     it('a wildcard subdomain in connect fails with the exact message', () => {
         expect(() =>
-            defineSecurity({ cspHosts: { connect: ['https://*.example.com'] } })
+            defineSecurity({
+                cspHosts: { connect: ['https://*.example.com'] },
+            })
         ).toThrow(
             'cspHosts.connect: "https://*.example.com" is not an exact https:// origin. Wildcards and bare schemes are not allowed.'
         )

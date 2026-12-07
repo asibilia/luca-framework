@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -9,7 +15,8 @@ import { prerender } from './prerender.ts'
 const dirs: string[] = []
 
 afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+    for (const dir of dirs.splice(0))
+        rmSync(dir, { recursive: true, force: true })
 })
 
 /** A built app on disk: one prerendered page `/docs`, a fake prerender Worker, no hashed assets. */
@@ -51,10 +58,8 @@ describe('ui-kit prerender: the security table', () => {
                 "export const security = { cspHosts: { img: ['https://wow.zamimg.com'] }, wasm: true, blobWorkers: true }\n"
             )
         )
-        const csp =
-            headers
-                .split('\n')
-                .find((line) => line.includes('Content-Security-Policy')) ?? ''
+        const lines = headers.split('\n')
+        const csp = lines.find((l) => l.includes('Content-Security')) ?? ''
         expect(csp).toContain("img-src 'self' data: https://wow.zamimg.com")
         expect(csp).toContain("'wasm-unsafe-eval'")
         expect(csp).toContain("worker-src 'self' blob:")
