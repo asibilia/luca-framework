@@ -65,6 +65,7 @@ Tests:
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/persist-in-client-section.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/dialog-in-islands.test.ts` (`<Dialog>` is island-only)
+- `packages/oxlint-plugin-ui-kit/src/tooltip-static.test.ts` (`Tooltip` is reported in a static file)
 
 ## Server, data and live rooms
 

@@ -568,6 +568,32 @@
   padding: 20px 22px;
 }
 
+/* ---- Popover and Tooltip (native popover attribute) ---- */
+.ui-popover {
+  max-width: min(360px, calc(100vw - 32px));
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.ui-tooltip {
+  margin: 0;
+  inset: auto;
+  position-area: top;
+  margin-bottom: 6px;
+  max-width: 280px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
 /* ---- Navigation Bar ---- */
 .ui-navbar {
   position: sticky;

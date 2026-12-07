@@ -1,6 +1,6 @@
 import { createModel, Island, usePageModel } from "@alecsibilia/ui-kit/view";
 import { LiveCursors } from "@alecsibilia/ui-kit/live/cursors";
-import { Button, Card, Dialog } from "@alecsibilia/ui-kit/ui";
+import { Button, Card, Dialog, Tooltip } from "@alecsibilia/ui-kit/ui";
 import { cartModel, init, update } from "./page.model.ts";
 
 // An island module: client JS, everything interactive is allowed.
@@ -17,6 +17,7 @@ export default function CartIsland(props: { readonly count: number; readonly sen
       <Dialog open={cart().helpOpen} title="Help" onClose={() => send({ _tag: "HelpClosed" })}>
         <Button onClick={() => send({ _tag: "HelpClosed" })}>Got it</Button>
       </Dialog>
+      <Tooltip label="Info" text="Prices include tax" />
     </Card>
   );
 }

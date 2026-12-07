@@ -31,7 +31,8 @@ import {
  *   they render once and never connect. Cursors go in through the island
  *   table (`@alecsibilia/ui-kit/live/cursors`), the collab part through a client-only
  *   island module.
- * - `<Dialog>`: it opens with `showModal()`, so a static file never opens it.
+ * - the kit's scripted parts: `<Dialog>` opens with `showModal()` and
+ *   `<Tooltip>` opens on hover and focus, so in static HTML they never open.
  *
  * Island code, where all of this is allowed, is (1) a file whose path
  * matches `islandFiles` (regexes; default: a hydrated island module
@@ -49,8 +50,12 @@ import {
  */
 /** Kit parts that only work as island code (they connect to live rooms after hydration). */
 const LIVE_KIT_PARTS = new Set(['LiveCursors', 'CollabText'])
-/** Kit parts that need JS to work at all (`<Dialog>` opens with `showModal()`). */
-const SCRIPTED_KIT_PARTS = new Set(['Dialog'])
+/**
+ * Kit parts that need JS to work at all (`<Dialog>` opens with
+ * `showModal()`; `<Tooltip>` opens on hover and focus). `<Popover>` is not
+ * here: `popovertarget` opens it with JS off.
+ */
+const SCRIPTED_KIT_PARTS = new Set(['Dialog', 'Tooltip'])
 
 export default {
     meta: {
@@ -70,7 +75,7 @@ export default {
             liveKitPart:
                 '`<{{tag}}>` is a live kit part: in a static file it renders once and never connects. Render it from island code (cursors: an island table entry over `@alecsibilia/ui-kit/live/cursors`; the collab part: a client-only island module).',
             scriptedKitPart:
-                '`<{{tag}}>` opens only with JS (`showModal()`): in a static file it never opens. Render it from island code.',
+                '`<{{tag}}>` opens only with JS (`<Dialog>`: `showModal()`; `<Tooltip>`: hover and focus): in a static file it never opens. Render it from island code, or use `<Popover>`, which works with JS off.',
             nestedIsland:
                 '`<Island load>` is a client-only widget inside a hydrated island. On a static page, add the island to the island table (`defineIslands`) and render `<Island of={islands.name}>`.',
         },

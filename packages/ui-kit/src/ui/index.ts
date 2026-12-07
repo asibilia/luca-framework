@@ -42,6 +42,7 @@ export {
     type FeedbackListItem,
     type StepStripItem,
 } from './components/lists.tsx'
+export { Popover, Tooltip } from './components/popover.tsx'
 export {
     NavBar,
     FilterBar,

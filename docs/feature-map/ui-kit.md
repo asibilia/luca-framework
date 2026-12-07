@@ -202,6 +202,16 @@ Tests:
 - `packages/ui-kit/src/ui/chart/chart.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-marks.view.probe.tsx`)
 - `packages/ui-kit/scripts/check-install.test.ts`
 
+## Popover and Tooltip
+
+`Popover` and `Tooltip` on the native `popover` attribute: a trigger linked by `popovertarget` or `aria-describedby`, showing only the app's own content. Their open state stays native (a documented exception to "the model holds all state"). The tooltip's hover, focus and Escape checks run in a view probe, `testing/view-probe/tooltip.view.probe.tsx`.
+
+Reached by: `@alecsibilia/ui-kit/ui` (`Popover`, `Tooltip`).
+
+Tests:
+
+- `packages/ui-kit/src/ui/popover.test.ts`
+
 ## The UI kit advocate
 
 The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.
