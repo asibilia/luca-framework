@@ -1,6 +1,7 @@
 import { createModel, Island, usePageModel } from "@alecsibilia/ui-kit/view";
 import { LiveCursors } from "@alecsibilia/ui-kit/live/cursors";
 import { Button, Card, Dialog, PointerDrag, Tooltip } from "@alecsibilia/ui-kit/ui";
+import { ChartHandle } from "@alecsibilia/ui-kit/ui/chart";
 import { cartModel, init, update } from "./page.model.ts";
 
 // An island module: client JS, everything interactive is allowed.
@@ -19,6 +20,7 @@ export default function CartIsland(props: { readonly count: number; readonly sen
       </Dialog>
       <Tooltip label="Info" text="Prices include tax" />
       <PointerDrag label="Weight" valueLabel="Weight value" value={props.count} min={0} max={9} step={1} onDrop={(value) => send({ _tag: "Weighed", value })} />
+      <ChartHandle id="weight" label="Weight" x={10} y={20} value={props.count} min={0} max={9} step={1} onDrop={(at) => send({ _tag: "Moved", x: at.x, y: at.y })} />
     </Card>
   );
 }

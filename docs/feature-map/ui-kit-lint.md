@@ -66,7 +66,7 @@ Tests:
 - `packages/oxlint-plugin-ui-kit/src/persist-in-client-section.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/dialog-in-islands.test.ts` (`<Dialog>` is island-only)
 - `packages/oxlint-plugin-ui-kit/src/tooltip-static.test.ts` (`Tooltip` is reported in a static file)
-- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts` (`PointerDrag` is island-only)
+- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts` (`PointerDrag` and `ChartHandle` are island-only)
 
 ## Server, data and live rooms
 

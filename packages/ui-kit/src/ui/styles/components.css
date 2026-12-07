@@ -475,6 +475,8 @@
 .ui-chart-bar { fill: var(--ui-chart-series, var(--accent)); }
 .ui-chart-line { fill: none; stroke: var(--ui-chart-series, var(--accent)); stroke-width: 2; }
 .ui-chart-rule { stroke: var(--ui-chart-series, var(--border-strong)); stroke-dasharray: 4 3; }
+.ui-chart-handle { fill: var(--ui-chart-series, var(--accent)); stroke: var(--bg-surface); stroke-width: 2; cursor: grab; touch-action: none; }
+.ui-chart-handle:focus-visible { outline: none; stroke: var(--text); stroke-width: 3; }
 .ui-chart-data summary { cursor: pointer; font-size: 0.8rem; color: var(--text-muted); }
 .ui-chart-s1 { --ui-chart-series: var(--ui-chart-1); }
 .ui-chart-s2 { --ui-chart-series: var(--ui-chart-2); }

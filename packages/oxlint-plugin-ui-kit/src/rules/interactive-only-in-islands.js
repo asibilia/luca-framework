@@ -33,8 +33,9 @@ import {
  *   island module;
  * - the kit's scripted parts: `<Dialog>` opens with `showModal()` and
  *   `<Tooltip>` opens on hover and focus, so in static HTML they never open;
- * - the kit's `<PointerDrag>`: it keeps pointer state itself, so in static
- *   HTML it never drags, steps or sends.
+ * - the kit's `<PointerDrag>` and `<ChartHandle>` (`/ui/chart`): they keep
+ *   pointer state themselves, so in static HTML they never drag, step or
+ *   send.
  *
  * Island code, where all of this is allowed, is (1) a file whose path
  * matches `islandFiles` (regexes; default: a hydrated island module
@@ -58,8 +59,8 @@ const LIVE_KIT_PARTS = new Set(['LiveCursors', 'CollabText'])
  * here: `popovertarget` opens it with JS off.
  */
 const SCRIPTED_KIT_PARTS = new Set(['Dialog', 'Tooltip'])
-/** Kit parts that keep browser state themselves (pointer drags). */
-const ISLAND_KIT_PARTS = new Set(['PointerDrag'])
+/** Kit parts that keep browser state themselves (pointer drags, chart handles). */
+const ISLAND_KIT_PARTS = new Set(['PointerDrag', 'ChartHandle'])
 
 export default {
     meta: {
