@@ -35,6 +35,7 @@ Provenance is automatic: npm adds a provenance attestation to every trusted publ
 - installs both tarballs there under that release age with every peer dependency the kit names, and oxlint;
 - imports every public subpath under Bun, with the kit's `test/solid-preload`;
 - imports `/alchemy`, `/vite` and `/build` under Node;
+- loads `/test/view` the way a view probe does: `bun --conditions=browser` with the kit's `test/dom-preload`;
 - lints a view that breaks the rules with an `.oxlintrc.json` that `extends` the plugin's `recommended.json`, and expects `ui-kit(no-logic-in-jsx)`.
 
 It prints both tarball sizes. Set `KEEP_CONSUMER=1` to keep the consumer project for a look.

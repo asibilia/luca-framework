@@ -11,6 +11,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every par
 | [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
+| [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
 | [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
 
 The guides ship in the package: in an app, read them at `node_modules/@alecsibilia/ui-kit/docs/`, matching the installed kit version.
@@ -73,7 +74,8 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
 | `/build` | Bun | The `ui-kit` command |
 | `/alchemy` | Node | `uiKitWorker`, `uiKitMigrations`, `uiKitApp`, stage naming (`prod`, `pr-<n>`) |
-| `/test` | `bun test` | `story()`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
+| `/test` | `bun test` | `story()`, `renderHtml`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
+| `/test/view`, `/test/dom-preload` | a view probe (`bun --conditions=browser`) | `renderView`, and the preload that compiles Solid's browser output and installs `happy-dom` |
 
 Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `/migrations/*` (the kit's `sessions` table).
 
@@ -268,13 +270,7 @@ It never overwrites a different file without `--force`. Claude Code loads it in 
 
 ## Testing
 
-- **Models:** `story(update, init).send(msg).expectModel(...).expectCommands([...])` from `/test`: pure, no DOM, milliseconds. Tests sit next to the code (`src/models/planner.model.test.ts`).
-- **Programs:** run with fake Layers; `fakeD1` (real SQLite, the kit's migrations applied), `fakeR2` and `fakeRateLimit` from `/test` stand in for bindings.
-- **Live rooms:** `fakeRoom`, `fakeSocket`, `connect` and `yClient` from `/test` drive a room with real SQLite and real Yjs.
-- **Kit runtime behavior** (reactivity, hydration ids, fine-grained updates) is tested with probes: a `<name>.probe.ts` that its `<name>.test.ts` runs under `bun --conditions=browser`, since plain `bun test` loads Solid's server build.
-- **Views under plain Bun:** the published kit keeps its views as Solid JSX (`.jsx`) for the app's Vite build to compile. Where Bun imports `/view`, `/ui` or a browser-only subpath without Vite (`bun test`, a script), preload the kit's compile step in `bunfig.toml`: `[test]` `preload = ["@alecsibilia/ui-kit/test/solid-preload"]`. It needs `@solidjs/compiler` 2.0.3 and compiles server-side (`ssr`) output.
-- **Type-level rules** (closed JSX, typed island props and room refs) are `*.check.tsx` files checked by `tsc`.
-- **Build and workerd checks** are `*.e2e.test.ts` (the repo's `slow_test`).
+Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live rooms with `fakeRoom`, all from `/test`. Bun needs the preload `@alecsibilia/ui-kit/test/solid-preload` to import kit views. Views: `renderHtml` (server markup, plain `bun test`) and a `<name>.view.probe.tsx` that calls `renderView` from `@alecsibilia/ui-kit/test/view`, run by `runViewProbe` under `@alecsibilia/ui-kit/test/dom-preload` (needs `happy-dom`). Tests find elements by role and accessible name only. Details: [ui-kit-testing.md](docs/ui-kit-testing.md).
 
 ## Lint
 

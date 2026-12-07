@@ -151,6 +151,16 @@
             "browser": "./guards/node-only.js",
             "default": "./src/test/solid-preload.ts"
         },
+        "./test/view": {
+            "types": "./src/test/view.ts",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/test/view.ts"
+        },
+        "./test/dom-preload": {
+            "types": "./src/test/dom-preload.ts",
+            "workerd": "./guards/node-only.js",
+            "default": "./src/test/dom-preload.ts"
+        },
         "./ui/styles.css": "./src/ui/styles.css",
         "./migrations/*": "./migrations/*",
         "./package.json": "./package.json"
@@ -198,6 +208,7 @@
         "@solidjs/web": "2.0.4",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
+        "happy-dom": "20.0.0",
         "solid-js": "2.0.4",
         "vite": "^8.4.1",
         "wrangler": "4.158.0"
@@ -218,6 +229,9 @@
         "alchemy": {
             "optional": true
         },
+        "happy-dom": {
+            "optional": true
+        },
         "vite": {
             "optional": true
         },
@@ -234,6 +248,7 @@
         "@types/bun": "latest",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
+        "happy-dom": "20.0.0",
         "solid-js": "2.0.4",
         "typescript": "catalog:",
         "vite": "8.4.1",

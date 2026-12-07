@@ -30,6 +30,13 @@ import plugin from './index.js'
  *   ending in `// expect` must report exactly one diagnostic (`// expect 2`
  *   for two; inside JSX children `{/* expect *\/}`), and no other line may
  *   report.
+ *
+ * Fixtures only this suite loads, by the glob above, include the view
+ * probes in `fixtures/layer-placement/`:
+ * - `invalid/src/models/planner.view.probe.tsx`
+ * - `invalid/src/views/planner-island.view.probe.tsx`
+ * - `valid/src/views/planner-workspace.view.probe.tsx`
+ * - `valid/src/views/planner/planner-blocked-panel.view.probe.tsx`
  */
 const ruleNames = Object.keys(plugin.rules).sort()
 

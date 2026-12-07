@@ -83,3 +83,10 @@ export function story<Model, Msg, Cmd extends Tagged = never>(
 
 export * from './fake-bindings.ts'
 export * from './fake-room.ts'
+export {
+    renderHtml,
+    type RenderedHtml,
+    type ViewComponent,
+} from './render-html.ts'
+export type { HtmlElement, HtmlNode, HtmlText } from './html-tree.ts'
+export { runViewProbe } from './run-view-probe.ts'

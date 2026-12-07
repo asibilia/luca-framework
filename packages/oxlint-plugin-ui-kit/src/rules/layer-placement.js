@@ -30,8 +30,9 @@ import { filenameOf } from '../ast.js'
  *
  * Names are kebab-case. Folders are flat, or hold one level of feature
  * subfolders (`views/planner/`). Tests, probes and type checks
- * (`x.model.test.ts`, `x.probe.ts`, `x.check.tsx`) sit next to the code:
- * with the test marker taken off, the name must fit the folder. Anything in
+ * (`x.model.test.ts`, `x.probe.ts`, `x.check.tsx`, and a view probe
+ * `x.view.probe.tsx` beside the view `x.tsx`) sit next to the code: with
+ * the test marker taken off, the name must fit the folder. Anything in
  * a `fixtures/` or `tests/` folder is skipped. Path only: cheap and robust.
  */
 const NAME = '[a-z0-9]+(?:-[a-z0-9]+)*'

@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, test } from 'bun:test'
 
 import { checkApp } from './check.ts'
 import {
@@ -20,6 +20,7 @@ import {
     planFeatureAdd,
     planFeatureRemove,
 } from './feature-scaffold.ts'
+import { featureNames, starterFiles } from './feature-templates.ts'
 import { featureFiles } from './feature.ts'
 
 /** A small layer-first app in a temp folder: tables, a lint config, one feature. */
@@ -67,6 +68,10 @@ export const routes = {
     'src/models/plan-detail.model.ts': 'export const detail = 1\n',
 }
 
+/** The view test and view probe that `--add` scaffolds beside the view. */
+const isViewTestFile = (f: string) =>
+    /-panel\.(test\.ts|view\.probe\.tsx)$/.test(f)
+
 let appDir = ''
 const write = (files: Record<string, string>) => {
     for (const [path, content] of Object.entries(files)) {
@@ -104,7 +109,11 @@ describe('ui-kit feature --add', () => {
         expect(plan.problems).toEqual([])
         expect(plan.manual).toEqual([])
         applyFeaturePlan({ appDir, plan })
-        expect(featureFiles({ appDir, name: 'reading-list' })).toEqual([
+        expect(
+            featureFiles({ appDir, name: 'reading-list' }).filter(
+                (f) => !isViewTestFile(f)
+            )
+        ).toEqual([
             'src/islands/reading-list-island.tsx',
             'src/models/reading-list.model.test.ts',
             'src/models/reading-list.model.ts',
@@ -202,6 +211,49 @@ describe('ui-kit feature --add', () => {
     })
 })
 
+describe('ui-kit feature --add view tests', () => {
+    test('scaffolds a renderHtml test and a view probe with its runViewProbe test beside the model test', () => {
+        const files = starterFiles(featureNames('notes'))
+        const paths = files.map((f) => f.path)
+        expect(paths).toContain('src/models/notes.model.test.ts')
+        const probe = files.find((f) => /\.view\.probe\.tsx$/.test(f.path))
+        expect(probe?.content).toContain('renderView')
+        const html = files.find(
+            (f) => f.path !== probe?.path && f.content.includes('renderHtml')
+        )
+        expect(html?.path).toMatch(/\.test\.ts$/)
+        const probeTest = files.find((f) => f.content.includes('runViewProbe'))
+        expect(probeTest?.path).toMatch(/\.test\.ts$/)
+    })
+
+    test('runs the scaffolded view test and view probe on the real kit parts', () => {
+        applyFeaturePlan({
+            appDir,
+            plan: planFeatureAdd({ appDir, name: 'notes' }),
+        })
+        mkdirSync(join(appDir, 'node_modules/@alecsibilia'), {
+            recursive: true,
+        })
+        symlinkSync(
+            join(import.meta.dir, '../..'),
+            join(appDir, 'node_modules/@alecsibilia/ui-kit')
+        )
+        // What an app must configure so a .tsx view loads under plain bun test.
+        writeFileSync(
+            join(appDir, 'bunfig.toml'),
+            '[test]\npreload = ["@alecsibilia/ui-kit/test/solid-preload"]\n'
+        )
+        const run = Bun.spawnSync(
+            [process.execPath, 'test', 'src/views/notes-panel.test.ts'],
+            { cwd: appDir, stdout: 'pipe', stderr: 'pipe' }
+        )
+        const out = run.stderr.toString()
+        expect(out).toContain('2 pass')
+        expect(out).toContain('0 fail')
+        expect(run.exitCode).toBe(0)
+    }, 60_000)
+})
+
 describe('ui-kit feature --remove', () => {
     it("plans the feature's files, its table entries and its name, and leaves a longer registered feature alone", () => {
         const plan = planFeatureRemove({ appDir, name: 'plan' })
@@ -227,7 +279,11 @@ describe('ui-kit feature --remove', () => {
             'remove "notes" from settings["ui-kit"].features',
         ])
         expect(plan.importers).toEqual([])
-        expect(featureFiles({ appDir, name: 'notes' })).toHaveLength(5)
+        expect(
+            featureFiles({ appDir, name: 'notes' }).filter(
+                (f) => !isViewTestFile(f)
+            )
+        ).toHaveLength(5)
         applyFeaturePlan({ appDir, plan })
         expect(featureFiles({ appDir, name: 'notes' })).toEqual([])
         expect(snapshot()).toEqual(before)

@@ -127,8 +127,13 @@ export const isTestFile = (filename) => {
     )
 }
 
-/** Strips a test marker (`x.model.test.ts` -> `x.model`), else undefined. */
+/**
+ * Strips a test marker (`x.model.test.ts` -> `x.model`), else undefined.
+ * A view probe (`x.view.probe.tsx`) tests the view `x.tsx`, so it gives `x`.
+ */
 export const stripTestMarker = (base) => {
+    const viewProbe = /^(.*)\.view\.probe\.tsx$/.exec(base)
+    if (viewProbe) return viewProbe[1]
     const match = /^(.*)\.(?:test|e2e\.test|probe|check)\.[cm]?[jt]sx?$/.exec(
         base
     )

@@ -12,7 +12,9 @@
  *    dependency the kit names;
  * 4. imports every public subpath under Bun (with the kit's
  *    `test/solid-preload`, which compiles its Solid JSX), and the Node-side
- *    tooling subpaths (`/alchemy`, `/vite`, `/build`) under Node;
+ *    tooling subpaths (`/alchemy`, `/vite`, `/build`) under Node, and runs
+ *    a view probe that mounts and clicks a kit `/ui` part with `/test/view`
+ *    (`--conditions=browser` with the kit's `test/dom-preload`);
  * 5. lints a view that breaks the rules with an `.oxlintrc.json` that
  *    `extends` the plugin's `recommended.json`, and expects the rules to fire;
  * 6. runs the installed `ui-kit advocate install` and expects the UI kit
@@ -39,6 +41,34 @@ const BAD_VIEW = `export function BadView(props: { items: string[] }) {
     return <div>{props.items.length > 0 ? 'some' : 'none'}</div>
 }
 `
+
+/** A tiny view on a kit `/ui` part, for the view probe below. */
+const PROBE_VIEW = `import { Button } from '@alecsibilia/ui-kit/ui'
+
+export function ProbeView(props: {
+    readonly state: { readonly count: number }
+    readonly send: (msg: { readonly _tag: 'Clicked' }) => void
+}) {
+    return <Button onClick={() => props.send({ _tag: 'Clicked' })}>Add one</Button>
+}
+`
+
+/**
+ * A view probe, run as an app runs one (`--conditions=browser` with the
+ * kit's `test/dom-preload`): it mounts the view, clicks the kit button and
+ * prints the Messages sent.
+ */
+const VIEW_PROBE = `import { renderView } from '@alecsibilia/ui-kit/test/view'
+
+import { ProbeView } from './probe-view.tsx'
+
+const view = renderView({ view: ProbeView, state: { count: 0 } })
+view.click('button', 'Add one')
+console.log(JSON.stringify({ sent: view.sent }))
+`
+
+/** What the view probe prints when the click reached `send`. */
+const VIEW_PROBE_OUT = JSON.stringify({ sent: [{ _tag: 'Clicked' }] })
 
 /**
  * The subpaths a consumer imports as modules: every `exports` key but the
@@ -326,6 +356,28 @@ async function check({ work, given }: { work: string; given: string[] }) {
         })
         if (node.code !== 0)
             problems.push(`node can't import ${spec}:\n${node.out}`)
+    }
+    // Its own folder with an empty bunfig: the consumer's top-level
+    // `test/solid-preload` must not load (under `--conditions=browser` it is
+    // the node-only guard), just as an app's `[test]` preload doesn't.
+    const probeDir = join(consumer, 'view-probe')
+    await Bun.write(join(probeDir, 'bunfig.toml'), '')
+    await Bun.write(join(probeDir, 'probe-view.tsx'), PROBE_VIEW)
+    await Bun.write(join(probeDir, 'probe.view.probe.tsx'), VIEW_PROBE)
+    const viewProbe = await run({
+        cmd: [
+            process.execPath,
+            '--conditions=browser',
+            '--preload',
+            '@alecsibilia/ui-kit/test/dom-preload',
+            'probe.view.probe.tsx',
+        ],
+        cwd: probeDir,
+    })
+    if (viewProbe.code !== 0 || !viewProbe.out.includes(VIEW_PROBE_OUT)) {
+        problems.push(
+            `a view probe can't run with test/dom-preload and /test/view:\n${viewProbe.out}`
+        )
     }
     const lint = await run({
         cmd: [join(consumer, 'node_modules/.bin/oxlint'), 'src'],

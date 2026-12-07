@@ -34,7 +34,7 @@ packages/ui-kit/
   guards/             browser-only.js, server-only.js, node-only.js
   migrations/         SQL for the one table the kit owns (0001-sessions.sql)
   scripts/            build.ts, check-pack.ts, check-structure.ts (+ tests)
-  testing/            test helpers, never shipped (luca's test_helper_patterns)
+  testing/            test helpers, never shipped
   src/                logic/ view/ runtime/ ui/ client/ render/ server/ live/ worker/ vite/ build/ alchemy/ test/
 ```
 
@@ -42,6 +42,7 @@ Test files, next to the code they test:
 
 - `<name>.test.ts`: a `bun test` file.
 - `<name>.probe.ts`: a browser probe, run by its test under `bun --conditions=browser`.
+- `<name>.view.probe.tsx`: a view probe ([testing](ui-kit-testing.md)).
 - `<name>.e2e.test.ts`: needs a build or workerd; luca's `slow_test`.
 - `<name>.check.tsx`: a type-level check (`tsc` must pass, or fail where marked).
 - `fixtures/` beside the test.
@@ -121,7 +122,7 @@ src/islands/planner-island.tsx  planner-trace-island.tsx
 src/server/functions/planner.server.ts  programs/planner.programs.ts  services/planner.services.ts
 ```
 
-**What layer-first costs.** One feature spans up to a dozen folders, each visited to review or delete it; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
+**What layer-first costs.** One feature spans up to a dozen folders; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
 
 **Adding and removing a feature.** `ui-kit feature <name> --add` writes the smallest feature that passes `tsc`, the preset and `ui-kit check`, one file per layer it needs, and wires it in:
 

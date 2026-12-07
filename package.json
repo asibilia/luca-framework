@@ -8,6 +8,7 @@
     "@alecsibilia/oxlint-plugin-ui-kit": "workspace:*",
     "@changesets/cli": "^3.0.0",
     "@types/bun": "latest",
+    "@types/node": "25.6.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "typescript": "catalog:"

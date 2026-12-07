@@ -15,6 +15,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -46,6 +47,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -95,6 +97,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -112,6 +115,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -133,6 +137,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -152,6 +157,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -210,6 +216,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
