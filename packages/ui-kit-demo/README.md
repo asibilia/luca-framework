@@ -31,7 +31,7 @@ Deploy is `alchemy.run.ts` (`uiKitApp`), run by a deploy workflow only, never fr
 
 ## Layout
 
-Layer-first, as every app on the kit: [docs/guides/ui-kit-structure.md](../../docs/guides/ui-kit-structure.md).
+Layer-first, as every app on the kit: [packages/ui-kit/docs/ui-kit-structure.md](../ui-kit/docs/ui-kit-structure.md).
 
 ```
 alchemy.run.ts  vite.config.ts  tsconfig.json  .oxlintrc.json
@@ -51,4 +51,4 @@ Features (the base names every file starts with) are listed in `.oxlintrc.json` 
 
 - **Next to the code** (`bun test packages/ui-kit-demo` from the repo root): model stories (`src/models/*.model.test.ts`), programs with fake bindings (`src/server/programs/*.programs.test.ts`), the read cache policies, the room hooks, the resource declaration (its page room keys match the routes with `presence: true`), the feed channel and the server app.
 - **Build checks** (`*.e2e.test.ts`, the repo's `slow_test`): `tests/client-bundle.e2e.test.ts` (no Effect or `node:*` in client chunks; no island code, `?raw` sources or agent surface in the client entry), `tests/closed-kit.e2e.test.ts` (raw tags and raw server functions are type errors; no direct Solid imports), `tests/worker-entry.e2e.test.ts` (the built Worker's and dev server's not-found answers, `Server-Timing` stripped, the feed's Origin check).
-- **Browser check** (Playwright, not part of `bun test`): `bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts` against `bun run dev`, or with `TARGET=preview` against `bun run preview`. It checks client navigation: hydration parity after a swap, persistence, head, Back / Forward, both sections, and JS-off full loads. See [docs/guides/ui-kit-page-transitions.md](../../docs/guides/ui-kit-page-transitions.md).
+- **Browser check** (Playwright, not part of `bun test`): `bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts` against `bun run dev`, or with `TARGET=preview` against `bun run preview`. It checks client navigation: hydration parity after a swap, persistence, head, Back / Forward, both sections, and JS-off full loads. See [packages/ui-kit/docs/ui-kit-page-transitions.md](../ui-kit/docs/ui-kit-page-transitions.md).

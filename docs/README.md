@@ -12,12 +12,12 @@ Start with `GLOSSARY.md` for the domain words, then read the README of the packa
 | [agents/](agents/) | How agents use this repo: the [issue tracker](agents/issue-tracker.md), [triage labels](agents/triage-labels.md), and [domain docs](agents/domain.md) |
 | [feature-map/](feature-map/index.md) | The features a user would recognise, how a user reaches each, and the test files that cover it, one page per area. The red check refuses a new test file no page lists (#583, #597) |
 | [guides/coding-standards.md](guides/coding-standards.md) | Coding standards. One of the engine's rule files in `.luca/config.json` |
-| [guides/ui-kit-rules.md](guides/ui-kit-rules.md) | The UI kit's framework rules and the owner's decisions behind them |
-| [guides/ui-kit-architecture.md](guides/ui-kit-architecture.md) | The app architecture the UI kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
-| [guides/ui-kit-structure.md](guides/ui-kit-structure.md) | The UI kit's packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` on the wire |
-| [guides/ui-kit-live-rooms.md](guides/ui-kit-live-rooms.md) | UI kit live rooms: presence, live cursors and collaborative docs on Durable Objects, their protocol and costs |
-| [guides/ui-kit-page-transitions.md](guides/ui-kit-page-transitions.md) | UI kit page transitions: view transitions and speculation rules on every page, client navigation by named section |
-| [guides/ui-kit-publishing.md](guides/ui-kit-publishing.md) | How the UI kit and its lint plugin publish to npm, the checks before each publish, and the owner's one-time npm setup per package |
+| [../packages/ui-kit/docs/ui-kit-rules.md](../packages/ui-kit/docs/ui-kit-rules.md) | The UI kit's framework rules and the owner's decisions behind them |
+| [../packages/ui-kit/docs/ui-kit-architecture.md](../packages/ui-kit/docs/ui-kit-architecture.md) | The app architecture the UI kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
+| [../packages/ui-kit/docs/ui-kit-structure.md](../packages/ui-kit/docs/ui-kit-structure.md) | The UI kit's packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` on the wire |
+| [../packages/ui-kit/docs/ui-kit-live-rooms.md](../packages/ui-kit/docs/ui-kit-live-rooms.md) | UI kit live rooms: presence, live cursors and collaborative docs on Durable Objects, their protocol and costs |
+| [../packages/ui-kit/docs/ui-kit-page-transitions.md](../packages/ui-kit/docs/ui-kit-page-transitions.md) | UI kit page transitions: view transitions and speculation rules on every page, client navigation by named section |
+| [../packages/ui-kit/docs/ui-kit-publishing.md](../packages/ui-kit/docs/ui-kit-publishing.md) | How the UI kit and its lint plugin publish to npm, the checks before each publish, and the owner's one-time npm setup per package |
 | [migrating-to-v14.md](migrating-to-v14.md) | For v13 users: what's gone, what replaced it, and `luca doctor --fix` |
 
 ## Old Luca

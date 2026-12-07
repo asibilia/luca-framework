@@ -1,6 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
+import {
+    describeAdvocateInstall,
+    installAdvocate,
+    shippedAdvocate,
+} from './advocate.ts'
 import { loadSeoTables } from './app-modules.ts'
 import { checkApp } from './check.ts'
 import {
@@ -30,12 +35,44 @@ import { PRERENDER_BUILD_ENV } from '../vite/worker-build.ts'
  * - `ui-kit feature <name>`: a feature's files across the layers;
  *   `--add` scaffolds a new feature's starter files and wires them in;
  *   `--remove` shows what deleting the feature would do, and `--remove
- *   --yes` does it.
+ *   --yes` does it;
+ * - `ui-kit advocate install [--force]`: the UI kit advocate (a Claude
+ *   Code subagent that reviews plans against the kit) into the app's
+ *   `.claude/agents/`; `--force` replaces a different copy.
  */
 const USAGE =
-    'usage: ui-kit prerender | seo-files | preview [--port N] | measure-cpu [args] | check | feature <name> [--add | --remove [--yes]]'
+    'usage: ui-kit prerender | seo-files | preview [--port N] | measure-cpu [args] | check | feature <name> [--add | --remove [--yes]] | advocate install [--force]'
 
 const FEATURE_USAGE = 'usage: ui-kit feature <name> [--add | --remove [--yes]]'
+
+const ADVOCATE_USAGE = 'usage: ui-kit advocate install [--force]'
+
+/** `ui-kit advocate install [--force]`. */
+function advocate({
+    appDir,
+    args,
+}: {
+    appDir: string
+    args: readonly string[]
+}): number {
+    const [action, ...flags] = args
+    if (action !== 'install' || flags.some((flag) => flag !== '--force')) {
+        console.error(ADVOCATE_USAGE)
+        return 1
+    }
+    const install = installAdvocate({
+        appDir,
+        source: shippedAdvocate(),
+        force: flags.includes('--force'),
+    })
+    const line = describeAdvocateInstall({ install })
+    if (install.status === 'refused') {
+        console.error(line)
+        return 1
+    }
+    console.log(line)
+    return 0
+}
 
 /** `ui-kit feature <name> [--add | --remove [--yes]]`. */
 function feature({
@@ -136,6 +173,8 @@ export async function main(args: readonly string[]): Promise<number> {
         }
         case 'feature':
             return feature({ appDir, args: rest })
+        case 'advocate':
+            return advocate({ appDir, args: rest })
         default:
             console.error(USAGE)
             return 1

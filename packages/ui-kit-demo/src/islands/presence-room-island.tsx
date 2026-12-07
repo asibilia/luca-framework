@@ -24,7 +24,7 @@ export interface RoomPresenceProps {
  * (with JS off it stays that way); the socket opens once the island's
  * hydration has settled. Hydrated rather than a lazy (client-only) wake:
  * measured cheaper (a few nodes on the page's one hydration pass vs a cold
- * client render later; `docs/guides/ui-kit-live-rooms.md`, "Client").
+ * client render later; `packages/ui-kit/docs/ui-kit-live-rooms.md`, "Client").
  */
 export default function RoomPresenceIsland(props: RoomPresenceProps) {
     const [model] = createModel({

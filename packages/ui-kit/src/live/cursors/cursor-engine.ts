@@ -10,7 +10,7 @@
  * `style` attribute, so a received frame costs one attribute write per
  * moved cursor and nothing else re-runs.
  *
- * Client contract (`docs/guides/ui-kit-live-rooms.md`, "Client"):
+ * Client contract (`packages/ui-kit/docs/ui-kit-live-rooms.md`, "Client"):
  * - send only when the room's `welcome` says `cursors: true`;
  * - at most one frame per `sendEveryMs` (default 50 ms), trailing, latest
  *   position wins;

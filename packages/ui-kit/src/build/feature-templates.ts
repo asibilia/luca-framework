@@ -1,6 +1,6 @@
 /**
  * The starter files `ui-kit feature <name> --add` writes, one per layer a
- * minimal interactive feature needs (docs/guides/ui-kit-structure.md):
+ * minimal interactive feature needs (packages/ui-kit/docs/ui-kit-structure.md):
  *
  * - `models/<name>.model.ts`: the Foldkit shape (Model, Messages, Commands,
  *   `init`, a pure `update`, a selector), and its `story()` test beside it;

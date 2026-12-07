@@ -2,7 +2,7 @@
  * Live rooms: the wire protocol and the client contract. Shared by the
  * Worker route, the room Durable Object (`@alecsibilia/ui-kit/live/server`) and the
  * kit's browser parts. No Effect, no Solid, no DOM, no Yjs: safe in any
- * bundle. Full guide: `docs/guides/ui-kit-live-rooms.md`.
+ * bundle. Full guide: `packages/ui-kit/docs/ui-kit-live-rooms.md`.
  *
  * ## Sockets
  *
@@ -116,7 +116,7 @@ export const LIVE_CLOSE = {
 
 /**
  * Timings both sides agree on. Server values are enforced; client values
- * are the contract the kit's browser parts follow (`docs/guides/ui-kit-live-rooms.md`).
+ * are the contract the kit's browser parts follow (`packages/ui-kit/docs/ui-kit-live-rooms.md`).
  */
 export const LIVE_TIMING = {
     /** Client: at most one cursor frame per this many ms (≤ 20/s). */

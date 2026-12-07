@@ -40,7 +40,7 @@ import { setClientNavigator } from '../view/router.ts'
 export { scriptsAllowedBy } from './head-swap.ts'
 
 /**
- * Client navigation (layer 2 of `docs/guides/ui-kit-page-transitions.md`): between
+ * Client navigation (layer 2 of `packages/ui-kit/docs/ui-kit-page-transitions.md`): between
  * routes of the same named section (`navigation: { client: "app" }`), a
  * link click (or the `Navigate` Command) fetches the next page's server
  * HTML and swaps it in, instead of a new document. A link into another

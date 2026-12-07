@@ -72,7 +72,7 @@ export type RouteAuth = 'required' | 'public'
 export type NavigationMode = 'document' | 'client'
 
 /**
- * How links *into* this route are followed (`docs/guides/ui-kit-page-transitions.md`,
+ * How links *into* this route are followed (`packages/ui-kit/docs/ui-kit-page-transitions.md`,
  * owner decision "Named sections"):
  * - `"document"` (default): a full page load. With layer 1 (the UI kit's
  *   cross-document view transition and the table's speculation rules) it

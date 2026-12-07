@@ -9,7 +9,7 @@ import {
 } from './route-table.ts'
 
 /**
- * Page transitions, as data from the route table (`docs/guides/ui-kit-page-transitions.md`).
+ * Page transitions, as data from the route table (`packages/ui-kit/docs/ui-kit-page-transitions.md`).
  * Pure and import-free (no Solid, no DOM), so the server head, tests and
  * the client navigation runtime share it.
  *

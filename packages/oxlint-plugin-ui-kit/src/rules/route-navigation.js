@@ -4,7 +4,7 @@ import { unwrap } from '../ast.js'
 
 /**
  * Page transitions and presence in the route table
- * (`docs/guides/ui-kit-page-transitions.md`, framework-rules "Page transitions" and
+ * (`packages/ui-kit/docs/ui-kit-page-transitions.md`, framework-rules "Page transitions" and
  * "Named sections"; owner decision "presence is opt-in per page"):
  *
  * - `speculate` and `presence` are literals; `navigation` is `"document"`

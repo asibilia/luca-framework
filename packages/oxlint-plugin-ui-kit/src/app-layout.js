@@ -1,5 +1,5 @@
 // Where a file sits in an app built on @alecsibilia/ui-kit: the layer-first
-// layout (the kit's docs/guides/ui-kit-structure.md, section 2), worked out
+// layout (the kit's docs/ui-kit-structure.md, section 2), worked out
 // from the file path alone. Rules that need the app's `src/` find it as the
 // nearest `/src/` segment of the path, so a rule fixture can mimic an app
 // under `fixtures/<rule>/<case>/src/...`.

@@ -10,7 +10,9 @@
  *    `test/solid-preload`, which compiles its Solid JSX), and the Node-side
  *    tooling subpaths (`/alchemy`, `/vite`, `/build`) under Node;
  * 4. lints a view that breaks the rules with an `.oxlintrc.json` that
- *    `extends` the plugin's `recommended.json`, and expects the rules to fire.
+ *    `extends` the plugin's `recommended.json`, and expects the rules to fire;
+ * 5. runs the installed `ui-kit advocate install` and expects the UI kit
+ *    advocate in the consumer's `.claude/agents/`.
  *
  * Usage: bun packages/ui-kit/scripts/check-install.ts [kit.tgz plugin.tgz]
  * Set `KEEP_CONSUMER=1` to keep the consumer project for a look.
@@ -215,8 +217,25 @@ async function check({ work, given }: { work: string; given: string[] }) {
             `the extended preset didn't report ${EXPECTED_RULE}:\n${lint.out}`
         )
     }
+    const advocate = await run({
+        cmd: [
+            process.execPath,
+            join(consumer, 'node_modules/.bin/ui-kit'),
+            'advocate',
+            'install',
+        ],
+        cwd: consumer,
+    })
+    const installed = await Bun.file(
+        join(consumer, '.claude/agents/ui-kit-advocate.md')
+    ).exists()
+    if (advocate.code !== 0 || !installed) {
+        problems.push(
+            `ui-kit advocate install didn't install the advocate:\n${advocate.out}`
+        )
+    }
     console.log(
-        `imported ${subpaths.length} subpaths under Bun and ${NODE_SUBPATHS.length} under Node; preset lint ${lint.out.includes(EXPECTED_RULE) ? 'ok' : 'failed'}`
+        `imported ${subpaths.length} subpaths under Bun and ${NODE_SUBPATHS.length} under Node; preset lint ${lint.out.includes(EXPECTED_RULE) ? 'ok' : 'failed'}; advocate install ${installed ? 'ok' : 'failed'}`
     )
     return problems
 }

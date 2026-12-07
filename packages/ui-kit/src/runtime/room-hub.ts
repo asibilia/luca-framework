@@ -14,7 +14,7 @@ import {
  *
  * Lives on the page's `KitScope` (`scope.rooms()`), created on first use in
  * the browser only; never on the server. Client contract:
- * `docs/guides/ui-kit-live-rooms.md` ("Client").
+ * `packages/ui-kit/docs/ui-kit-live-rooms.md` ("Client").
  *
  * - `acquire(path)` returns a handle. The first handle for a path opens its
  *   socket; the last `release()` closes it.

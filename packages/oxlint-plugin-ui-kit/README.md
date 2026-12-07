@@ -1,6 +1,6 @@
 # @alecsibilia/oxlint-plugin-ui-kit
 
-oxlint rules for apps built on [`@alecsibilia/ui-kit`](../ui-kit): dumb views, pure models, islands as the only code that ships JS, layer-first folders and the imports between them, and `snake_case` schemas. It is an oxlint JS plugin (plain JS, rule ids `ui-kit/<rule>`). The rules come from the kit's `docs/guides/ui-kit-rules.md` ("Enforcement") and `docs/guides/ui-kit-structure.md` (sections 2 to 4).
+oxlint rules for apps built on [`@alecsibilia/ui-kit`](../ui-kit): dumb views, pure models, islands as the only code that ships JS, layer-first folders and the imports between them, and `snake_case` schemas. It is an oxlint JS plugin (plain JS, rule ids `ui-kit/<rule>`). The rules come from the kit's `packages/ui-kit/docs/ui-kit-rules.md` ("Enforcement") and `packages/ui-kit/docs/ui-kit-structure.md` (sections 2 to 4).
 
 ## Install
 

@@ -20,7 +20,7 @@ import { describe, expect, it } from 'bun:test'
 import { routes } from '../routes.ts'
 
 /**
- * Page transitions as data from the route table (`docs/guides/ui-kit-page-transitions.md`):
+ * Page transitions as data from the route table (`packages/ui-kit/docs/ui-kit-page-transitions.md`):
  * speculation rules (layer 1) and which pages get client navigation
  * (layer 2), plus page models across a swap (a browser-build probe).
  */

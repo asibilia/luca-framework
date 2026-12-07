@@ -39,7 +39,7 @@ export type PageModelSpec<Model, Msg, Cmd extends Tagged> = {
     readonly name: string
     /**
      * Survive client navigation within the page's section (`navigation: {
-     * client: "<section>" }` routes, see `docs/guides/ui-kit-page-transitions.md`; a page
+     * client: "<section>" }` routes, see `packages/ui-kit/docs/ui-kit-page-transitions.md`; a page
      * of another section is a full load and starts over): the instance, its state, timers and
      * subscriptions carry over to the next page instead of being disposed.
      * The next page's islands hydrate against `init` (what its server HTML

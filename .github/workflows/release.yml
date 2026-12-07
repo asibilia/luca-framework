@@ -19,7 +19,7 @@
 # published package names it (owner asibilia, repo luca-framework,
 # workflow release.yml, environment npm-publish). No npm token is used.
 # A new package needs its own trusted publisher on npmjs.com first; see
-# docs/guides/ui-kit-publishing.md.
+# packages/ui-kit/docs/ui-kit-publishing.md.
 
 name: Release
 
@@ -284,7 +284,7 @@ jobs:
             if [ "${stable:-0}" = "0" ]; then
               npm publish "$tarball" --tag latest --access public
               npm dist-tag add "$name@$VERSION" alpha \
-                || echo "::warning::$name: couldn't move alpha to $VERSION. Tick \"Allow npm dist-tag\" on its npm trusted publisher (docs/guides/ui-kit-publishing.md)."
+                || echo "::warning::$name: couldn't move alpha to $VERSION. Tick \"Allow npm dist-tag\" on its npm trusted publisher (packages/ui-kit/docs/ui-kit-publishing.md)."
             else
               npm publish "$tarball" --tag alpha --access public
             fi

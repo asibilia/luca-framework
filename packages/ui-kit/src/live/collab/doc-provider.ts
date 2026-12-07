@@ -10,7 +10,7 @@
  * socket that received nothing for 30 s (a lone, idle editor: one Durable
  * Object request every 30 s for nothing), re-broadcasts awareness forever,
  * and knows nothing of hidden tabs or Readers. The client contract
- * (`docs/guides/ui-kit-live-rooms.md`, "Client") asks for:
+ * (`packages/ui-kit/docs/ui-kit-live-rooms.md`, "Client") asks for:
  *
  * - **No idle traffic.** No liveness timer. A `ping` (auto-answered by the
  *   runtime without waking the room) is sent only when the viewer edits

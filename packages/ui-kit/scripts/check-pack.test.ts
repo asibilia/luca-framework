@@ -1,7 +1,9 @@
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'bun:test'
 
 import { packedExports } from './build.ts'
-import { exportTargets, packProblems } from './check-pack.ts'
+import { exportTargets, kitRequiredFiles, packProblems } from './check-pack.ts'
 
 describe('the kit pack', () => {
     it('packs exports onto dist: JS, JSX for Solid files, .d.ts for types, CSS as is', () => {
@@ -42,6 +44,7 @@ describe('the kit pack', () => {
                 manifest,
                 files: ['dist/a.js', 'dist/a.test.ts', 'src/a.ts'],
                 shipsSource: false,
+                required: [],
             })
         ).toEqual([
             'export target ./dist/a.d.ts is not in the package',
@@ -49,5 +52,33 @@ describe('the kit pack', () => {
             'src/a.ts ships (the kit ships dist/, not src/)',
             'dependencies.other: workspace:* is unresolved',
         ])
+    })
+
+    it('fails a kit tarball missing a guide or the advocate', () => {
+        expect(
+            packProblems({
+                manifest: {},
+                files: ['README.md', 'docs/ui-kit-rules.md'],
+                shipsSource: false,
+                required: [
+                    'README.md',
+                    'agents/ui-kit-advocate.md',
+                    'docs/ui-kit-rules.md',
+                ],
+            })
+        ).toEqual(['agents/ui-kit-advocate.md is not in the package'])
+    })
+
+    it('requires the kit README, the advocate and every guide in docs/', async () => {
+        const required = await kitRequiredFiles(join(import.meta.dir, '..'))
+        for (const file of [
+            'README.md',
+            'agents/ui-kit-advocate.md',
+            'docs/ui-kit-rules.md',
+            'docs/ui-kit-architecture.md',
+            'docs/ui-kit-structure.md',
+        ]) {
+            expect(required).toContain(file)
+        }
     })
 })

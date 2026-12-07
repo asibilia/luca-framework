@@ -73,7 +73,7 @@ export const islands = defineIslands({
             import('./islands/live-demo-upgrade-explorer-island.lazy.tsx'),
     },
     // Live rooms: small always-on parts hydrate at load (measured cheaper than
-    // a lazy client render; docs/guides/ui-kit-live-rooms.md, "Client").
+    // a lazy client render; packages/ui-kit/docs/ui-kit-live-rooms.md, "Client").
     roomPresence: {
         wake: 'load',
         load: () => import('./islands/presence-room-island.tsx'),
