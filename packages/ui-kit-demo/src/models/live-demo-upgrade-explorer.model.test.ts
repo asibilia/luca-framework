@@ -3,9 +3,11 @@ import { story } from '@alecsibilia/ui-kit/test'
 import { describe, expect, it } from 'bun:test'
 
 import {
+    filteredCandidates,
     initialExplorerModel,
     rankLabel,
     updateExplorer,
+    upgradeGainChart,
     type ExplorerMsg,
     type UpgradeRank,
 } from './live-demo-upgrade-explorer.model.ts'
@@ -118,5 +120,58 @@ describe('upgrade explorer: ranking in the browser', () => {
         }
         run.send({ _tag: 'RankFinished', rank: failed })
         expect(rankLabel(run.model())).toBe('no upgrade candidates to rank')
+    })
+})
+
+describe('upgrade explorer: the gain chart', () => {
+    it('upgradeGainChart: one s2 bar per candidate, keyed by its id and labelled by its boss', () => {
+        const { rows, geometry } = upgradeGainChart(candidates)
+        expect(rows).toEqual([
+            {
+                id: 'upg-blade',
+                item: 'Test Blade',
+                boss: 'Test Boss',
+                dpsGain: 48,
+            },
+            {
+                id: 'upg-charm',
+                item: 'Test Charm',
+                boss: 'Other Boss',
+                dpsGain: 20,
+            },
+        ])
+        expect(geometry.bars).toMatchObject([
+            { id: 'upg-blade:dps', series: 's2' },
+            { id: 'upg-charm:dps', series: 's2' },
+        ])
+        expect(geometry.barTicks).toMatchObject([
+            { id: 'upg-blade', label: 'Test Boss' },
+            { id: 'upg-charm', label: 'Other Boss' },
+        ])
+        const middles = geometry.bars.map((bar) => bar.x + bar.width / 2)
+        geometry.barTicks.forEach((tick, index) => {
+            expect(tick.at).toBeCloseTo(middles[index] ?? Number.NaN)
+        })
+        // The High filter drops the blade; the charm keeps its bar's id.
+        const run = story(updateExplorer, initialExplorerModel)
+        run.send({ _tag: 'PriorityFiltered', filter: 'High' })
+        const high = filteredCandidates(run.model(), candidates)
+        const ids = upgradeGainChart(high).geometry.bars.map((bar) => bar.id)
+        expect(ids).toEqual(['upg-charm:dps'])
+    })
+
+    it('upgradeGainChart: no candidates, or only zero gains, give a value axis from 0 to 1', () => {
+        const empty = upgradeGainChart([]).geometry
+        expect(empty.bars).toEqual([])
+        expect(empty.barTicks).toEqual([])
+        expect(empty.valueTicks).toMatchObject([
+            { label: '0', at: empty.barAxisAt },
+            { label: '0.5' },
+            { label: '1' },
+        ])
+        const zeroGains = candidates.map((c) => ({ ...c, dpsGain: 0 }))
+        const zero = upgradeGainChart(zeroGains).geometry
+        expect(zero.valueTicks).toEqual(empty.valueTicks)
+        expect(zero.bars.map((bar) => bar.height)).toEqual([0, 0])
     })
 })
