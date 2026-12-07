@@ -183,15 +183,16 @@ Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and 
 
 ## Lint and structure checks
 
-**Per file (oxlint).** The plugin's `recommended.json` scopes every rule by folder (`**/src/models/**`, `**/src/islands/**`, ...), so an app's `.oxlintrc.json` extends luca's root config and the preset. Structure rules: `layer-placement` (known folder, suffix matches, kebab-case, flat), `layer-imports` (the matrix), `table-targets` (route thunks point into `pages/`, island thunks match their `wake`), `html-jsx-only-in-components`, `schema-snake-case`, `feature-name` and `feature-wiring` (warnings). The full rule list is in the [plugin README](../../oxlint-plugin-ui-kit/README.md); the feature map page is `docs/feature-map/ui-kit-lint.md`.
+**Per file (oxlint).** The plugin's `recommended.json` scopes every rule by folder, so an app's `.oxlintrc.json` extends luca's root config and the preset. Structure rules: `layer-placement` (known folder, suffix matches, kebab-case, flat), `layer-imports` (the matrix), `table-targets` (route thunks point into `pages/`, island thunks match their `wake`), `html-jsx-only-in-components`, `schema-snake-case`, `feature-name` and `feature-wiring` (warnings). All rules are in the [plugin README](../../oxlint-plugin-ui-kit/README.md); the feature map page is `docs/feature-map/ui-kit-lint.md`.
 
-**Whole graph (`ui-kit check`, run in an app).** Lint sees one file at a time, so `packages/ui-kit/src/build/check.ts` walks the value-import graph with `Bun.Transpiler.scanImports`:
+**Whole graph (`ui-kit check`, run in an app).** Lint sees one file; `packages/ui-kit/src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
 
-1. no Effect and no server-only kit subpath is reachable from a browser folder or root browser file;
+1. no Effect and no server-only kit subpath is reachable from a browser folder or file;
 2. a model reaches nothing impure (no Solid, Effect or `.tsx`; only `/logic` and `/live` of the kit);
-3. migrations use `snake_case` table and column names.
+3. migrations use `snake_case` table and column names;
+4. an absolute-URL `Image` `src` literal is on an `img` host in `src/security.ts` (CSP covers the rest).
 
-The demo's `tests/client-bundle.e2e.test.ts` guards the built bundle.
+The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 
 **The kit itself (`packages/ui-kit/scripts/check-structure.ts`, part of `bun run lint`):**
 
