@@ -64,6 +64,7 @@ Tests:
 
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/persist-in-client-section.test.ts`
+- `packages/oxlint-plugin-ui-kit/src/dialog-in-islands.test.ts` (`<Dialog>` is island-only)
 
 ## Server, data and live rooms
 

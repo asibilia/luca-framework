@@ -170,6 +170,7 @@ Tests:
 - `packages/ui-kit/src/alchemy/worker.test.ts`
 - `packages/ui-kit/scripts/check-install.test.ts`
 - `packages/ui-kit/src/test/solid-jsx.test.ts`
+- `packages/ui-kit/src/ui/dialog.test.ts` (`Dialog`'s native `showModal()`, focus trap, Escape and focus return, through `packages/ui-kit/testing/view-probe/dialog.view.probe.tsx`)
 - `packages/ui-kit/src/test/view-test.test.ts` (the view test helpers: `renderHtml`, `renderView`, `runViewProbe`, the DOM preload)
 - `packages/ui-kit/src/ui/file-input.test.ts` (the `FileInput` and `DropZone` parts)
 - `packages/ui-kit/scripts/check-pack.test.ts`
