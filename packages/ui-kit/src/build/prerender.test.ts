@@ -109,8 +109,7 @@ describe("ui-kit prerender: worker scripts and the app's own _headers", () => {
     it("keeps the app's own _headers rules, after the kit's rules", async () => {
         const headers = await headersOf(
             builtAppWith({
-                'dist/client/_headers':
-                    '/downloads/*\n  X-Custom: yes\n',
+                'dist/client/_headers': '/downloads/*\n  X-Custom: yes\n',
             })
         )
         expect(headers).toContain('/downloads/*\n  X-Custom: yes')
@@ -142,10 +141,8 @@ describe("ui-kit prerender: worker scripts and the app's own _headers", () => {
     })
 
     it('fails the build, naming the path and the limit, for more than 100 rules in the whole file', async () => {
-        const rules = Array.from(
-            { length: 100 },
-            (_, i) => `/r${i}/*\n  X-N: ${i}\n`
-        ).join('')
+        let rules = ''
+        for (let i = 0; i < 100; i++) rules += `/r${i}/*\n  X-N: ${i}\n`
         const appDir = builtAppWith({ 'dist/client/_headers': rules })
         const error = await headersOf(appDir).then(
             () => '',
