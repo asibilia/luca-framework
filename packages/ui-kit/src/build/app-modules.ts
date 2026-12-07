@@ -2,6 +2,10 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import type {
+    BrowserTaskSpec,
+    BrowserTaskWorker,
+} from '../logic/browser-tasks.ts'
 import type { SiteHead } from '../logic/head.ts'
 import type { ResourcesDecl } from '../logic/resources.ts'
 import type { RouteTable } from '../logic/route-table.ts'
@@ -17,8 +21,8 @@ import type { SitemapProviders } from '../logic/seo.ts'
  * The app's tables, loaded by the `ui-kit` command (under Bun) from their
  * fixed places in a layer-first app: `src/routes.ts` (`routes`),
  * `src/site.ts` (`siteHead`), `src/sitemap-sources.ts` (`sitemapSources`),
- * `src/resources.ts` (`resources`) and the optional `src/security.ts`
- * (`security`). Pure data modules: loading them
+ * `src/resources.ts` (`resources`), and the optional `src/security.ts`
+ * (`security`) and `src/browser-tasks.ts` (`browserTasks`). Pure data modules: loading them
  * runs no page, island or server code (pages are thunks).
  */
 
@@ -63,6 +67,31 @@ export async function loadSecurity(appDir: string): Promise<SecurityTable> {
             'src/security.ts'
         )
     )
+}
+
+/**
+ * The workers the app's browser-task table (`src/browser-tasks.ts`,
+ * `browserTasks`) declares, by worker name (a worker two tasks share
+ * compiles WebAssembly if either says so); none without the file.
+ */
+export async function loadTaskWorkers(
+    appDir: string
+): Promise<ReadonlyMap<string, BrowserTaskWorker>> {
+    const workers = new Map<string, BrowserTaskWorker>()
+    if (!existsSync(resolve(appDir, 'src/browser-tasks.ts'))) return workers
+    const table = exportOf<Readonly<Record<string, BrowserTaskSpec>>>(
+        await load(appDir, 'src/browser-tasks.ts'),
+        'browserTasks',
+        'src/browser-tasks.ts'
+    )
+    for (const spec of Object.values(table)) {
+        for (const [name, worker] of Object.entries(spec.workers ?? {})) {
+            workers.set(name, {
+                wasm: worker.wasm || (workers.get(name)?.wasm ?? false),
+            })
+        }
+    }
+    return workers
 }
 
 export async function loadSeoTables(appDir: string): Promise<{

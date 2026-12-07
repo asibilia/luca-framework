@@ -131,6 +131,78 @@ export function contentSecurityPolicy({
 }
 
 /**
+ * The CSP for a worker script the browser-task table declares (its own
+ * `_headers` rule): its own scripts only, `'wasm-unsafe-eval'` when the
+ * worker compiles WebAssembly, and the app's `connect` hosts.
+ */
+export function workerScriptPolicy({
+    security = DEFAULT_SECURITY,
+    wasm,
+}: {
+    readonly security?: SecurityTable
+    readonly wasm: boolean
+}): string {
+    return [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        ["script-src 'self'", ...(wasm ? ["'wasm-unsafe-eval'"] : [])].join(
+            ' '
+        ),
+        ["connect-src 'self'", ...cspHostsOf(security).connect].join(' '),
+    ].join('; ')
+}
+
+/** Cloudflare's `_headers` limits (over the whole written file). */
+export const HEADERS_LIMITS = { lineLength: 2000, rules: 100 } as const
+
+/** A `_headers` rule's URL line: not indented, not blank, not a comment. */
+function isRuleLine(line: string): boolean {
+    return line.trim() !== '' && !/^\s/.test(line) && !line.startsWith('#')
+}
+
+/**
+ * Fails when the app's own `_headers` (Vite's copy of `public/_headers`)
+ * sets a `Content-Security-Policy`: the kit writes every CSP.
+ */
+export function checkAppHeaders(text: string): void {
+    for (const line of text.split('\n')) {
+        if (/^\s+content-security-policy\s*:/i.test(line)) {
+            throw new Error(
+                "The app's _headers sets a Content-Security-Policy. The kit writes every CSP; remove it and use src/security.ts."
+            )
+        }
+    }
+}
+
+/**
+ * Fails when the written `_headers` (`file`, as the message names it) goes
+ * over Cloudflare's limits: 2,000 characters a line, 100 rules.
+ */
+export function checkHeadersLimits({
+    text,
+    file,
+}: {
+    readonly text: string
+    readonly file: string
+}): void {
+    const lines = text.split('\n')
+    lines.forEach((line, i) => {
+        if (line.length > HEADERS_LIMITS.lineLength) {
+            throw new Error(
+                `${file}: line ${i + 1} is ${line.length} characters; Cloudflare's _headers limit is 2,000 characters a line.`
+            )
+        }
+    })
+    const rules = lines.filter(isRuleLine).length
+    if (rules > HEADERS_LIMITS.rules) {
+        throw new Error(
+            `${file}: ${rules} rules; Cloudflare's _headers limit is 100 rules.`
+        )
+    }
+}
+
+/**
  * Hashed build output (`/assets/<name>-<hash>.js|css`): a new build gets
  * new names, so browsers and the edge may keep these forever.
  */

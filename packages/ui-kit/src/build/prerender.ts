@@ -2,16 +2,19 @@ import { access, readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { loadRoutes, loadSecurity } from './app-modules.ts'
+import { loadRoutes, loadSecurity, loadTaskWorkers } from './app-modules.ts'
 
 import { prerenderedPathsOf } from '../logic/route-table.ts'
 import {
     BASE_HEADERS,
+    checkAppHeaders,
+    checkHeadersLimits,
     contentSecurityPolicy,
     IMMUTABLE_ASSET_HEADERS,
     prerenderedFile,
     SEO_FILE_HEADERS,
     scriptHashes,
+    workerScriptPolicy,
 } from '../worker/security.ts'
 
 /**
@@ -21,8 +24,11 @@ import {
  * Worker (`dist/prerender/server/server.js`; the deployed Worker stubs those
  * pages out) into the deployed client assets, and writes
  * `dist/client/_headers`: each page's CSP (its inline scripts' SHA-256
- * hashes, and the app's `src/security.ts` options), the headers every asset carries, and a year's `immutable`
- * caching for the hashed `/assets/*`.
+ * hashes, and the app's `src/security.ts` options), the headers every asset carries, a year's `immutable`
+ * caching for the hashed `/assets/*`, and each worker script's own CSP
+ * (the workers `src/browser-tasks.ts` declares). The app's own rules (Vite's
+ * copy of `public/_headers`) follow the kit's; they may not set a CSP, and
+ * the whole file must fit Cloudflare's `_headers` limits.
  *
  * The two builds name their client entry differently (the Solid plugin
  * stamps a random build id into it), so the HTML's `/assets/…` URLs are
@@ -85,6 +91,40 @@ async function checkAssets(
     }
 }
 
+/** `armorySim` → `armory-sim`. */
+function kebab(name: string): string {
+    return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+}
+
+/**
+ * A declared worker's built script (`assets/armory-sim-<hash>.js`): the
+ * manifest entry whose source file is named after the worker
+ * (`armorySim` → `…/armory-sim.worker.ts`).
+ */
+function workerScript(manifest: Manifest, name: string): string {
+    for (const [key, entry] of Object.entries(manifest)) {
+        const base = (key.split('/').pop() ?? '').split('.')[0]
+        if ((base === kebab(name) || base === name) && entry.file) {
+            return entry.file
+        }
+    }
+    throw new Error(
+        `prerender: the worker "${name}" in src/browser-tasks.ts has no built script in Vite's manifest (expected a module named ${kebab(name)}.worker.ts).`
+    )
+}
+
+/** The app's own `_headers` (none: empty), with no CSP of its own. */
+async function readAppHeaders(file: string): Promise<string> {
+    let text: string
+    try {
+        text = await readFile(file, 'utf8')
+    } catch {
+        return ''
+    }
+    checkAppHeaders(text)
+    return text
+}
+
 interface WorkerModule {
     readonly default: {
         fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>
@@ -99,6 +139,7 @@ function isWorkerModule(value: unknown): value is WorkerModule {
 
 export async function prerender({ appDir }: { appDir: string }): Promise<void> {
     const CLIENT_DIR = resolve(appDir, 'dist/client')
+    const HEADERS_FILE = resolve(CLIENT_DIR, '_headers')
     const PRERENDER_DIR = resolve(appDir, 'dist/prerender')
     const SERVER_ENTRY = resolve(PRERENDER_DIR, 'server/server.js')
     const routes = await loadRoutes(appDir)
@@ -113,10 +154,14 @@ export async function prerender({ appDir }: { appDir: string }): Promise<void> {
     const ctx = {
         waitUntil: (promise: Promise<unknown>) => pending.push(promise),
     }
+    const deployed = await readManifest(CLIENT_DIR)
     const renames = assetMap(
         await readManifest(resolve(PRERENDER_DIR, 'client')),
-        await readManifest(CLIENT_DIR)
+        deployed
     )
+    const taskWorkers = await loadTaskWorkers(appDir)
+    // The app's own rules (Vite copied `public/_headers`), kept after the kit's.
+    const appHeaders = await readAppHeaders(HEADERS_FILE)
 
     const headerBlock = (
         path: string,
@@ -134,6 +179,16 @@ export async function prerender({ appDir }: { appDir: string }): Promise<void> {
         headerBlock('/sitemap.xml', SEO_FILE_HEADERS),
         headerBlock('/robots.txt', SEO_FILE_HEADERS),
     ]
+    for (const [name, worker] of taskWorkers) {
+        headerBlocks.push(
+            headerBlock(`/${workerScript(deployed, name)}`, {
+                'Content-Security-Policy': workerScriptPolicy({
+                    security,
+                    wasm: worker.wasm,
+                }),
+            })
+        )
+    }
 
     for (const path of prerenderedPathsOf(routes)) {
         const response = await worker.fetch(
@@ -164,12 +219,13 @@ export async function prerender({ appDir }: { appDir: string }): Promise<void> {
     }
     await Promise.all(pending)
 
-    await writeFile(
-        resolve(CLIENT_DIR, '_headers'),
-        headerBlocks.join('\n') + '\n',
-        'utf8'
-    )
+    const headers =
+        headerBlocks.join('\n') +
+        '\n' +
+        (appHeaders.trim() === '' ? '' : appHeaders.replace(/\n*$/, '\n'))
+    checkHeadersLimits({ text: headers, file: 'dist/client/_headers' })
+    await writeFile(HEADERS_FILE, headers, 'utf8')
     // The manifest is build metadata, not a public asset.
     await rm(resolve(CLIENT_DIR, '.vite'), { recursive: true, force: true })
-    console.log(`wrote ${resolve(CLIENT_DIR, '_headers')}`)
+    console.log(`wrote ${HEADERS_FILE}`)
 }
