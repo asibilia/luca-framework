@@ -37,7 +37,14 @@ bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
     oxlint @alecsibilia/oxlint-plugin-ui-kit @solidjs/compiler@2.0.3
 ```
 
-A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha; add both packages to its `minimumReleaseAgeExcludes`.
+A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha. Exclude exactly the two kit packages in its `bunfig.toml`:
+
+```toml
+[install]
+minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
+```
+
+List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Nothing else needs excluding, because the kit pins only third-party versions older than 7 days (its install check fails on a younger one).
 
 Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (the client navigation's hydration reset is checked against them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers (Vite, the Solid plugin, wrangler, Alchemy) are optional for code that doesn't build or deploy. Yjs and CodeMirror are the kit's own dependencies, reachable only through browser-only subpaths.
 
