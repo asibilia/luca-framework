@@ -11,6 +11,7 @@ Reached by: `oxlint` in an app whose `.oxlintrc.json` extends `recommended.json`
 Tests:
 
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
+- `packages/oxlint-plugin-ui-kit/src/app-layout.test.ts`
 
 ## Features across the layers
 

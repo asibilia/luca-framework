@@ -7,6 +7,7 @@ import {
     fixtureServerApp,
     requestWithSession,
 } from '../../testing/worker-fixture-app.ts'
+import * as logic from '../logic/index.ts'
 import { DEFAULT_SESSIONS_CRON } from '../logic/resources.ts'
 import { fakeD1 } from '../test/fake-bindings.ts'
 
@@ -116,6 +117,35 @@ describe('createWorker', () => {
         expect(csp).toMatch(/script-src 'self' 'sha256-[^']+' /)
         expect(csp).not.toContain('nonce-')
         expect(await response.text()).toContain('boot()')
+    })
+
+    it("the app's security table shapes the CSP of SSR and prerendered pages alike", async () => {
+        const app = createWorker({
+            app: {
+                ...fixtureServerApp(),
+                security: logic.defineSecurity({
+                    cspHosts: { img: ['https://wow.zamimg.com'] },
+                    wasm: true,
+                    blobWorkers: true,
+                }),
+            },
+            render: async () =>
+                new Response('<html><script>boot()</script></html>', {
+                    headers: { 'Content-Type': 'text/html' },
+                }),
+        })
+        const ctx = { waitUntil: () => {} }
+        for (const path of ['/live', '/docs']) {
+            const response = await app.fetch(
+                new Request(`http://127.0.0.1:4849${path}`),
+                fixtureEnv(),
+                ctx
+            )
+            const csp = response.headers.get('Content-Security-Policy') ?? ''
+            expect(csp).toContain("img-src 'self' data: https://wow.zamimg.com")
+            expect(csp).toContain("'wasm-unsafe-eval'")
+            expect(csp).toContain("worker-src 'self' blob:")
+        }
     })
 
     it('live routes answer first; scheduled runs the sessions cleanup on its cron', async () => {

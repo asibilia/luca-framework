@@ -137,6 +137,7 @@ Reached by: `ui-kit check`, `@alecsibilia/ui-kit/vite`, `/build` and `/alchemy`,
 Tests:
 
 - `packages/ui-kit/src/build/check.test.ts`
+- `packages/ui-kit/src/build/prerender.test.ts`
 - `packages/ui-kit/src/build/feature.test.ts`
 - `packages/ui-kit/src/build/feature-registry.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`

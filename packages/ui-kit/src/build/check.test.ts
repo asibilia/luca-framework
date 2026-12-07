@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'bun:test'
@@ -36,6 +38,26 @@ describe('checkApp', () => {
             'model reaches impure solid-js: src/models/solid.model.ts -> src/lib/signals.ts -> solid-js',
             'model reaches impure src/views/widget.tsx: src/models/view.model.ts -> src/views/widget.tsx',
         ])
+    })
+})
+
+describe('checkApp: the security table', () => {
+    it('treats src/security.ts as a root table of browser code: reaching Effect from it is reported', () => {
+        const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-check-security-'))
+        try {
+            mkdirSync(join(appDir, 'src'), { recursive: true })
+            writeFileSync(
+                join(appDir, 'src/security.ts'),
+                "import { Effect } from 'effect'\nexport const security = { effect: Effect }\n"
+            )
+            expect(
+                checkApp(appDir).filter((p) => p.startsWith('browser code'))
+            ).toEqual([
+                'browser code reaches server-only effect: src/security.ts -> effect',
+            ])
+        } finally {
+            rmSync(appDir, { recursive: true, force: true })
+        }
     })
 })
 
