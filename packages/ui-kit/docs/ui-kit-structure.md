@@ -156,7 +156,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | `server/functions/` | `lib`, `schemas`, `server/programs`, `server/layer.ts` | `/server` |
 | `server/programs/` | `lib`, `schemas`, `server/programs`, `server/services` | `/server` |
 | `server/services/` | `lib`, `schemas`, `server/services`, `server/bindings.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
-| `server/*.ts` (layer, room hooks, bindings) | `lib`, `schemas`, `server/programs`, `server/services`, `server/*.ts`, `live-rooms.ts`, `resources.ts`, `security.ts` | `/server`, `/live/server` |
+| `server/*.ts` (layer, room hooks, bindings) | `lib`, `schemas`, `server/programs`, `server/services`, `server/*.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
 | tables | `lib`, other tables, `islands` (thunk), `pages` (thunk) | `/logic`, `/live` |
 | `app.tsx`, `document.tsx` | `lib`, `models`, `page-models`, `queries`/`mutations`, `views`, tables | `/view`, `/ui` |
 | entries | tables, `app.tsx`, `document.tsx` | `/client`, `/render` |
@@ -168,7 +168,8 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 - `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data: route paths for the route model, room refs for presence). The plan said a model can't import the route table.
 - `lib/` may import `schemas/` type-only (a helper parses a wire shape it names).
 - `server/services/` may read `resources.ts` and `server/bindings.ts` (typed bindings derived from the declaration).
-- A row for `src/server/*.ts` (`layer.ts` merges the services; `room-hooks.ts` holds room policy; `bindings.ts`). It may read `src/security.ts`, the app's optional security table of CSP options (`defineSecurity` from `/logic`), to pass them as `defineServerApp({ security })`; `ui-kit prerender` imports the same file, so prerendered pages get the same policy.
+- A row for `src/server/*.ts` (`layer.ts` merges the services; `room-hooks.ts` holds room policy; `bindings.ts`).
+- `src/security.ts` is the app's optional security table of CSP options (`defineSecurity` from `/logic`). `worker/server-app.ts` passes it as `defineServerApp({ security })`, and `ui-kit prerender` imports the same file, so prerendered pages get the same policy.
 - The entries may import the shell (`entry-server.tsx` renders `app.tsx` inside `document.tsx`); `alchemy.run.ts` may read `resources.ts`.
 
 Across the matrix: Effect values only in `schemas/`, `server/**` and `worker/` (`ui-kit/no-effect-value-import`); no `solid-js` or `@solidjs/*` in app code; no raw `WebSocket` and no raw cookies (the kit's `Session` and `ResponseCookies` own them).
