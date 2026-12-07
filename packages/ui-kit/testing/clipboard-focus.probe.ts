@@ -4,8 +4,8 @@
  * on the JSON it prints. The browser is a small fake: a clipboard, and a
  * document that finds elements by `data-focus-id`.
  */
-import { createCommandRunner } from '../src/view/command-runner.ts'
 import { focus, writeClipboard } from '../src/logic/index.ts'
+import { createCommandRunner } from '../src/view/command-runner.ts'
 
 type Seen = { readonly _tag: 'Clip'; readonly result: unknown }
 const sent: Seen[] = []

@@ -59,8 +59,7 @@ describe('command runner (Solid client build)', () => {
 
 describe('clipboard and focus Commands: public surface', () => {
     it('/logic exports writeClipboard and focus', async () => {
-        const logic: Record<string, unknown> =
-            await import('../logic/index.ts')
+        const logic: Record<string, unknown> = await import('../logic/index.ts')
         expect(typeof logic.writeClipboard).toBe('function')
         expect(typeof logic.focus).toBe('function')
     })
@@ -69,10 +68,10 @@ describe('clipboard and focus Commands: public surface', () => {
         const dir = join(import.meta.dir, '..', 'ui', 'components')
         const controls = await Bun.file(join(dir, 'controls.tsx')).text()
         const text = await Bun.file(join(dir, 'text.tsx')).text()
-        const bodyOf = (source: string, name: string) =>
-            source.split(`export function ${name}(`)[1]?.split(
-                /\nexport function /
-            )[0] ?? ''
+        const bodyOf = (source: string, name: string) => {
+            const after = source.split(`export function ${name}(`)[1] ?? ''
+            return after.split(/\nexport function /)[0] ?? ''
+        }
         const parts: Array<[string, string]> = [
             ['Button', controls],
             ['TextArea', controls],
