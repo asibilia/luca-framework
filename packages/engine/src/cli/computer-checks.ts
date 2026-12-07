@@ -22,6 +22,7 @@ import {
     type DoctorCheck,
     type Found,
 } from './doctor-checks'
+import { agentDrift, claudeAgentsDir, lucaAgentsDir } from './luca-agents'
 import { claudeSkillsDir, skillDrift } from './luca-skills'
 import { isRight, rightEntry, userMuninnEntry } from './muninn-entry'
 
@@ -337,8 +338,10 @@ const checkPlanningSkills = async ({ home }: { home: string }) => {
 /**
  * Luca's own skills (#504): each one in the installed Luca's skills folder
  * (#529) is in `~/.claude/skills`, and its files are the ones it ships.
+ * Luca's own agents (#846), beside the skills, are in `~/.claude/agents`
+ * the same way.
  */
-const checkLucaSkills = async ({
+export const checkLucaSkills = async ({
     home,
     skills_dir,
     luca_version,
@@ -365,6 +368,22 @@ const checkLucaSkills = async ({
         )
         return problem({
             detail: `In ${claudeSkillsDir({ home })}, ${described.join('; ')}.`,
+            fix: 'Run luca doctor --fix (or luca init) to install it.',
+        })
+    }
+    const agents = await agentDrift({
+        home,
+        agents_dir: lucaAgentsDir({ skills_dir }),
+    })
+    const agents_off = agents.filter(({ state }) => state !== 'ok')
+    if (agents_off.length > 0) {
+        const described = agents_off.map(({ agent, state }) =>
+            state === 'missing'
+                ? `${agent} isn't installed`
+                : `${agent} isn't the one Luca ${luca_version} ships`
+        )
+        return problem({
+            detail: `In ${claudeAgentsDir({ home })}, ${described.join('; ')}.`,
             fix: 'Run luca doctor --fix (or luca init) to install it.',
         })
     }

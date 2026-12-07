@@ -2,7 +2,13 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
-import { formatSpecBundle, parseArgs } from './spec-bundle'
+import {
+    dependsOnUiKit,
+    formatSpecBundle,
+    MAX_MANIFESTS,
+    manifestPaths,
+    parseArgs,
+} from './spec-bundle'
 
 /**
  * The `/luca-spec-check` gather script's bundle, from fixture issues: the
@@ -38,6 +44,8 @@ describe('the spec bundle', () => {
             rule_files: RULE_FILES,
             glossary: false,
             adr: false,
+            ui_kit_dependents: [],
+            product_brief: false,
         })
         const texts = [
             '#678',
@@ -62,6 +70,8 @@ describe('the spec bundle', () => {
             rule_files: RULE_FILES,
             glossary: false,
             adr: false,
+            ui_kit_dependents: [],
+            product_brief: false,
         })
         const lines = bundle.split('\n')
         expect(lines).toContain('No tickets yet.')
@@ -81,6 +91,8 @@ describe('the spec bundle', () => {
             rule_files: RULE_FILES,
             glossary: false,
             adr: false,
+            ui_kit_dependents: [],
+            product_brief: false,
         })
         const withBoth = formatSpecBundle({
             spec: SPEC,
@@ -88,6 +100,8 @@ describe('the spec bundle', () => {
             rule_files: RULE_FILES,
             glossary: true,
             adr: true,
+            ui_kit_dependents: [],
+            product_brief: false,
         })
         for (const bundle of [without, withBoth]) {
             expect(bundle).toContain('docs/guides/coding-standards.md')
@@ -101,6 +115,99 @@ describe('the spec bundle', () => {
         expect(withBoth).toContain('docs/adr/: yes')
         expect(withBoth).not.toContain('GLOSSARY.md: no')
         expect(withBoth).not.toContain('docs/adr/: no')
+    })
+})
+
+describe('which advocates apply (#846)', () => {
+    const bundle = ({
+        ui_kit_dependents,
+        product_brief,
+    }: {
+        ui_kit_dependents: string[]
+        product_brief: boolean
+    }) =>
+        formatSpecBundle({
+            spec: SPEC,
+            tickets: TICKETS,
+            rule_files: RULE_FILES,
+            glossary: true,
+            adr: false,
+            ui_kit_dependents,
+            product_brief,
+        })
+
+    test('it says no advocate applies, after the repo, when none does', () => {
+        const text = bundle({ ui_kit_dependents: [], product_brief: false })
+        expect(text.indexOf('== Advocates')).toBeGreaterThan(
+            text.indexOf('== Repo')
+        )
+        expect(text).toContain(
+            'UI kit advocate: no (no package.json depends on @alecsibilia/ui-kit)'
+        )
+        expect(text).toContain(
+            'Product advocate: no (no docs/product-brief.md)'
+        )
+    })
+
+    test('it names the package.json files that depend on the kit, and the brief', () => {
+        const one = bundle({
+            ui_kit_dependents: ['apps/web/package.json'],
+            product_brief: true,
+        })
+        expect(one).toContain(
+            'UI kit advocate: yes (apps/web/package.json depends on @alecsibilia/ui-kit)'
+        )
+        expect(one).toContain(
+            'Product advocate: yes (docs/product-brief.md exists)'
+        )
+        const two = bundle({
+            ui_kit_dependents: ['package.json', 'apps/web/package.json'],
+            product_brief: false,
+        })
+        expect(two).toContain(
+            'UI kit advocate: yes (package.json, apps/web/package.json depend on @alecsibilia/ui-kit)'
+        )
+    })
+
+    test('a package.json depends on the kit in any dependency field, and bad JSON does not', () => {
+        for (const field of [
+            'dependencies',
+            'devDependencies',
+            'peerDependencies',
+            'optionalDependencies',
+        ]) {
+            expect(
+                dependsOnUiKit(
+                    JSON.stringify({ [field]: { '@alecsibilia/ui-kit': '*' } })
+                )
+            ).toBe(true)
+        }
+        expect(
+            dependsOnUiKit(JSON.stringify({ name: '@alecsibilia/ui-kit' }))
+        ).toBe(false)
+        expect(
+            dependsOnUiKit(
+                JSON.stringify({ dependencies: { '@alecsibilia/luca': '*' } })
+            )
+        ).toBe(false)
+        expect(dependsOnUiKit('{ not json')).toBe(false)
+    })
+
+    test('it reads only package.json files outside node_modules, at most MAX_MANIFESTS', () => {
+        expect(
+            manifestPaths([
+                'package.json',
+                'README.md',
+                'apps/web/package.json',
+                'node_modules/x/package.json',
+                'apps/web/package.json.bak',
+            ])
+        ).toEqual(['package.json', 'apps/web/package.json'])
+        const many = Array.from(
+            { length: MAX_MANIFESTS + 5 },
+            (_, i) => `p${i}/package.json`
+        )
+        expect(manifestPaths(many)).toHaveLength(MAX_MANIFESTS)
     })
 })
 

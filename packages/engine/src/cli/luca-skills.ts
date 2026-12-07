@@ -3,6 +3,11 @@ import { dirname, join } from 'node:path'
 
 import type { StepEnd } from './board-in-paseo'
 import { reason } from './doctor-checks'
+import {
+    claudeAgentsDir,
+    installLucaAgents,
+    lucaAgentsDir,
+} from './luca-agents'
 
 /**
  * Luca's own Claude Code skills, such as `/luca-unstick` (#504) and
@@ -19,6 +24,9 @@ import { reason } from './doctor-checks'
  *
  * A copy writes every file the skill ships (not its tests), over Luca's own
  * earlier copy. It never deletes, and never touches other skills.
+ *
+ * Luca's own subagents (`agents/`, beside `skills/`; see `luca-agents.ts`)
+ * are copied in the same step, to `~/.claude/agents/`.
  */
 
 /** Test files stay in the repo: they aren't part of a skill. */
@@ -128,8 +136,9 @@ export const skillDrift = async ({
 /**
  * Copies Luca's skills from `skills_dir` into `~/.claude/skills`, over
  * Luca's own earlier copy: each shipped file whose installed copy is
- * missing or differs is written. Logs one line after `prefix`. Never
- * throws.
+ * missing or differs is written. Then Luca's agents, the same way, into
+ * `~/.claude/agents`. Logs one line after `prefix` (and one more when it
+ * wrote an agent). Never throws.
  *
  * @example
  * await installLucaSkills({ home: homedir(), skills_dir, prefix: '[luca init]', log: console.log })
@@ -166,6 +175,15 @@ export const installLucaSkills = async ({
                 await Bun.write(target, Bun.file(join(skills_dir, skill, file)))
             }
             if (missing.length + changed.length > 0) written.push(skill)
+        }
+        const agents = await installLucaAgents({
+            home,
+            agents_dir: lucaAgentsDir({ skills_dir }),
+        })
+        if (agents.length > 0) {
+            log(
+                `${prefix} Luca's agents: installed ${agents.join(', ')} in ${claudeAgentsDir({ home })}`
+            )
         }
         return say({
             message:

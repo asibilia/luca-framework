@@ -25,6 +25,7 @@
         "engine/",
         "board/",
         "skills/",
+        "agents/",
         "README.md",
         "LICENSE",
         "CHANGELOG.md"
