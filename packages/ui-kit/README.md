@@ -56,7 +56,7 @@ There is no bare import: every import names its layer. Each subpath is one folde
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`), `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), the kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), the kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
@@ -226,6 +226,16 @@ export default uiKitApp({ resources, appDir: import.meta.dirname })
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
 - `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx`, `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make for you to make by hand.
 - `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (what `ui-kit feature <name>` lists, minus files of a longer registered feature such as `<name>-detail`), the island and route entries whose thunks import them, the feature-list change, and every other file that would still import a removed file. `--remove --yes` does it; the importers are left for you to fix.
+
+## Files the player brings
+
+A player's file is read in the browser and never uploaded. Models hold only a plain `DroppedFile { ref, name, size }`, never a `File`.
+
+- `openFilePicker({ accept, toMessage })` opens the browser's file picker at once, inside the click that sent the Message (no `import()` wait first).
+- `fileDrop({ accept, toMessage })` is a subscription: a file dropped anywhere on the page whose name matches `accept` (`.json`, or a MIME type) becomes a Message; any other file delivers nothing. The page keeps one window listener however many models subscribe, and removes it when the last one stops.
+- `readFile({ file, as: 'text', maxBytes, toMessage })` reads the file and sends `Ok` with its text, or `Err` `FileTooLarge` when it's larger than `maxBytes`.
+
+A file dropped before the page is ready (before hydration) opens in the browser, as on any page without a drop listener. This is an accepted limit.
 
 ## The UI kit advocate
 

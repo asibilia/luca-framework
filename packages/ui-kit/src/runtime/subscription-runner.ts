@@ -1,6 +1,8 @@
+import { acceptsFile, listenForDrops } from './browser-files.ts'
 import type { RoomHub } from './room-hub.ts'
 
 import { IS_DEV } from '../logic/dev.ts'
+import type { FileDropSubscription } from '../logic/file-commands.ts'
 import type {
     ChannelStatus,
     ChannelSubscription,
@@ -174,6 +176,20 @@ export function createSubscriptionRunner<Msg>({
         }
     }
 
+    /** Rides the page's one shared window drop listener. */
+    const startFileDrop = (entry: { current: Subscription<Msg> }) => {
+        let stopped = false
+        const stopListening = listenForDrops((file, share) => {
+            const latest = entry.current as FileDropSubscription<Msg>
+            if (stopped || !acceptsFile({ accept: latest.accept, file })) return
+            send(latest.toMessage(share()))
+        })
+        return () => {
+            stopped = true
+            stopListening()
+        }
+    }
+
     const startEvery = (
         entry: { current: Subscription<Msg> },
         sub: EverySubscription<Msg>
@@ -280,7 +296,9 @@ export function createSubscriptionRunner<Msg>({
                 ? startEvery(entry, sub)
                 : sub._tag === 'Room'
                   ? startRoom(entry, sub)
-                  : startChannel(entry, sub)
+                  : sub._tag === 'FileDrop'
+                    ? startFileDrop(entry)
+                    : startChannel(entry, sub)
     }
 
     return {

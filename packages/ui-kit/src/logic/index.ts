@@ -46,6 +46,19 @@ export {
     type WriteClipboardCommand,
 } from './kit-commands.ts'
 export {
+    fileDrop,
+    openFilePicker,
+    readFile,
+    type DroppedFile,
+    type FileDropSubscription,
+    type FileNotFoundError,
+    type FileTooLargeError,
+    type FileUnreadableError,
+    type OpenFilePickerCommand,
+    type ReadFileCommand,
+    type ReadFileError,
+} from './file-commands.ts'
+export {
     every,
     channel,
     presence,

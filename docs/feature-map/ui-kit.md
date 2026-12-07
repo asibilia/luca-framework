@@ -15,6 +15,7 @@ Tests:
 - `packages/ui-kit/src/view/match.test.ts`
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`
+- `packages/ui-kit/src/view/file-commands.test.ts` (the file Commands `readFile` and `openFilePicker`, and the page-wide `fileDrop` subscription, through `packages/ui-kit/testing/file-commands.probe.ts`)
 
 ## Queries and mutations
 

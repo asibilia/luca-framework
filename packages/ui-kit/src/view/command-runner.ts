@@ -14,6 +14,7 @@ import {
     type UnexpectedQueryError,
 } from '../logic/query-types.ts'
 import { err, ok, type Tagged } from '../logic/result.ts'
+import { pickFile, readKeptFile } from '../runtime/browser-files.ts'
 import type { KitScope } from '../runtime/query-scope.ts'
 
 export type {
@@ -336,6 +337,22 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
             // this same update shows is in the DOM when focus looks for it.
             queueMicrotask(() => {
                 if (!disposed) focusPart(cmd.id)
+            })
+        },
+        ReadFile: (cmd) => {
+            if (isServer) return
+            settle(
+                'ReadFile',
+                () => readKeptFile(cmd),
+                (result) => sendIfLive(cmd.toMessage(result)),
+                () => sendIfLive(cmd.toMessage(err({ _tag: 'FileUnreadable' })))
+            )
+        },
+        OpenFilePicker: (cmd) => {
+            if (isServer || typeof document === 'undefined') return
+            pickFile({
+                accept: cmd.accept,
+                onPick: (file) => sendIfLive(cmd.toMessage(file)),
             })
         },
     }

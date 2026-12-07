@@ -1,3 +1,4 @@
+import type { OpenFilePickerCommand, ReadFileCommand } from './file-commands.ts'
 import type {
     AnyQueryRegistry,
     RegistryIdOf,
@@ -102,6 +103,8 @@ export type KitCommand =
     | NavigateCommand
     | WriteClipboardCommand<any>
     | FocusCommand
+    | ReadFileCommand<any>
+    | OpenFilePickerCommand<any>
 
 /** Tags of `KitCommand`s (the runner checks these before app handlers). */
 export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
@@ -112,6 +115,8 @@ export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
     'Navigate',
     'WriteClipboard',
     'Focus',
+    'ReadFile',
+    'OpenFilePicker',
 ])
 
 /**
