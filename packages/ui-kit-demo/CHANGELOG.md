@@ -1,5 +1,13 @@
 # @luca/ui-kit-demo
 
+## 0.0.1-alpha.3
+
+### Patch Changes
+
+- 80ad5f7: The kit's guides now ship in the package, in `docs/` (they moved from the repo's `docs/guides/` to `packages/ui-kit/docs/`), with the UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`) that reviews a plan against the kit and says what to do instead, reading the README and guides fresh from `node_modules/@alecsibilia/ui-kit/` each run. `ui-kit advocate install [--force]` copies it into the app's `.claude/agents/`.
+- Updated dependencies [80ad5f7]
+  - @alecsibilia/ui-kit@0.1.0-alpha.3
+
 ## 0.0.1-alpha.2
 
 ### Patch Changes
