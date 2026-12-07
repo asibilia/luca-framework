@@ -223,6 +223,17 @@ Tests:
 - `packages/ui-kit/src/ui/pointer-drag.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts`
 
+## Chart handle
+
+`ChartHandle` (`/ui/chart`): a draggable chart point that is an ARIA slider. Pointer positions stay inside the part; Messages go out on start, drop (in viewBox coordinates), cancel and arrow-key step. It is island-only.
+
+Reached by: `<ChartHandle>` in an island's chart.
+
+Tests:
+
+- `packages/ui-kit/src/ui/chart/chart-handle.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-handle.view.probe.tsx`)
+- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts` (`ChartHandle` is island-only)
+
 ## The UI kit advocate
 
 The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.

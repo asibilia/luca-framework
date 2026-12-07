@@ -22,6 +22,13 @@ export default function Weight() {
 }
 `
 
+const HANDLE_SOURCE = `import { ChartHandle } from "@alecsibilia/ui-kit/ui/chart";
+
+export default function Radar() {
+  return <ChartHandle id="a" label="Strength" x={1} y={2} value={1} min={0} max={9} step={1} />;
+}
+`
+
 let tmp = ''
 let diagnostics: Diagnostic[] = []
 
@@ -34,6 +41,14 @@ beforeAll(() => {
         const full = join(tmp, file)
         mkdirSync(dirname(full), { recursive: true })
         writeFileSync(full, SOURCE)
+    }
+    for (const file of [
+        'src/pages/radar.tsx',
+        'src/islands/radar-island.tsx',
+    ]) {
+        const full = join(tmp, file)
+        mkdirSync(dirname(full), { recursive: true })
+        writeFileSync(full, HANDLE_SOURCE)
     }
     const config = join(tmp, 'oxlintrc.json')
     writeFileSync(
@@ -63,6 +78,21 @@ describe('interactive-only-in-islands lists PointerDrag', () => {
         expect(hits[0]?.message).toContain('PointerDrag')
         expect(
             diagnostics.filter((d) => d.filename.includes('islands/'))
+        ).toEqual([])
+    })
+})
+
+describe('interactive-only-in-islands lists ChartHandle', () => {
+    it('reports ChartHandle in a static page and allows it in island code', () => {
+        const hits = diagnostics.filter((d) =>
+            d.filename.endsWith('pages/radar.tsx')
+        )
+        expect(hits.map((d) => d.code)).toEqual([
+            'ui-kit(interactive-only-in-islands)',
+        ])
+        expect(hits[0]?.message).toContain('ChartHandle')
+        expect(
+            diagnostics.filter((d) => d.filename.endsWith('radar-island.tsx'))
         ).toEqual([])
     })
 })
