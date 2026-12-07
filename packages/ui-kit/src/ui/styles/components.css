@@ -690,3 +690,32 @@
   flex-shrink: 0;
   vertical-align: -0.125em;
 }
+
+.ui-pointer-drag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ui-pointer-drag-track {
+  flex: 1;
+  padding: 8px 0;
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--radius-sm);
+}
+
+.ui-pointer-drag-track:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ui-pointer-drag-bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+}
+
+.ui-pointer-drag-rail { fill: var(--border); }
+.ui-pointer-drag-fill { fill: var(--accent); }
+.ui-pointer-drag-value { width: 6em; }

@@ -1,7 +1,7 @@
 import { createModel, Form, FormField, Island, usePageModel } from "@alecsibilia/ui-kit/view";
 import { CollabText } from "@alecsibilia/ui-kit/live/collab";
 import { LiveCursors } from "@alecsibilia/ui-kit/live/cursors";
-import { Button, Card, Dialog, TextInput, Tooltip } from "@alecsibilia/ui-kit/ui";
+import { Button, Card, Dialog, PointerDrag, TextInput, Tooltip } from "@alecsibilia/ui-kit/ui";
 import { accountMutations } from "./account.mutations.ts";
 import { cartModel, formIdle, init, update } from "./page.model.ts";
 
@@ -30,6 +30,7 @@ export default function ShopPage(props: { readonly sendPicked: (m: unknown) => v
       <CollabText doc={cart().doc} send={send} label="Notes" placeholder="" readOnlyPlaceholder="" /> {/* expect */}
       <Dialog open={cart().helpOpen} title="Help" /> {/* expect */}
       <Tooltip label="Info" text="Prices include tax" /> {/* expect */}
+      <PointerDrag label="Weight" valueLabel="Weight value" value={cart().count} min={0} max={9} step={1} /> {/* expect */}
       {shout.name}
     </Card>
   );

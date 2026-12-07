@@ -30,9 +30,11 @@ import {
  * - the kit's live parts (`<LiveCursors>`, `<CollabText>`): in static HTML
  *   they render once and never connect. Cursors go in through the island
  *   table (`@alecsibilia/ui-kit/live/cursors`), the collab part through a client-only
- *   island module.
+ *   island module;
  * - the kit's scripted parts: `<Dialog>` opens with `showModal()` and
- *   `<Tooltip>` opens on hover and focus, so in static HTML they never open.
+ *   `<Tooltip>` opens on hover and focus, so in static HTML they never open;
+ * - the kit's `<PointerDrag>`: it keeps pointer state itself, so in static
+ *   HTML it never drags, steps or sends.
  *
  * Island code, where all of this is allowed, is (1) a file whose path
  * matches `islandFiles` (regexes; default: a hydrated island module
@@ -56,6 +58,8 @@ const LIVE_KIT_PARTS = new Set(['LiveCursors', 'CollabText'])
  * here: `popovertarget` opens it with JS off.
  */
 const SCRIPTED_KIT_PARTS = new Set(['Dialog', 'Tooltip'])
+/** Kit parts that keep browser state themselves (pointer drags). */
+const ISLAND_KIT_PARTS = new Set(['PointerDrag'])
 
 export default {
     meta: {
@@ -76,6 +80,8 @@ export default {
                 '`<{{tag}}>` is a live kit part: in a static file it renders once and never connects. Render it from island code (cursors: an island table entry over `@alecsibilia/ui-kit/live/cursors`; the collab part: a client-only island module).',
             scriptedKitPart:
                 '`<{{tag}}>` opens only with JS (`<Dialog>`: `showModal()`; `<Tooltip>`: hover and focus): in a static file it never opens. Render it from island code, or use `<Popover>`, which works with JS off.',
+            islandKitPart:
+                '`<{{tag}}>` keeps pointer state itself: in a static file it never drags, steps or sends. Render it from island code.',
             nestedIsland:
                 '`<Island load>` is a client-only widget inside a hydrated island. On a static page, add the island to the island table (`defineIslands`) and render `<Island of={islands.name}>`.',
         },
@@ -124,6 +130,14 @@ export default {
                     context.report({
                         node,
                         messageId: 'scriptedKitPart',
+                        data: { tag },
+                    })
+                    return
+                }
+                if (ISLAND_KIT_PARTS.has(tag)) {
+                    context.report({
+                        node,
+                        messageId: 'islandKitPart',
                         data: { tag },
                     })
                     return

@@ -212,6 +212,17 @@ Tests:
 
 - `packages/ui-kit/src/ui/popover.test.ts`
 
+## Pointer drag part
+
+The kit's `PointerDrag` (`/ui`): keeps pointer state itself, sends Messages only on drag start, drop, cancel and step, and offers an exact-value input.
+
+Reached by: `<PointerDrag>` in an island's view.
+
+Tests:
+
+- `packages/ui-kit/src/ui/pointer-drag.test.ts`
+- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts`
+
 ## The UI kit advocate
 
 The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.

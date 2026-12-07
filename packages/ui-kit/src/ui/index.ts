@@ -15,6 +15,7 @@ export {
     NumberField,
     type ChoiceOption,
 } from './components/form-controls.tsx'
+export { PointerDrag } from './components/pointer-drag.tsx'
 export { Spinner, Notice, Toast, Dialog } from './components/feedback.tsx'
 export {
     DocumentShell,
