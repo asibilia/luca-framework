@@ -11,6 +11,7 @@ Reached by: `@alecsibilia/ui-kit/logic` and `@alecsibilia/ui-kit/view` (`createM
 Tests:
 
 - `packages/ui-kit/src/view/command-runner.test.ts`
+- `packages/ui-kit/src/view/command-runner-clipboard.test.ts`
 - `packages/ui-kit/src/view/match.test.ts`
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`

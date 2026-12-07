@@ -332,7 +332,11 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
         },
         Focus: (cmd) => {
             if (isServer || typeof document === 'undefined') return
-            focusPart(cmd.id)
+            // After the batch commits (see invalidateAfterCommit), so a part
+            // this same update shows is in the DOM when focus looks for it.
+            queueMicrotask(() => {
+                if (!disposed) focusPart(cmd.id)
+            })
         },
     }
 

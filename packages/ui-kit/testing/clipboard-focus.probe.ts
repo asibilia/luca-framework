@@ -74,6 +74,11 @@ await settle()
 
 run(focus({ id: 'name-field' }))
 run(focus({ id: 'missing-part' }))
+// The update that asks for focus also reveals the part: Solid commits the
+// write on a microtask queued before the Command runs.
+queueMicrotask(() => parts.add('late-field'))
+run(focus({ id: 'late-field' }))
+await settle()
 
 console.log(
     JSON.stringify({
