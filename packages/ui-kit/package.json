@@ -146,6 +146,8 @@
         "guards/",
         "bin/",
         "migrations/",
+        "docs/",
+        "agents/",
         "README.md",
         "LICENSE",
         "CHANGELOG.md"

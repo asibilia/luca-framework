@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * The UI kit's structure check (part of `bun run lint`), the plan's
- * `check-structure.ts` (docs/guides/ui-kit-structure.md):
+ * `check-structure.ts` (packages/ui-kit/docs/ui-kit-structure.md):
  *
  * 1. every `exports` key's target sits in `src/<its first segment>/`, and
  *    every folder in `src/` is a subpath or `runtime/`;

@@ -10,7 +10,7 @@ import {
  * params, render mode (`ssr` defaults to `"whole"`; `"stream"` is opt-in),
  * navigation (default a full load; `{ client: "<section>" }` opts a route
  * into client navigation within that named section, see
- * `docs/guides/ui-kit-page-transitions.md`), speculation
+ * `packages/ui-kit/docs/ui-kit-page-transitions.md`), speculation
  * (`prefetch` on hover by default, `prerender` opt-in), live page
  * presence (`presence: true` opt-in), auth, head (title, description, canonical, Open Graph, robots, JSON-LD;
  * required on public routes, lint `ui-kit/route-head-required`) and lazy page
@@ -37,14 +37,14 @@ export const routes = {
     LiveDemo: {
         path: '/',
         render: 'ssr',
-        // Section "app", with the plan page (docs/guides/ui-kit-page-transitions.md): the
+        // Section "app", with the plan page (packages/ui-kit/docs/ui-kit-page-transitions.md): the
         // plan's presence badge and the planner's drafts survive the swap.
         // A link to another section (`/account`) is a full load.
         navigation: { client: 'app' },
         presence: true,
         // `ssr` defaults to "whole": every panel's data is in the HTML (JS off,
         // crawlers, agents). Nothing on this page is slow enough, or
-        // unimportant enough, to stream (docs/guides/ui-kit-architecture.md, Rendering).
+        // unimportant enough, to stream (packages/ui-kit/docs/ui-kit-architecture.md, Rendering).
         head: {
             title: 'Live demo: whole-page SSR, Foldkit models and islands',
             description:

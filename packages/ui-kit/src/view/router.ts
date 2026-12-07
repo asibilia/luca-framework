@@ -82,7 +82,7 @@ export function setClientNavigator(navigator: ClientNavigator): void {
  * (`location.assign`, or `location.replace` with `replace`). Pages are
  * static server HTML plus islands, so a new page is a new document: the
  * Worker renders (or the CDN serves) it, and its islands hydrate. There is
- * no client-side page swap (see `docs/guides/ui-kit-architecture.md`, Navigation).
+ * no client-side page swap (see `packages/ui-kit/docs/ui-kit-architecture.md`, Navigation).
  *
  * The first `Navigate` of a page wins: once the document is leaving, later
  * ones are dropped (a sign-out navigates home, then the refetch its

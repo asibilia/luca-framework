@@ -12,7 +12,7 @@ import {
 /**
  * HEURISTIC (warning). `persist` only means something on a route in a
  * client-navigation section (`navigation: { client: "<section>" }`,
- * `docs/guides/ui-kit-page-transitions.md`, owner decision "Named sections"): a
+ * `packages/ui-kit/docs/ui-kit-page-transitions.md`, owner decision "Named sections"): a
  * persisted island or page model survives a client navigation *within its
  * section*; on a full-load route every navigation is a new document and
  * `persist` does nothing.

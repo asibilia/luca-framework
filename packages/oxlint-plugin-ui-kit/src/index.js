@@ -1,6 +1,6 @@
 // @alecsibilia/oxlint-plugin-ui-kit: lint rules for apps built on
-// @alecsibilia/ui-kit (the kit's docs/guides/ui-kit-rules.md, "Enforcement",
-// and docs/guides/ui-kit-structure.md, section 4), modelled on
+// @alecsibilia/ui-kit (the kit's docs/ui-kit-rules.md, "Enforcement",
+// and docs/ui-kit-structure.md, section 4), modelled on
 // @foldkit/oxlint-plugin. Wire with oxlint
 // `jsPlugins: [{ "name": "ui-kit", "specifier": "@alecsibilia/oxlint-plugin-ui-kit" }]`,
 // or extend the preset `recommended.json`.

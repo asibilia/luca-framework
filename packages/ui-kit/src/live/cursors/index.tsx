@@ -21,7 +21,7 @@ import { isServer } from '@solidjs/web'
  *
  * Why hydrated, not a lazy wake: hydrating an empty overlay in the page's
  * one pass is measured free; a lazy (`idle`) client render costs ~5 ms of
- * main thread at 4x CPU throttle (`docs/guides/ui-kit-live-rooms.md`, "Client").
+ * main thread at 4x CPU throttle (`packages/ui-kit/docs/ui-kit-live-rooms.md`, "Client").
  *
  * Opt-in per room type: `room` must be a {@link CursorRoomRef} (a room type
  * declared with `cursors: true`), so a room without cursors is a type

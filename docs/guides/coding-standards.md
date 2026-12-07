@@ -24,7 +24,7 @@ This document defines the coding standards and patterns for the Luca Framework c
 
 ## Overview
 
-Luca Framework is a **TypeScript monorepo** using **Bun** as the runtime. Its Luca packages are `packages/engine` (the engine that drives a run, and the `luca` command) and `packages/board` (the Paseo plugin `luca-board`), both private, and `packages/luca`, the publish package `@alecsibilia/luca` that copies in the engine's source and the board's folder at pack time. The UI kit is `packages/ui-kit` (`@alecsibilia/ui-kit`), `packages/oxlint-plugin-ui-kit` and the private `packages/ui-kit-demo`; its own conventions (Effect Schema, Effect `Context.Service` classes, Solid, layer-first apps) are in the `docs/guides/ui-kit-*.md` guides. It follows strict patterns for consistency, type safety, and maintainability.
+Luca Framework is a **TypeScript monorepo** using **Bun** as the runtime. Its Luca packages are `packages/engine` (the engine that drives a run, and the `luca` command) and `packages/board` (the Paseo plugin `luca-board`), both private, and `packages/luca`, the publish package `@alecsibilia/luca` that copies in the engine's source and the board's folder at pack time. The UI kit is `packages/ui-kit` (`@alecsibilia/ui-kit`), `packages/oxlint-plugin-ui-kit` and the private `packages/ui-kit-demo`; its own conventions (Effect Schema, Effect `Context.Service` classes, Solid, layer-first apps) are in the `packages/ui-kit/docs/ui-kit-*.md` guides. It follows strict patterns for consistency, type safety, and maintainability.
 
 ### Tech Stack
 

@@ -3,7 +3,7 @@ import { ISLAND_ATTR } from '../logic/island-def.ts'
 /**
  * The kit's only contact with Solid's private hydration globals, for the
  * client navigation runtime's second (third, ...) hydration pass in one
- * document (`docs/guides/ui-kit-page-transitions.md`, layer 2).
+ * document (`packages/ui-kit/docs/ui-kit-page-transitions.md`, layer 2).
  *
  * Solid 2 hydrates server HTML once per document: `@solidjs/web`'s
  * `hydrate()` starts with `if (_$HY.done) return render(...)` (a client

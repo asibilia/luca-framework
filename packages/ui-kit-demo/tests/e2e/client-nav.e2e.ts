@@ -3,7 +3,7 @@ import {
     checkJsOff,
 } from './client-nav-late-checks.ts'
 /**
- * Browser check for client navigation (`docs/guides/ui-kit-page-transitions.md`, layer 2).
+ * Browser check for client navigation (`packages/ui-kit/docs/ui-kit-page-transitions.md`, layer 2).
  * Not part of `bun test` (not a `.test.ts` file: it needs a running server
  * and Playwright). Against `bun run dev` (port 5400) or, with
  * `TARGET=preview`, `bun run preview` (port 5401), from the repo root:

@@ -2,7 +2,7 @@ import { jsxAttributeName, jsxTagName, unwrap } from '../ast.js'
 
 /**
  * `persist` keeps an island alive across client navigation
- * (`docs/guides/ui-kit-page-transitions.md`). It is an `<Island of={...}>` option (a page
+ * (`packages/ui-kit/docs/ui-kit-page-transitions.md`). It is an `<Island of={...}>` option (a page
  * island from the island table, keyed by name + props), written as a
  * plain flag:
  *

@@ -6,11 +6,14 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every par
 
 | Guide | What it covers |
 | --- | --- |
-| [ui-kit-rules.md](../../docs/guides/ui-kit-rules.md) | The framework rules and the owner's decisions |
-| [ui-kit-architecture.md](../../docs/guides/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
-| [ui-kit-structure.md](../../docs/guides/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` |
-| [ui-kit-live-rooms.md](../../docs/guides/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
-| [ui-kit-page-transitions.md](../../docs/guides/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
+| [ui-kit-rules.md](docs/ui-kit-rules.md) | The framework rules and the owner's decisions |
+| [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
+| [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` |
+| [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
+| [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
+| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (for the kit's maintainers) |
+
+The guides ship in the package, in `docs/`. In an app, read them at `node_modules/@alecsibilia/ui-kit/docs/`: they match the kit version the app has installed.
 
 ## Stack
 
@@ -25,7 +28,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every par
 
 ## Install
 
-Published to npm as alphas. Until a stable version ships, `latest` is the newest alpha (inside this repo, apps use `workspace:*`; how it's released: [docs/guides/ui-kit-publishing.md](../../docs/guides/ui-kit-publishing.md)):
+Published to npm as alphas. Until a stable version ships, `latest` is the newest alpha (inside this repo, apps use `workspace:*`; how it's released: [docs/ui-kit-publishing.md](docs/ui-kit-publishing.md)):
 
 ```bash
 bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
@@ -67,7 +70,7 @@ Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `
 
 ## A minimal app
 
-A layer-first app (see [ui-kit-structure.md](../../docs/guides/ui-kit-structure.md)). The demo has a full version of each file.
+A layer-first app (see [ui-kit-structure.md](docs/ui-kit-structure.md)). The demo has a full version of each file.
 
 **1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed server bindings all come from this.
 
@@ -187,7 +190,7 @@ import { handleRequest } from 'virtual:solid-ssr-handler'
 export default createWorker({ app: serverApp, render: handleRequest })
 ```
 
-An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](../../docs/guides/ui-kit-live-rooms.md)).
+An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
 **8. Vite and Alchemy.**
 
@@ -216,6 +219,17 @@ export default uiKitApp({ resources, appDir: import.meta.dirname })
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
 - `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx`, `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make for you to make by hand.
 - `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (what `ui-kit feature <name>` lists, minus files of a longer registered feature such as `<name>-detail`), the island and route entries whose thunks import them, the feature-list change, and every other file that would still import a removed file. `--remove --yes` does it; the importers are left for you to fix.
+
+## The UI kit advocate
+
+The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each pointing at the part of the plan it's about and saying what to do instead. It knows nothing about the kit by heart: each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the kit version the app has installed.
+
+```bash
+bunx ui-kit advocate install          # copies it to .claude/agents/ui-kit-advocate.md
+bunx ui-kit advocate install --force  # replaces a copy that differs (after a kit upgrade)
+```
+
+It never overwrites a different file without `--force`, and prints what it did. Claude Code loads it in new sessions. Then ask Claude Code to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`, which adds it when the repo depends on the kit.
 
 ## Testing
 

@@ -145,3 +145,13 @@ Tests:
 - `packages/ui-kit/src/test/solid-jsx.test.ts`
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
+
+## The UI kit advocate
+
+The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.
+
+Reached by: `ui-kit advocate install [--force]` in an app, then the `ui-kit-advocate` subagent (or `/luca-spec-check` in a repo that depends on the kit).
+
+Tests:
+
+- `packages/ui-kit/src/build/advocate.test.ts`

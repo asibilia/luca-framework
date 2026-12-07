@@ -1,8 +1,16 @@
 /**
  * `@alecsibilia/ui-kit/build`: the `ui-kit` command's steps as functions
  * (prerender, SEO files, local preview, CPU measurement, the import-graph
- * check, feature listing, scaffolding and removal). Bun only.
+ * check, feature listing, scaffolding and removal, the UI kit advocate's install). Bun only.
  */
+export {
+    ADVOCATE_FILE,
+    ADVOCATE_TARGET,
+    describeAdvocateInstall,
+    installAdvocate,
+    shippedAdvocate,
+    type AdvocateInstall,
+} from './advocate.ts'
 export { loadResources, loadRoutes, loadSeoTables } from './app-modules.ts'
 export { checkApp, migrationNameProblems } from './check.ts'
 export { main } from './cli.ts'

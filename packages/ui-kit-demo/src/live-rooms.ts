@@ -6,7 +6,7 @@ import {
 } from '@alecsibilia/ui-kit/live'
 
 /**
- * The app's live rooms, declared once (`docs/guides/ui-kit-live-rooms.md`). Read by the
+ * The app's live rooms, declared once (`packages/ui-kit/docs/ui-kit-live-rooms.md`). Read by the
  * browser (room refs and socket paths: a room type or doc not declared here
  * is a type error), the Worker and room object (`worker/live.ts`:
  * hooks per type, startup error when one is missing), `alchemy.run.ts`

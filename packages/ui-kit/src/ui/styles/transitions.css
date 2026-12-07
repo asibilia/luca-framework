@@ -1,5 +1,5 @@
 /*
- * Page transitions, layer 1 (docs/guides/ui-kit-page-transitions.md): every same-origin
+ * Page transitions, layer 1 (packages/ui-kit/docs/ui-kit-page-transitions.md): every same-origin
  * navigation crossfades (cross-document view transitions, zero JS), and the
  * kit's client navigation (layer 2) uses the same animation through
  * `document.startViewTransition`. Only without a reduced-motion preference,

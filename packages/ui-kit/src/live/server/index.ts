@@ -30,7 +30,7 @@ import type {
  * const live = liveRooms.route(request, env); if (live) return live;
  * ```
  *
- * Guide, client contract and costs: `docs/guides/ui-kit-live-rooms.md`.
+ * Guide, client contract and costs: `packages/ui-kit/docs/ui-kit-live-rooms.md`.
  */
 import type { AnyLiveRoomsDecl } from '../declaration.ts'
 import { LIVE_PING } from '../protocol.ts'

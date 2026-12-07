@@ -13,7 +13,7 @@ import type { RouteTable } from '../logic/route-table.ts'
 
 /**
  * The document head's page-transition tags, from the route table
- * (`docs/guides/ui-kit-page-transitions.md`). Server-only (the document shell is static
+ * (`packages/ui-kit/docs/ui-kit-page-transitions.md`). Server-only (the document shell is static
  * HTML); put it in the document `<head>` next to `<IslandScripts>`.
  *
  * - **Speculation rules** (layer 1, every page): one
