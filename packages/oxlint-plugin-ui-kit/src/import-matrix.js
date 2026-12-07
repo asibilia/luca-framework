@@ -51,7 +51,7 @@ export const MATRIX = {
             schemas: TYPE,
             models: VALUE,
             ...REGISTRY_TYPES,
-            ...tables(VALUE, ['routes', 'live-rooms']),
+            ...tables(VALUE, ['routes', 'live-rooms', 'browser-tasks']),
         },
         kit: ['logic', 'live'],
     },
@@ -61,7 +61,7 @@ export const MATRIX = {
             schemas: TYPE,
             models: VALUE,
             ...REGISTRIES,
-            ...tables(VALUE, ['routes', 'live-rooms']),
+            ...tables(VALUE, ['routes', 'live-rooms', 'browser-tasks']),
         },
         kit: ['logic'],
     },
@@ -72,9 +72,15 @@ export const MATRIX = {
             models: VALUE,
             commands: VALUE,
             ...REGISTRIES,
-            ...tables(VALUE, ['routes', 'live-rooms']),
+            ...tables(VALUE, ['routes', 'live-rooms', 'browser-tasks']),
         },
         kit: ['logic', 'live'],
+    },
+    // Browser tasks: browser-only work in its own chunk. Effect is allowed
+    // here (`no-effect-value-import`); the app's server is not.
+    'browser-tasks': {
+        app: { lib: VALUE, schemas: VALUE, 'browser-tasks': VALUE },
+        kit: ['logic', 'tasks'],
     },
     queries: {
         app: {
@@ -171,7 +177,13 @@ export const MATRIX = {
         kit: ['server', 'live/server'],
     },
     table: {
-        app: { lib: VALUE, islands: THUNK, pages: THUNK, ...tables(VALUE) },
+        app: {
+            lib: VALUE,
+            islands: THUNK,
+            pages: THUNK,
+            'browser-tasks': THUNK,
+            ...tables(VALUE),
+        },
         kit: ['logic', 'live'],
     },
     shell: {

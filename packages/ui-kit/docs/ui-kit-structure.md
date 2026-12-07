@@ -20,7 +20,7 @@ Where the kit's files go, how an app built on it is laid out, which folder may i
 Each subpath is one folder, `packages/ui-kit/src/<subpath>/index.ts(x)`. There is no bare root import, so every import says which layer it uses and lint can judge it from the specifier alone. The subpath table is in the [kit README](../README.md#subpaths).
 
 - `src/runtime/` is internal and has no subpath: the Solid-free page scope and query cache, the subscription runner, the room hub, island wake.
-- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a browser module that exports only `GET`, the one value `"use server"` stubs need, so any other import fails the client build). Browser-only subpaths (`/client`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both. The guards are in `packages/ui-kit/guards/`.
+- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a module exporting only `GET`, which `"use server"` stubs need). Browser-only subpaths (`/client`, `/tasks`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both. The guards are in `packages/ui-kit/guards/`.
 - **Source in the repo, `dist/` when published.** In this repo every `exports` target points at `src/`, so `bun test`, Vite and `tsc` read the source. `bun scripts/build.ts --pack` (`prepack`) builds `dist/` with TypeScript 7 (Solid JSX kept as `.jsx` for the app's compiler) and points `exports` at it; `postpack` restores the source manifest. Plain Bun can't run the `.jsx`; `/test/solid-preload` compiles it on load. Publishing: [ui-kit-publishing.md](ui-kit-publishing.md).
 - Also exported: `/ui/jsx-runtime` and `/ui/jsx-dev-runtime` (the closed JSX), `/ui/html` and its runtimes (app components' JSX), `/ui/styles.css`, `/server/form-actions-setup` (the no-JS form protocol, installed by the Vite plugin) and `/migrations/*` (the kit's SQL).
 - **Peer dependencies** are pinned exactly where the kit depends on internals: `solid-js` and `@solidjs/web` 2.0.4 (the hydration reset), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, `alchemy` and `@alchemy.run/cloudflare` 2.0.0-beta.87, `wrangler` 4.158.0; `vite` is `^8.4.1`. The tooling peers are optional. Yjs and CodeMirror are dependencies, reachable only through browser-only subpaths.
@@ -71,11 +71,12 @@ There is no `wrangler.jsonc` and no `dev/` folder: the Vite plugin and `ui-kit p
 
 ```
 src/
-  routes.ts  islands.ts  live-rooms.ts  resources.ts  security.ts  site.ts  sitemap-sources.ts   the tables
-  app.tsx  document.tsx                                                              the shell
-  entry-client.tsx  entry-server.tsx  env.d.ts                                       the entries
+  routes.ts  islands.ts  live-rooms.ts  resources.ts  security.ts  site.ts
+  sitemap-sources.ts  browser-tasks.ts                     the tables
+  app.tsx  document.tsx                                    the shell
+  entry-client.tsx  entry-server.tsx  env.d.ts             the entries
   lib/  schemas/  models/  commands/  page-models/  queries/  mutations/
-  components/  views/  islands/  pages/
+  components/  views/  islands/  pages/  browser-tasks/
   server/
     functions/  programs/  services/
     layer.ts        AppLayer + createRunner
@@ -97,11 +98,12 @@ A folder earns its place when its files run somewhere different, or may import d
 | `views/` | Dumb JSX shared by pages and islands. |
 | `islands/` | The only code that ships JS. |
 | `pages/` | Server-only static HTML. Only the route table imports a page. |
+| `browser-tasks/` | Browser-only chunks, listed by `defineBrowserTasks` in `browser-tasks.ts`. Effect is allowed. |
 | `server/functions/` | Public endpoints (`"use server"`): Solid swaps them for RPC stubs in the browser. Each decodes its input first. |
 | `server/programs/` | Effect logic, testable with fake Layers and no Solid. |
 | `server/services/` | Effect `Context.Service` classes and their Layers: data access over bindings, built once at module level. |
 
-**Suffixes repeat the folder**, so tabs, search, stack traces and imports name the kind: `lib/` plain `.ts` (`.lazy.ts` for a chunk reached only through `import()`); `schemas/` `.schema.ts`; `models/` `.model.ts`; `commands/` `.commands.ts`; `page-models/` `.page-model.ts`; `queries/` `.queries.ts`; `mutations/` `.mutations.ts`; `components/` `.component.tsx`; `views/` plain `.tsx`; `islands/` `-island.tsx` (hydrated) or `-island.lazy.tsx` (client-only); `pages/` `-page.tsx`; `server/functions/` `.server.ts`; `server/programs/` `.programs.ts`; `server/services/` `.services.ts`.
+**Suffixes repeat the folder**, so tabs, search, stack traces and imports name the kind: `lib/` plain `.ts` (`.lazy.ts` for a chunk reached only through `import()`); `schemas/` `.schema.ts`; `models/` `.model.ts`; `commands/` `.commands.ts`; `page-models/` `.page-model.ts`; `queries/` `.queries.ts`; `mutations/` `.mutations.ts`; `components/` `.component.tsx`; `views/` plain `.tsx`; `islands/` `-island.tsx` (hydrated) or `-island.lazy.tsx` (client-only); `pages/` `-page.tsx`; `browser-tasks/` `.task.lazy.ts`; `server/functions/` `.server.ts`; `server/programs/` `.programs.ts`; `server/services/` `.services.ts`.
 
 **Base names are feature names.** Every file starts with the name of the feature it belongs to: `planner.model.ts`, `planner.queries.ts`, `planner-island.tsx`, `planner-trace.model.ts`. Folders stay flat; a layer with more than about 20 files may group files into feature-named subfolders, using the same names in every layer.
 
@@ -119,7 +121,7 @@ src/islands/planner-island.tsx  planner-trace-island.tsx
 src/server/functions/planner.server.ts  programs/planner.programs.ts  services/planner.services.ts
 ```
 
-**What layer-first costs.** One feature is spread over up to a dozen folders, so reviewing or deleting it means visiting each; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
+**What layer-first costs.** One feature spans up to a dozen folders, each visited to review or delete it; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
 
 **Adding and removing a feature.** `ui-kit feature <name> --add` writes the smallest feature that passes `tsc`, the preset and `ui-kit check`, one file per layer it needs, and wires it in:
 
@@ -136,7 +138,7 @@ src/routes.ts                     + <NamePascal>: { path: '/<name>', render: 'ss
 
 Other layers (schemas, commands, page models, queries, mutations, server code) are not scaffolded: each needs app decisions a starter can't make. The registry edits are made only where the tables have the documented shape (`defineIslands({ ... })`, `export const routes = { ... }`, a `"features": [...]` array); otherwise the command prints the entry to add by hand. Nothing is overwritten: an existing starter file or table key refuses the whole add.
 
-`ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (as `ui-kit feature <name>` does, leaving out files of a longer registered feature, so removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
+`ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (leaving out a longer registered feature's files: removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
 
 **Plumbing stays in the kit.** An app keeps short wiring files: `worker/index.ts` is `createWorker({ app: serverApp, render: handleRequest, live: routeLive })`, `vite.config.ts` is `uiKit({ resources })`, `alchemy.run.ts` is `uiKitApp({ resources, appDir })`. Sessions, cookies, cache headers, rate limits, the runner and binding checks are kit code.
 
@@ -148,9 +150,10 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | --- | --- | --- |
 | `lib/` | `lib`, `schemas` (type) | `/logic` |
 | `schemas/` | `lib`, `schemas` | `/logic` (and `effect`) |
-| `models/` | `lib`, `schemas` (type), `models`, `queries`/`mutations` (type), `routes.ts`, `live-rooms.ts` | `/logic`, `/live` |
-| `commands/` | `lib`, `schemas` (type), `models`, `queries`/`mutations`, `routes.ts`, `live-rooms.ts` | `/logic` |
-| `page-models/` | `lib`, `schemas` (type), `models`, `commands`, `queries`/`mutations`, `routes.ts`, `live-rooms.ts` | `/logic`, `/live` |
+| `models/` | `lib`, `schemas` (type), `models`, `queries`/`mutations` (type), `routes.ts`, `live-rooms.ts`, `browser-tasks.ts` | `/logic`, `/live` |
+| `commands/` | `lib`, `schemas` (type), `models`, `queries`/`mutations`, `routes.ts`, `live-rooms.ts`, `browser-tasks.ts` | `/logic` |
+| `page-models/` | `lib`, `schemas` (type), `models`, `commands`, `queries`/`mutations`, `routes.ts`, `live-rooms.ts`, `browser-tasks.ts` | `/logic`, `/live` |
+| `browser-tasks/` | `lib`, `schemas`, `browser-tasks` | `/logic`, `/tasks` |
 | `queries/`, `mutations/` | `lib`, `schemas` (type), `queries`/`mutations`, `server/functions` | `/logic` |
 | `components/` | `lib`, `schemas` (type), `components` | `/ui`, `/logic`, `/ui/html`; `For`, `Match` of `/view` |
 | `views/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts` | `/view`, `/ui`, `/logic`, `/live` |
@@ -160,13 +163,13 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | `server/programs/` | `lib`, `schemas`, `server/programs`, `server/services` | `/server` |
 | `server/services/` | `lib`, `schemas`, `server/services`, `server/bindings.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
 | `server/*.ts` (layer, room hooks, bindings) | `lib`, `schemas`, `server/programs`, `server/services`, `server/*.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
-| tables | `lib`, other tables, `islands` (thunk), `pages` (thunk) | `/logic`, `/live` |
+| tables | `lib`, other tables, `islands`, `pages`, `browser-tasks` (thunk) | `/logic`, `/live` |
 | `app.tsx`, `document.tsx` | `lib`, `models`, `page-models`, `queries`/`mutations`, `views`, tables | `/view`, `/ui` |
 | entries | tables, `app.tsx`, `document.tsx` | `/client`, `/render` |
 | `worker/` | `lib`, `schemas`, `server/**`, tables | `/worker`, `/server`, `/live/server`, `/render` |
 | `alchemy.run.ts` | `live-rooms.ts`, `resources.ts` | `/alchemy` |
 
-**Deviations from the spike's plan**, each added because real code needed it:
+**Deviations from the spike's plan**, each needed by real code:
 
 - `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data: route paths for the route model, room refs for presence).
 - `lib/` may import `schemas/` type-only (a helper parses a wire shape it names).
@@ -175,7 +178,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 - `src/security.ts` is the app's optional CSP table (`defineSecurity` from `/logic`), passed to `defineServerApp({ security })` and imported by `ui-kit prerender`, so prerendered pages get the same policy.
 - The entries may import the shell (`entry-server.tsx` renders `app.tsx` inside `document.tsx`); `alchemy.run.ts` may read `resources.ts`.
 
-Across the matrix: Effect values only in `schemas/`, `server/**` and `worker/` (`ui-kit/no-effect-value-import`); no `solid-js` or `@solidjs/*` in app code; no raw `WebSocket` and no raw cookies (the kit's `Session` and `ResponseCookies` own them).
+Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and `browser-tasks/` (`ui-kit/no-effect-value-import`); no `solid-js` or `@solidjs/*` in app code; no raw `WebSocket` and no raw cookies (the kit's `Session` and `ResponseCookies` own them).
 
 ## Lint and structure checks
 
@@ -187,7 +190,7 @@ Across the matrix: Effect values only in `schemas/`, `server/**` and `worker/` (
 2. a model reaches nothing impure (no Solid, Effect or `.tsx`; only `/logic` and `/live` of the kit);
 3. migrations use `snake_case` table and column names.
 
-The demo's `tests/client-bundle.e2e.test.ts` stays as the last guard on the built bundle.
+The demo's `tests/client-bundle.e2e.test.ts` guards the built bundle.
 
 **The kit itself (`packages/ui-kit/scripts/check-structure.ts`, part of `bun run lint`):**
 
@@ -202,7 +205,7 @@ The demo's `tests/client-bundle.e2e.test.ts` stays as the last guard on the buil
 
 ## Formatting and lint config
 
-- **oxfmt** (owner, 2026-12-05) with luca's options from `.oxfmtrc.json`: no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents. Its `sortImports` reproduces the order ESLint's `import/order` gave luca (Node builtins, `bun`, `react`, other packages with `bun:*`, `~/` paths, relative paths; blank lines between groups, A to Z inside). The owner chose it over Prettier, accepting a one-time reformat of about 20 luca files, for one fast tool.
+- **oxfmt** (owner, 2026-12-05) with luca's options from `.oxfmtrc.json`: no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents. Its `sortImports` keeps the import order ESLint's `import/order` gave luca (grouped, A to Z inside). The owner chose it over Prettier for one fast tool that also sorts imports.
 - **oxlint** with luca's rules ported from ESLint (root `.oxlintrc.json`: the `typescript` plugin only, `correctness` as errors, the rules ESLint ran turned on by name), plus the plugin preset per app.
 
 ## `snake_case` on the wire

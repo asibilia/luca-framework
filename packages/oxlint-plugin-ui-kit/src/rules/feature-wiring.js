@@ -20,7 +20,9 @@ import { filenameOf } from '../ast.js'
  * - a server function file (`src/server/functions/`) is imported by a
  *   registry in `src/queries/` or `src/mutations/`;
  * - a page model (`src/page-models/`) is imported by an island
- *   (`src/islands/`).
+ *   (`src/islands/`);
+ * - a browser task (`src/browser-tasks/*.task.lazy.ts`) is loaded by
+ *   `src/browser-tasks.ts`.
  *
  * The other files are read from disk as text (relative imports only;
  * type-only imports don't count), cached per file and mtime. Tests and
@@ -45,7 +47,7 @@ export default {
         type: 'suggestion',
         docs: {
             description:
-                '(Heuristic, warning) Each page is in `routes.ts`, each island in `islands.ts` (or, if lazy, loaded by an island), each server function used by a registry, and each page model read by an island.',
+                '(Heuristic, warning) Each page is in `routes.ts`, each island in `islands.ts` (or, if lazy, loaded by an island), each server function used by a registry, each page model read by an island, and each browser task in `browser-tasks.ts`.',
         },
         messages: {
             page: 'This page is not in the route table: no thunk in `src/routes.ts` imports it.',
@@ -56,6 +58,8 @@ export default {
                 'No registry imports this server function file. Server functions are reached only through `src/queries/` and `src/mutations/`.',
             pageModel:
                 'No island reads this page model (`usePageModel`): no file in `src/islands/` imports it.',
+            browserTask:
+                'This browser task is not in the task table: no entry in `src/browser-tasks.ts` loads it.',
         },
         schema: [],
     },
@@ -98,6 +102,11 @@ export default {
                 return reachedBy(registries, self)
                     ? undefined
                     : 'serverFunction'
+            }
+            if (layer === 'browser-tasks' && /\.task\.lazy\.ts$/.test(name)) {
+                return reachedBy(tableFile(src, 'browser-tasks'), self)
+                    ? undefined
+                    : 'browserTask'
             }
             if (layer === 'page-models') {
                 const islands = codeFilesIn(path.join(src, 'islands'))

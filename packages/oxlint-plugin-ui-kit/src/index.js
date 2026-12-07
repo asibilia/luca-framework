@@ -4,6 +4,7 @@
 // @foldkit/oxlint-plugin. Wire with oxlint
 // `jsPlugins: [{ "name": "ui-kit", "specifier": "@alecsibilia/oxlint-plugin-ui-kit" }]`,
 // or extend the preset `recommended.json`.
+import browserTaskNoServer from './rules/browser-task-no-server.js'
 import clientOnlyDynamicImport from './rules/client-only-dynamic-import.js'
 import componentBodyBindingsOnly from './rules/component-body-bindings-only.js'
 import featureName from './rules/feature-name.js'
@@ -50,6 +51,7 @@ import useServerDecodesInput from './rules/use-server-decodes-input.js'
 import writesOnlyViaMutations from './rules/writes-only-via-mutations.js'
 
 export const rules = {
+    'browser-task-no-server': browserTaskNoServer,
     'client-only-dynamic-import': clientOnlyDynamicImport,
     'component-body-bindings-only': componentBodyBindingsOnly,
     'feature-name': featureName,

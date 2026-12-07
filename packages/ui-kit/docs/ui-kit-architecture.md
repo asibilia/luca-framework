@@ -12,7 +12,8 @@ A page is **static server HTML with islands**. The route table (`src/routes.ts`)
 | --- | --- | --- |
 | Model: `init` / `update` / Message, selectors | `models/*.model.ts` | Elm |
 | Commands and handlers (`ctx.mutate`, `debounce`, `cancel`, `send`), init Commands | `commands/*.commands.ts` | Elm `Cmd` |
-| Kit Commands: `refetch`, `navigate`, `readStorage` / `writeStorage`, `scrollToTop`, `writeClipboard`, `focus` (a kit part's `focusId`), `readFile`, `openFilePicker` (files stay in the browser; models hold a plain `DroppedFile`) | models | SolidStart `revalidate`, Elm `Browser.Navigation` |
+| Kit Commands: `refetch`, `navigate`, `readStorage` / `writeStorage`, `scrollToTop`, `writeClipboard`, `focus` (a kit part's `focusId`), `readFile`, `openFilePicker` (files stay in the browser; models hold a plain `DroppedFile`), `runTask` | models | SolidStart `revalidate`, Elm `Browser.Navigation` |
+| Browser tasks: `defineBrowserTasks` (name to `load` thunk, `workers`, `once`), `defineBrowserTask` (`/tasks`) | `browser-tasks.ts`, `browser-tasks/` | Web Workers behind Elm ports |
 | Query registry + `GET(...)` server function | `queries/`, `server/functions/` | SolidStart `query()` |
 | `<Query pending ok error>` | islands, pages | `createAsync` + `<Suspense>` |
 | Mutation registry: `run`, `invalidates`, `changesAccess` | `mutations/` | Remix `action` + revalidation |
@@ -48,7 +49,8 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
-| Third-party widget | An island, plus an owner-approved host in `src/security.ts` (`defineSecurity({ cspHosts })`: `script`, `connect`, `img`, `style`, `font`, `frame`, each added to the kit defaults). |
+| Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts`, and `runTask({ task, input, key, toMessage })` from `update`. |
+| Third-party widget | An island whose script loads in a browser task with `once: 'document'` (its config set in the task module, never an inline script), plus an owner-approved host in `src/security.ts` (`defineSecurity({ cspHosts })`: `script`, `connect`, `img`, `style`, `font`, `frame`, each added to the kit defaults). |
 
 ## Data flow
 

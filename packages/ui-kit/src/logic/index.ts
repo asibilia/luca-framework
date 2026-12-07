@@ -59,6 +59,22 @@ export {
     type ReadFileError,
 } from './file-commands.ts'
 export {
+    defineBrowserTasks,
+    runTask,
+    TaskUnavailable,
+    type BrowserTask,
+    type BrowserTaskArgs,
+    type BrowserTaskDef,
+    type BrowserTaskModule,
+    type BrowserTaskSpec,
+    type BrowserTaskTable,
+    type BrowserTaskWorker,
+    type RunTaskCommand,
+    type TaskErrorOf,
+    type TaskResult,
+    type TaskValueOf,
+} from './browser-tasks.ts'
+export {
     every,
     channel,
     presence,

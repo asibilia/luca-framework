@@ -15,6 +15,7 @@ import {
 } from '../logic/query-types.ts'
 import { err, ok, type Tagged } from '../logic/result.ts'
 import { pickFile, readKeptFile } from '../runtime/browser-files.ts'
+import { runBrowserTask } from '../runtime/browser-tasks.ts'
 import type { KitScope } from '../runtime/query-scope.ts'
 
 export type {
@@ -200,6 +201,8 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
     scope: KitScope | null
 ) {
     const timeouts = new Map<string, ReturnType<typeof setTimeout>>()
+    // In-flight `RunTask`s by key: a reused key aborts the older run.
+    const tasks = new Map<string, AbortController>()
     let disposed = false
 
     const cancel = (key: string) => {
@@ -214,6 +217,8 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
         disposed = true
         for (const t of timeouts.values()) clearTimeout(t)
         timeouts.clear()
+        for (const controller of tasks.values()) controller.abort()
+        tasks.clear()
     }
 
     if (getOwner()) {
@@ -354,6 +359,29 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
                 accept: cmd.accept,
                 onPick: (file) => sendIfLive(cmd.toMessage(file)),
             })
+        },
+        RunTask: (cmd) => {
+            if (isServer) return
+            tasks.get(cmd.key)?.abort()
+            const controller = new AbortController()
+            tasks.set(cmd.key, controller)
+            const label = `task:${cmd.task.name}`
+            settle(
+                label,
+                () =>
+                    runBrowserTask({
+                        task: cmd.task,
+                        input: cmd.input,
+                        signal: controller.signal,
+                    }),
+                (result) => {
+                    if (tasks.get(cmd.key) === controller) tasks.delete(cmd.key)
+                    // An aborted run (a newer key, or the model went away) sends nothing.
+                    if (controller.signal.aborted || disposed) return
+                    send(cmd.toMessage(result))
+                },
+                (error) => console.error(`[${label}] result handler:`, error)
+            )
         },
     }
 

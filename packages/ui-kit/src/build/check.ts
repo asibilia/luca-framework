@@ -39,6 +39,7 @@ const ROOT_BROWSER_FILES = [
     'live-rooms.ts',
     'site.ts',
     'security.ts',
+    'browser-tasks.ts',
     'app.tsx',
     'document.tsx',
     'entry-client.tsx',

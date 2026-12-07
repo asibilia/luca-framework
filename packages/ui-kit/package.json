@@ -62,6 +62,11 @@
             "workerd": "./guards/browser-only.js",
             "default": "./src/ui/collab-text/index.tsx"
         },
+        "./tasks": {
+            "types": "./src/tasks/index.ts",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/tasks/index.ts"
+        },
         "./client": {
             "types": "./src/client/index.ts",
             "workerd": "./guards/browser-only.js",

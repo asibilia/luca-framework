@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
@@ -29,6 +30,34 @@ interface Probe {
         readonly canonical: boolean
         readonly inHead: boolean
     }
+}
+
+/** The text of every `.js` file under `dir`. */
+function filesUnder(dir: string): string[] {
+    if (!existsSync(dir)) return []
+    return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter((f) => f.endsWith('.js'))
+        .map((f) => readFileSync(join(dir, f), 'utf8'))
+}
+
+const IMPORT_LINE = /^\s*(?:import|export)\b.*\bfrom\b/
+const LONG_STRING = /'([^'\\]{12,})'/g
+
+/**
+ * Markers of the demo's browser task code: the string literals of 12 or
+ * more characters in `src/browser-tasks/*.task.lazy.ts` (import
+ * specifiers left out).
+ */
+function taskMarkers(): string[] {
+    const dir = join(appDir, 'src', 'browser-tasks')
+    if (!existsSync(dir)) return []
+    const lines = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter((f) => f.endsWith('.task.lazy.ts'))
+        .flatMap((f) => readFileSync(join(dir, f), 'utf8').split('\n'))
+    return lines
+        .filter((line) => !IMPORT_LINE.test(line))
+        .flatMap((line) => [...line.matchAll(LONG_STRING)])
+        .map((m) => m[1] ?? '')
 }
 
 let results: Record<string, Probe> & { feedOpened: string[] }
@@ -152,6 +181,19 @@ describe('built Worker: not-found, headers, feed origin', () => {
             )
         }
         expect(results.serverFunction?.status).toBe(404)
+    })
+
+    it('the server bundle holds no browser task code', () => {
+        const markers = taskMarkers()
+        expect(markers.length).toBeGreaterThan(0)
+        const client = filesUnder(join(appDir, 'dist/client'))
+        const server = filesUnder(join(appDir, 'dist/server'))
+        const inClient = (m: string) => client.some((code) => code.includes(m))
+        const inServer = (m: string) => server.some((code) => code.includes(m))
+        // Each marker is real task code: it ships in a client chunk...
+        expect(markers.filter((m) => !inClient(m))).toEqual([])
+        // ...and never in the Worker.
+        expect(markers.filter(inServer)).toEqual([])
     })
 
     it("strips Solid's Server-Timing (server function ids) in production", () => {

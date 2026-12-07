@@ -12,7 +12,9 @@ import type { Plugin } from 'vite'
  *   (`UI_KIT_BUILD=prerender`) both environments go to `dist/prerender/`.
  * - `serverStubs`: modules the Worker never runs are stubs in the ssr
  *   build: client-only lazy islands (`*-island.lazy.tsx`: the server
- *   renders their fallback) and, outside the prerender build, the
+ *   renders their fallback), browser tasks (`*.task.lazy.ts`: WASM
+ *   loaders and DOM code never reach the Worker) and, outside the
+ *   prerender build, the
  *   `prerenderOnly` modules (prerendered pages are static assets). A stub
  *   throws if it is ever run.
  */
@@ -58,11 +60,18 @@ const SERVER_STUB = '\0ui-kit:server-stub:'
 /** A lazy island: client-only, never in the server bundle. */
 export const LAZY_ISLAND = /-island\.lazy\.tsx$/
 
+/** A browser task (`src/browser-tasks/*.task.lazy.ts`): browser only, never in the server bundle. */
+export const BROWSER_TASK = /\.task\.lazy(?:\.ts)?$/
+
 export function serverStubs(prerenderOnly: RegExp | undefined): Plugin {
     const stubs: readonly { readonly test: RegExp; readonly code: string }[] = [
         {
             test: LAZY_ISLAND,
             code: 'export default function ClientOnlyIsland() { throw new Error("client-only island loaded on the server"); }',
+        },
+        {
+            test: BROWSER_TASK,
+            code: 'export default { _tag: "BrowserTask", run() { throw new Error("browser task loaded on the server"); } };',
         },
         ...(prerenderOnly === undefined || isPrerenderBuild()
             ? []

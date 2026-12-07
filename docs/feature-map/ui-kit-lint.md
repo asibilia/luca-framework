@@ -75,6 +75,16 @@ Tests:
 
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
 
+## Browser tasks
+
+`layer-placement` knows `src/browser-tasks/*.task.lazy.ts` and the root table `src/browser-tasks.ts`; `table-targets` checks the table's thunks point at task files; `feature-wiring` warns about a task file missing from the table; `layer-imports` lets models, commands and page models import the table and task files import only `lib`, `schemas`, `browser-tasks`, `/logic` and `/tasks`; `no-effect-value-import` exempts `src/browser-tasks/**`; and `browser-task-no-server` reports calls to the app's own server from a task file. Tested through the preset on a small app.
+
+Reached by: `oxlint` on an app's `src/browser-tasks.ts` and `src/browser-tasks/`.
+
+Tests:
+
+- `packages/oxlint-plugin-ui-kit/src/browser-tasks.test.ts`
+
 ## The preset and the package
 
 `recommended.json` turns on every rule once, scoped by folder globs, so an app's `.oxlintrc.json` only extends it from `node_modules` (oxlint keeps the preset's `jsPlugins` and `overrides` through `extends`). `all.json` turns on every rule. Every rule is documented and has `valid*` and `invalid*` fixtures.

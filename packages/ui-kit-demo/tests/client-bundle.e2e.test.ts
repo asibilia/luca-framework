@@ -7,7 +7,9 @@ import { beforeAll, describe, expect, it } from 'bun:test'
  * Guard on the built client (`dist/client`). Builds first (`bun run build`,
  * ~5 s) so the check never reads a stale bundle.
  *
- * - No chunk carries Effect runtime ids (`EFFECT_ID` below) or imports `node:*`.
+ * - No chunk imports `node:*`, and only browser task chunks
+ *   (`src/browser-tasks/*.task.lazy.ts`) carry Effect runtime ids
+ *   (`EFFECT_ID` below).
  * - The island client entry (the `entry-client` chunk plus every chunk it
  *   imports statically) carries none of the `?raw` source text behind
  *   /architecture (a lazy chunk: `lib/architecture-snippets.lazy.ts`, loaded
@@ -65,6 +67,37 @@ function sharedEntryChunks(): string[] {
     return [...seen]
 }
 
+/** Does a chunk carry Effect runtime ids? */
+function hasEffectIds(code: string): boolean {
+    return (
+        code.includes(`"${EFFECT_ID}`) ||
+        code.includes(`\`${EFFECT_ID}`) ||
+        code.includes(`'${EFFECT_ID}`)
+    )
+}
+
+/**
+ * Browser task chunks: every `<name>.task.lazy-<hash>.js` chunk and the
+ * chunks it imports statically, minus the shared client entry.
+ */
+function taskChunks(): string[] {
+    const shared = new Set(sharedEntryChunks())
+    const seen = new Set<string>()
+    const walk = (file: string): void => {
+        if (seen.has(file) || shared.has(file) || !chunks.has(file)) return
+        seen.add(file)
+        for (const m of (chunks.get(file) ?? '').matchAll(
+            /(?:\bfrom\s*|\bimport\s*)["'`]\.\/([^"'`]+\.js)["'`]/g
+        )) {
+            walk(m[1] ?? '')
+        }
+    }
+    for (const file of chunks.keys()) {
+        if (/\.task\.lazy-/.test(file)) walk(file)
+    }
+    return [...seen]
+}
+
 /** The longest line of every `?raw` source the demo imports (/architecture's). */
 function rawSnippetMarkers(): Array<{
     readonly file: string
@@ -97,21 +130,31 @@ describe("the demo's client bundle (dist/client)", () => {
 
     it('has no Effect runtime ids or node: imports in any chunk', () => {
         const offenders: string[] = []
+        const tasks = taskChunks()
         for (const [file, code] of chunks) {
             // The lazy /architecture snippet chunk is source TEXT (string
             // literals of server files shown in the editor), not runtime code.
             if (file.startsWith('architecture-snippet')) continue
-            if (
-                code.includes(`"${EFFECT_ID}`) ||
-                code.includes(`\`${EFFECT_ID}`) ||
-                code.includes(`'${EFFECT_ID}`)
-            ) {
+            // Browser task chunks may carry Effect (checked below).
+            if (!tasks.includes(file) && hasEffectIds(code)) {
                 offenders.push(`${file}: Effect runtime ids`)
             }
             if (/(?:\bfrom\s*|\bimport\s*\(?\s*)["'`]node:/.test(code))
                 offenders.push(`${file}: node: import`)
         }
         expect(offenders).toEqual([])
+    })
+
+    it('keeps Effect runtime ids to browser task chunks, and a task chunk carries them', () => {
+        const tasks = taskChunks()
+        expect(tasks.length).toBeGreaterThan(0)
+        const withEffect = [...chunks.entries()]
+            .filter(([file]) => !file.startsWith('architecture-snippet'))
+            .filter(([, code]) => hasEffectIds(code))
+            .map(([file]) => file)
+        expect(withEffect.length).toBeGreaterThan(0)
+        expect(withEffect.filter((file) => !tasks.includes(file))).toEqual([])
+        expect(sharedEntryChunks().filter((f) => tasks.includes(f))).toEqual([])
     })
 
     it('keeps ?raw snippet source out of the shared client entry', () => {

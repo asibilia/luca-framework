@@ -42,10 +42,10 @@ Rules that need to know the app's layout find `src/` from the file's path (the n
 | --- | --- | --- |
 | `layer-placement` | `src/**` | every file is a root table or allowed root file, or sits in a layer folder with that folder's suffix; kebab-case; flat folders (one level of feature subfolders) |
 | `layer-imports` | `src/**`, `worker/**`, `alchemy.run.ts` | the import matrix: which folder may import which, and which kit subpaths; tests import anything |
-| `table-targets` | `src/routes.ts`, `src/islands.ts` | route thunks point at `pages/*-page.tsx`; island thunks at `islands/*-island.tsx` (`wake: "load"`) or `*-island.lazy.tsx` |
+| `table-targets` | `src/routes.ts`, `src/islands.ts`, `src/browser-tasks.ts` | route thunks point at `pages/*-page.tsx`; island thunks at `islands/*-island.tsx` (`wake: "load"`) or `*-island.lazy.tsx`; browser task thunks at `browser-tasks/*.task.lazy.ts` |
 | `schema-snake-case` | `src/schemas/**` | `Schema.Struct` / `TaggedStruct` / `Class` / `TaggedClass` / `TaggedError` / `TaggedUnion` keys are `snake_case` or `_tag` |
 | `feature-name` (warn) | `src/**` | base names and feature subfolders start with a known feature; no importing another feature's views, islands or commands (`lib/` and `components/` are skipped) |
-| `feature-wiring` (warn) | `src/**` | each page is routed, each island in the island table (or loaded by an island), each server function used by a registry, each page model read by an island |
+| `feature-wiring` (warn) | `src/**` | each page is routed, each island in the island table (or loaded by an island), each server function used by a registry, each page model read by an island, each browser task in the task table |
 | `no-logic-in-jsx`, `component-body-bindings-only`, `jsx-calls-send-or-selector`, `jsx-handler-sends-message`, `no-destructure-props`, `no-show-or-errored`, `for-requires-keyed`, `no-raw-style-props` | `src/**/*.tsx` | dumb views on the closed kit; no `class` or `style` props, except `class` in app components (`src/components/`), which still never take `style` |
 | `html-jsx-only-in-components` | `src/**`, `worker/**` | the `/ui/html` JSX source (plain HTML and SVG tags) only in app components: its pragma or an import of it outside `src/components/` is an error |
 | oxlint's `jsx-a11y` rules (its plugin, in the default categories) | `src/components/**/*.tsx` | plain tags in app components keep working for screen readers, crawlers and browser agents |
@@ -54,7 +54,8 @@ Rules that need to know the app's layout find `src/` from the file's path (the n
 | `model-imports-pure`, `no-nullable-in-model`, `no-boolean-in-model`, `no-impure-call-in-model` | `src/models/**` | models are pure, with named states |
 | `no-solid-imports`, `no-switch-on-tag`, `no-module-level-mutable-state`, `locale-format-in-model`, `no-hardcoded-route-strings`, `no-raw-cookies`, `no-raw-websocket`, `live-room-authorize` | `src/**`, `worker/**` | Solid only through the kit, `matchTag`, no shared state in the isolate, fixed-locale formatting, route tags, kit cookies and sockets, room permissions |
 | `use-server-decodes-input`, `writes-only-via-mutations`, `client-only-dynamic-import` | `src/**`, `worker/**` | server functions decode first and are reached only through registries; client-only modules only through `import()` |
-| `no-effect-value-import` | `src/**` but `schemas/` and `server/` | no Effect runtime in browser folders |
+| `no-effect-value-import` | `src/**` but `schemas/` and `server/` | no Effect runtime in browser folders; browser tasks (`src/browser-tasks/**`, their own chunks) are exempt |
+| `browser-task-no-server` | `src/browser-tasks/**` | browser tasks don't `fetch`, `XMLHttpRequest` or `navigator.sendBeacon` a same-origin or `/_server` URL: server reads and writes are queries and mutations |
 | `no-module-scope-impure-call` | `src/server/**`, `worker/**` | no clock or randomness at module scope on workerd |
 | `no-public-cache-with-session` | `src/server/**`, `src/queries/**`, `worker/**` | a read that uses `Session` is never shared-cached |
 | `route-table-literal-paths`, `route-head-required`, `route-navigation` | `src/routes.ts` | literal paths, a head per public route, navigation sections |

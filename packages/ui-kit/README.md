@@ -2,18 +2,18 @@
 
 A UI kit for apps on Cloudflare Workers, built on Solid 2 and Effect 4. It gives an app Foldkit's structure (pure models, Messages, Commands) with Solid's fine-grained speed, renders every page as static server HTML with islands, and owns the plumbing around it: the Worker entry, the Vite setup, the build steps, sessions, read caching, rate limits, live rooms and the Alchemy stack, all derived from one resource declaration.
 
-The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every part. The rules and the reasons behind them are in the guides:
+The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every part. The rules and their reasons are in the guides:
 
 | Guide | What it covers |
 | --- | --- |
 | [ui-kit-rules.md](docs/ui-kit-rules.md) | The framework rules and the owner's decisions |
 | [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
-| [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` |
+| [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
-| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (for the kit's maintainers) |
+| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
 
-The guides ship in the package, in `docs/`. In an app, read them at `node_modules/@alecsibilia/ui-kit/docs/`: they match the kit version the app has installed.
+The guides ship in the package: in an app, read them at `node_modules/@alecsibilia/ui-kit/docs/`, matching the installed kit version.
 
 ## Stack
 
@@ -23,7 +23,7 @@ The guides ship in the package, in `docs/`. In an app, read them at `node_module
 | Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache |
 | Infra as code | Alchemy 2 |
 | UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`) |
-| Server logic | Effect 4 (server only: no Effect runtime in client chunks) |
+| Server logic | Effect 4 (server and browser tasks, never in first-load chunks) |
 | Tooling | Bun, Vite 8, TypeScript 7, oxlint, oxfmt |
 
 ## Install
@@ -46,21 +46,22 @@ minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-
 
 List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Nothing else needs excluding, because the kit pins only third-party versions older than 7 days (its install check fails on a younger one).
 
-Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (the client navigation's hydration reset is checked against them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers (Vite, the Solid plugin, wrangler, Alchemy) are optional for code that doesn't build or deploy. Yjs and CodeMirror are the kit's own dependencies, reachable only through browser-only subpaths.
+Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (client navigation's hydration reset depends on them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reachable only through browser-only subpaths.
 
 The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags typed against the real elements, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
 ## Subpaths
 
-There is no bare import: every import names its layer. Each subpath is one folder, `src/<subpath>/`. Export conditions guard the wrong side: a server-only subpath in a browser bundle, or a browser-only one in the Worker, fails the build.
+No bare import: every import names its layer. Each subpath is one folder, `src/<subpath>/`. Export conditions fail the build on a server-only subpath in a browser bundle, or a browser-only one in the Worker.
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), the kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), the kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
+| `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
 | `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
@@ -80,7 +81,7 @@ Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `
 
 A layer-first app (see [ui-kit-structure.md](docs/ui-kit-structure.md)). The demo has a full version of each file.
 
-**1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed server bindings all come from this.
+**1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed bindings come from this.
 
 ```ts
 export const resources = defineResources({

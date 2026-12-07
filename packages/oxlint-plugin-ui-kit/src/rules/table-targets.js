@@ -12,7 +12,9 @@ import { filenameOf, moduleSource, unwrap } from '../ast.js'
  *   points at a `-island.tsx` file; any other wake (`"visible"`,
  *   `"interaction"`, `"idle"`: client-only) at a `-island.lazy.tsx` file.
  *   A `wake` the rule can't read (not a string literal) only checks the
- *   folder.
+ *   folder;
+ * - in `src/browser-tasks.ts`, every `import("...")` is a browser task: a
+ *   `.task.lazy.ts` file in `src/browser-tasks/`.
  *
  * The target must be in the same app (the same `src/`). One AST: cheap and
  * robust. Non-relative specifiers are not checked.
@@ -20,6 +22,8 @@ import { filenameOf, moduleSource, unwrap } from '../ast.js'
 const PAGE = /-page$/
 const HYDRATED = /-island$/
 const LAZY_ISLAND = /-island\.lazy$/
+const TASK = /\.task\.lazy$/
+const TABLES_CHECKED = new Set(['routes', 'islands', 'browser-tasks'])
 
 const propertyName = (p) =>
     p?.type === 'Property' && !p.computed
@@ -46,9 +50,10 @@ export default {
         type: 'problem',
         docs: {
             description:
-                '`routes.ts` thunks point into `pages/` (`-page.tsx`); `islands.ts` thunks point into `islands/`: `-island.tsx` for `wake: "load"`, `-island.lazy.tsx` for client-only wakes.',
+                '`routes.ts` thunks point into `pages/` (`-page.tsx`); `islands.ts` thunks point into `islands/`: `-island.tsx` for `wake: "load"`, `-island.lazy.tsx` for client-only wakes; `browser-tasks.ts` thunks point at `browser-tasks/*.task.lazy.ts`.',
         },
         messages: {
+            task: '`{{source}}` is not a browser task. Browser task table thunks point at a `.task.lazy.ts` file in `src/browser-tasks/`.',
             route: '`{{source}}` is not a page. Route table thunks point at a `-page.tsx` file in `src/pages/`.',
             island: '`{{source}}` is not an island module. Island table thunks point at a file in `src/islands/` (`-island.tsx` or `-island.lazy.tsx`).',
             hydrated:
@@ -60,7 +65,7 @@ export default {
     create(context) {
         const where = locate(filenameOf(context))
         if (where?.area !== 'src' || where.layer !== 'table') return {}
-        if (where.name !== 'routes' && where.name !== 'islands') return {}
+        if (!TABLES_CHECKED.has(where.name)) return {}
         const filename = filenameOf(context)
         return {
             ImportExpression: (node) => {
@@ -70,6 +75,16 @@ export default {
                 const target =
                     located.where?.src === where.src ? located.where : undefined
                 const base = targetBase(located.target)
+                if (where.name === 'browser-tasks') {
+                    if (target?.layer !== 'browser-tasks' || !TASK.test(base)) {
+                        context.report({
+                            node,
+                            messageId: 'task',
+                            data: { source },
+                        })
+                    }
+                    return
+                }
                 if (where.name === 'routes') {
                     if (target?.layer !== 'pages' || !PAGE.test(base)) {
                         context.report({

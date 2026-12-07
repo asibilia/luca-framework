@@ -79,6 +79,17 @@ Tests:
 - `packages/ui-kit/src/server/inputs.test.ts`
 - `packages/ui-kit/src/server/form-actions.test.ts`
 
+## Browser tasks
+
+Heavy, app-specific browser work as browser tasks: files in `src/browser-tasks/<name>.task.lazy.ts` that default-export `defineBrowserTask`, listed in one `src/browser-tasks.ts` table (`defineBrowserTasks`: `load`, optional `workers` with `wasm`, optional `once: 'document'`). A one-shot task runs from `update` as the `runTask` kit Command; its `Result` (the task's tagged error, `Unexpected` or `TaskUnavailable`) comes back as a Message, and a reused key aborts the older run. The Worker build stubs task files out of the server bundle. The runner checks spawn `testing/browser-tasks.probe.ts` under `bun --conditions=browser`.
+
+Reached by: `@alecsibilia/ui-kit/logic` (`defineBrowserTasks`, `runTask`, `TaskUnavailable`) and `@alecsibilia/ui-kit/tasks` (`defineBrowserTask`, browser only).
+
+Tests:
+
+- `packages/ui-kit/src/logic/browser-tasks.test.ts`
+- `packages/ui-kit/src/vite/worker-build.test.ts`
+
 ## Live rooms
 
 A live room declaration and its typed refs and wire protocol; the client room hub, the `presence` and `roomSaved` subscriptions, the collaborative doc provider and its status, and the LiveCursors engine; the server side: the Worker route, the room's presence and cursors, collaborative docs, and the startup checks.

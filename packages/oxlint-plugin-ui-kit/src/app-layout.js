@@ -22,6 +22,7 @@ export const KIT_SUBPATHS = new Set([
     'ui/styles.css',
     'ui/code-editor',
     'ui/collab-text',
+    'tasks',
     'client',
     'render',
     'server',
@@ -63,6 +64,7 @@ export const SRC_FOLDERS = new Set([
     'views',
     'islands',
     'pages',
+    'browser-tasks',
 ])
 
 /** The kit's JSX source for app components (`src/components/` only). */
@@ -85,6 +87,7 @@ export const TABLES = new Set([
     'security',
     'site',
     'sitemap-sources',
+    'browser-tasks',
 ])
 
 /** Other allowed root files in `src/`, with their kind. */

@@ -6,6 +6,7 @@
         }
     ],
     "rules": {
+        "ui-kit/browser-task-no-server": "error",
         "ui-kit/client-only-dynamic-import": "error",
         "ui-kit/component-body-bindings-only": "error",
         "ui-kit/feature-name": "error",

@@ -1,3 +1,4 @@
+import type { RunTaskCommand } from './browser-tasks.ts'
 import type { OpenFilePickerCommand, ReadFileCommand } from './file-commands.ts'
 import type {
     AnyQueryRegistry,
@@ -105,6 +106,7 @@ export type KitCommand =
     | FocusCommand
     | ReadFileCommand<any>
     | OpenFilePickerCommand<any>
+    | RunTaskCommand<any>
 
 /** Tags of `KitCommand`s (the runner checks these before app handlers). */
 export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
@@ -117,6 +119,7 @@ export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
     'Focus',
     'ReadFile',
     'OpenFilePicker',
+    'RunTask',
 ])
 
 /**
