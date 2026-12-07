@@ -1,0 +1,230 @@
+import {
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+import * as Alchemy from 'alchemy'
+import { afterAll, describe, expect, it } from 'bun:test'
+import * as Effect from 'effect/Effect'
+
+import { defineResources } from '../logic/resources.ts'
+import * as alchemy from './index.ts'
+
+const made: string[] = []
+afterAll(() => {
+    for (const dir of made) rmSync(dir, { recursive: true, force: true })
+})
+
+function fixtureAppDir(): string {
+    const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-worker-'))
+    made.push(appDir)
+    mkdirSync(join(appDir, 'migrations'))
+    writeFileSync(
+        join(appDir, 'migrations/0001-plans.sql'),
+        'CREATE TABLE plans (id TEXT);'
+    )
+    return appDir
+}
+
+const resources = defineResources({
+    name: 'fixture-app',
+    compatibility: { date: '2026-11-01', flags: [] },
+    d1: { DB: { migrations: 'migrations' } },
+    sessions: { database: 'DB' },
+})
+
+type Options = Parameters<typeof alchemy.uiKitWorker>[0]
+
+/** Runs `uiKitWorker` on a stage and returns the failure message. */
+async function failureOf(stage: string, options: Partial<Options>) {
+    const full = { resources, appDir: fixtureAppDir(), ...options } as Options
+    const built = Effect.suspend(() => alchemy.uiKitWorker(full))
+    const program = Effect.provideService(built, Alchemy.Stage, stage)
+    try {
+        await Effect.runPromise(program as Effect.Effect<unknown>)
+    } catch (error) {
+        return String(error instanceof Error ? error.message : error)
+    }
+    return ''
+}
+
+type Registered = { Type: string; Props: Record<string, unknown> }
+
+/** Runs `uiKitWorker` on a stage against a fake stack; returns what it registered. */
+async function runOn(stage: string, options: Partial<Options>) {
+    const full = { resources, appDir: fixtureAppDir(), ...options } as Options
+    const registered: Record<string, Registered> = {}
+    const stack = {
+        name: 'fixture',
+        stage,
+        resources: registered,
+        bindings: {},
+        actions: {},
+    }
+    const built = Effect.suspend(() => alchemy.uiKitWorker(full)).pipe(
+        Effect.provideService(Alchemy.Stage, stage),
+        Effect.provideService(Alchemy.Stack, stack as never)
+    )
+    const program = built as unknown as Effect.Effect<Record<string, unknown>>
+    const result = await Effect.runPromise(program)
+    const byType = (type: string) =>
+        Object.values(registered).filter((r) => r.Type === type)
+    return { result, registered, byType }
+}
+
+function workerOf(run: Awaited<ReturnType<typeof runOn>>) {
+    const found = Object.values(run.registered).find((r) =>
+        /Worker$/.test(r.Type)
+    )
+    if (!found) throw new Error('no Worker registered')
+    return found.Props
+}
+
+describe('uiKitWorker and uiKitMigrations', () => {
+    it('workersDev defaults to on for a PR stage and off on prod with a domain', async () => {
+        const pr = await runOn('pr-1', {})
+        expect(workerOf(pr).workersDev).toBe(true)
+        const prod = await runOn('prod', { domain: 'app.example.com' })
+        expect(workerOf(prod).workersDev).toBe(false)
+    })
+
+    it('uiKitWorker passes the default main and assets to the Worker', async () => {
+        const props = workerOf(await runOn('pr-1', {}))
+        expect(props.main).toBe('./dist/server/server.js')
+        expect(props.assets).toBe('./dist/client')
+        const custom = workerOf(
+            await runOn('pr-1', { main: './m.js', assets: './a' })
+        )
+        expect(custom.main).toBe('./m.js')
+        expect(custom.assets).toBe('./a')
+    })
+
+    it('a use binding is bound as-is and not created, while other bindings are created with stage names', async () => {
+        const twoStores = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            d1: { DB: { migrations: 'migrations' } },
+            r2: { FILES: {}, OWN: {} },
+            sessions: { database: 'DB' },
+        })
+        const own = { Type: 'own-bucket', Props: {} }
+        const appDir = fixtureAppDir()
+        const run = await runOn('pr-1', {
+            resources: twoStores,
+            appDir,
+            use: {
+                OWN: own,
+                DB: {
+                    Props: {
+                        migrations: alchemy.uiKitMigrations({
+                            appDir,
+                            resources: twoStores,
+                        }),
+                    },
+                },
+            } as unknown as Options['use'],
+        })
+        const worker = workerOf(run)
+        const env = worker.env as Record<string, unknown>
+        expect(env.OWN).toBe(own)
+        expect(run.registered.FILES?.Props.name).toBe('fixture-app-files-pr-1')
+        const created = Object.keys(run.registered).filter((k) =>
+            /FILES|OWN|DB/.test(k)
+        )
+        expect(created.some((k) => k.includes('FILES'))).toBe(true)
+        expect(created.some((k) => k.includes('OWN'))).toBe(false)
+        expect(created.some((k) => k.includes('DB'))).toBe(false)
+    })
+
+    it('the sessions database from use passes when it has the merged migrations folder', async () => {
+        const appDir = fixtureAppDir()
+        const dir = alchemy.uiKitMigrations({ appDir, resources })
+        for (const migrations of [dir, { dir }]) {
+            const run = await runOn('pr-1', {
+                appDir,
+                use: {
+                    DB: { Props: { migrations } },
+                } as unknown as Options['use'],
+            })
+            expect(workerOf(run).name).toBeDefined()
+        }
+    })
+
+    it('/alchemy exports uiKitWorker and uiKitMigrations', () => {
+        expect(typeof alchemy.uiKitWorker).toBe('function')
+        expect(typeof alchemy.uiKitMigrations).toBe('function')
+        expect(typeof alchemy.uiKitApp).toBe('function')
+    })
+
+    it("uiKitMigrations returns one folder with the kit's sessions migration and the app's", () => {
+        const appDir = fixtureAppDir()
+        const dir = alchemy.uiKitMigrations({ appDir, resources })
+        expect(typeof dir).toBe('string')
+        expect(readdirSync(dir).sort()).toEqual([
+            '0000-ui-kit-0001-sessions.sql',
+            '0001-plans.sql',
+        ])
+    })
+
+    it('fails when the sessions database came from use without migrationsDir', async () => {
+        const message = await failureOf('pr-1', {
+            use: { DB: {} } as unknown as Options['use'],
+        })
+        expect(message).toContain(
+            'uiKitWorker: the sessions database came from use, so give it migrationsDir: uiKitMigrations({ appDir, resources }).'
+        )
+    })
+
+    it('workersDev defaults to off on prod, so prod without a domain is unreachable', async () => {
+        const message = await failureOf('prod', {})
+        expect(message).toContain(
+            'uiKitWorker: prod has no domain and workersDev is off, so the Worker would be unreachable. Set domain or workersDev.'
+        )
+    })
+
+    it('rejects an env binding that clashes with a kit binding', async () => {
+        const options: Partial<Options> = { env: { DB: 'value' } }
+        const message = await failureOf('pr-1', options)
+        expect(message).toContain(
+            'uiKitWorker: env.DB clashes with a kit binding.'
+        )
+    })
+
+    it('uiKitWorker defaults main and assets, and uiKitApp is built on it', () => {
+        const dir = import.meta.dirname
+        const source = (file: string) => readFileSync(join(dir, file), 'utf8')
+        const defining = readdirSync(dir)
+            .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+            .map(source)
+            .find((text) => /function uiKitWorker\b/.test(text))
+        expect(defining).toBeDefined()
+        expect(defining).toContain("'./dist/server/server.js'")
+        expect(defining).toContain("'./dist/client'")
+        const app = source('app.ts')
+        expect(app).toMatch(/uiKitWorker\(\{[^}]*resources/s)
+        expect(app).not.toContain('Cloudflare.Worker(')
+    })
+
+    it('uiKitWorker returns the Worker and every resource it made by binding name', async () => {
+        const run = await runOn('pr-1', {})
+        expect(run.result.worker).toBeDefined()
+        expect(run.registered.DB?.Props.name).toBe('fixture-app-pr-1')
+        const db = run.result.DB as { Type: string } | undefined
+        expect(db).toBeDefined()
+        expect(run.byType(db?.Type ?? '')).toContain(db as never)
+    })
+
+    it('the rules guide no longer says uiKitApp turns on workers.dev on every stage', () => {
+        const guide = readFileSync(
+            resolve(import.meta.dirname, '../../docs/ui-kit-rules.md'),
+            'utf8'
+        )
+        expect(guide).not.toContain('on every stage today')
+    })
+})

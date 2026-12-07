@@ -16,7 +16,7 @@ Every decision must work on Cloudflare Workers, not only on Bun locally.
 | --- | --- | --- |
 | Hosting | Cloudflare Workers, Workers Static Assets for built files | Server code runs in workerd: no filesystem, no long-lived process, no per-request state at module level. Node APIs only through `nodejs_compat`. |
 | Plan | Workers Paid (owner, 2026-12-04) | CPU per request is still measured (`ui-kit measure-cpu`) and kept low. No module-scope warm-up render. Prerender what doesn't change per request. Keep the server bundle small. |
-| Infra as code | Alchemy 2 (`2.0.0-beta.87`, pinned exactly) through the kit's `uiKitApp` | Every resource and binding comes from one declaration, `src/resources.ts` (`defineResources`). Stages: `prod` and `pr-<n>` previews (destroyed on close). Only the deploy workflow deploys; no deploy script in `package.json`. The Alchemy CLI runs under Node (`bunx alchemy`, never `bunx --bun`). |
+| Infra as code | Alchemy 2 (`2.0.0-beta.87`, pinned exactly) through the kit's `uiKitApp`, or `uiKitWorker` inside an app-owned stack | Every resource and binding comes from one declaration, `src/resources.ts` (`defineResources`). Stages: `prod` and `pr-<n>` previews (destroyed on close). Only the deploy workflow deploys; no deploy script in `package.json`. The Alchemy CLI runs under Node (`bunx alchemy`, never `bunx --bun`). |
 | Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache | Server code reaches them through bindings provided per call as Effect services, so tests swap in fakes. |
 | Server logic | Effect 4 (`4.2.0`), server only | Zero Effect runtime in client chunks. Errors cross the wire as plain tagged JSON. |
 | UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin` 3.0.1) + the kit | Pinned exactly: the kit's hydration reset depends on Solid's internals. |
@@ -24,7 +24,7 @@ Every decision must work on Cloudflare Workers, not only on Bun locally.
 | Delivery | Strict CSP and `Referrer-Policy: no-referrer`; Cloudflare Web Analytics is the only third party | No inline script the CSP can't allow. A new third-party host needs the owner, and goes in the app's security table, `src/security.ts` (`defineSecurity({ cspHosts })`, exact `https://` origins only). |
 | Visitors | Pages make sense with JS off (agents, fetchers) | Server HTML is the real content; islands always have semantic fallbacks. |
 
-Not wired yet: prod's custom domain (planned under `foreverturbo.com`). `uiKitApp` turns on `workers.dev` on every stage today, and `site.ts` holds a placeholder origin.
+Not wired yet: prod's custom domain (planned under `foreverturbo.com`). `workers.dev` is on for `pr-<n>` previews and off on `prod`, so a `prod` deploy needs an app-owned stack that calls `uiKitWorker` with a `domain` (or `workersDev: true`); `uiKitApp` takes neither. `site.ts` holds a placeholder origin.
 
 ## Priority order
 

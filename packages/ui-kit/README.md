@@ -71,7 +71,7 @@ There is no bare import: every import names its layer. Each subpath is one folde
 | `/worker` | Worker | `createWorker`, `defineServerApp`: the request prelude, security headers and CSP, the 404 split, page status probes, the sessions cron |
 | `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
 | `/build` | Bun | The `ui-kit` command |
-| `/alchemy` | Node | `uiKitApp`: the Alchemy stack, stage naming (`prod`, `pr-<n>`), migrations |
+| `/alchemy` | Node | `uiKitWorker`, `uiKitMigrations`, `uiKitApp`, stage naming (`prod`, `pr-<n>`) |
 | `/test` | `bun test` | `story()`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
 
 Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `/migrations/*` (the kit's `sessions` table).
@@ -224,6 +224,8 @@ export default defineConfig({ plugins: [uiKit({ resources })] })
 export default uiKitApp({ resources, appDir: import.meta.dirname })
 ```
 
+`workers.dev` is on for `pr-<n>` previews and off on `prod`, which needs a `domain`: call `uiKitWorker({ resources, appDir, domain })` in the app's own `Alchemy.Stack`. It also takes `use` (the app's own D1/R2; a sessions database there needs `migrationsDir: uiKitMigrations({ appDir, resources })`), `env` and `workersDev`, and returns the Worker and every resource it made.
+
 **9. Scripts** (`package.json`):
 
 ```json
@@ -235,12 +237,12 @@ export default uiKitApp({ resources, appDir: import.meta.dirname })
 }
 ```
 
-- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects from the declaration (migrated on first use), and writes `.ui-kit/` (keep it out of git).
+- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); keep its `.ui-kit/` out of git.
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
-- `ui-kit preview [--port N]` runs the built Worker on local workerd with every binding.
+- `ui-kit preview [--port N]` runs the built Worker on local workerd.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
 - `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx`, `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make for you to make by hand.
-- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (what `ui-kit feature <name>` lists, minus files of a longer registered feature such as `<name>-detail`), the island and route entries whose thunks import them, the feature-list change, and every other file that would still import a removed file. `--remove --yes` does it; the importers are left for you to fix.
+- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (minus those of a longer registered feature such as `<name>-detail`), the island and route entries and feature-list change it would make, and every file that would still import a removed file. `--remove --yes` does it; you fix those importers.
 
 ## Files the player brings
 
@@ -254,14 +256,14 @@ A file dropped before the page is ready (before hydration) opens in the browser,
 
 ## The UI kit advocate
 
-The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each pointing at the part of the plan it's about and saying what to do instead. It knows nothing about the kit by heart: each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the kit version the app has installed.
+The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each saying what to do instead. It knows nothing about the kit by heart: each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the kit version the app has installed.
 
 ```bash
 bunx ui-kit advocate install          # copies it to .claude/agents/ui-kit-advocate.md
 bunx ui-kit advocate install --force  # replaces a copy that differs (after a kit upgrade)
 ```
 
-It never overwrites a different file without `--force`, and prints what it did. Claude Code loads it in new sessions. Then ask Claude Code to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`, which adds it when the repo depends on the kit.
+It never overwrites a different file without `--force`. Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
 
 ## Testing
 

@@ -5,6 +5,7 @@
  * and local runs can't drift. Node only (the Alchemy CLI runs under Node).
  */
 export { uiKitApp } from './app.ts'
+export { uiKitMigrations, uiKitWorker, type UsedResource } from './worker.ts'
 export { liveRoomsBindings } from './live-rooms.ts'
 export * from './migrations.ts'
 export * from './stage.ts'

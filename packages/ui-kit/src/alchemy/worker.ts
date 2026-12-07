@@ -1,0 +1,238 @@
+import { resolve } from 'node:path'
+
+import * as Cloudflare from '@alchemy.run/cloudflare'
+import * as Alchemy from 'alchemy'
+import { Stage } from 'alchemy'
+import * as Effect from 'effect/Effect'
+
+import { liveRoomsBindings } from './live-rooms.ts'
+import { assembleMigrations, GENERATED_DIR } from './migrations.ts'
+import { PRODUCTION_STAGE, stageResourceNames } from './stage.ts'
+import { cronsOf, durableObjectsOf, rateLimitsOf } from './wrangler-config.ts'
+
+import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
+
+/** An app-made D1 database or R2 bucket the kit's Worker binds as-is. */
+export type UsedResource = Cloudflare.D1.Database | Cloudflare.R2.Bucket
+
+/** Where the assembled migrations folder of one D1 binding lives. */
+function migrationsFolder({
+    appDir,
+    binding,
+}: {
+    appDir: string
+    binding: string
+}): string {
+    return resolve(appDir, GENERATED_DIR, 'migrations', binding)
+}
+
+/**
+ * The sessions database's merged migrations folder: the kit's `sessions`
+ * migration, then the app's. Give it to an app-made sessions database
+ * (`Cloudflare.D1.Database(..., { migrations: uiKitMigrations(...) })`)
+ * that is passed to `uiKitWorker` through `use`.
+ */
+export function uiKitMigrations({
+    appDir,
+    resources,
+}: {
+    readonly appDir: string
+    readonly resources: ResourcesDecl
+}): string {
+    const binding = resources.sessions?.database
+    if (binding === undefined) {
+        throw new Error('uiKitMigrations: resources declare no sessions.')
+    }
+    return (
+        assembleMigrations({ appDir, resources })[binding] ??
+        migrationsFolder({ appDir, binding })
+    )
+}
+
+/** The folder a D1 `migrations` prop points at (a path or `{ dir }`). */
+function migrationsDirOf(value: unknown): string | undefined {
+    if (typeof value === 'string') return value
+    if (typeof value === 'object' && value !== null && 'dir' in value) {
+        return typeof value.dir === 'string' ? value.dir : undefined
+    }
+    return undefined
+}
+
+/** The kit's non-storage bindings: Durable Objects, rate limits, live rooms. */
+function kitBindings(resources: ResourcesDecl): Cloudflare.WorkerBindingProps {
+    const env: Cloudflare.WorkerBindingProps = {}
+    for (const [binding, className] of durableObjectsOf(resources)) {
+        env[binding] = Cloudflare.DurableObject(className)
+    }
+    for (const [name, decl] of rateLimitsOf(resources)) {
+        env[name] = Cloudflare.RateLimit(name, {
+            namespaceId: decl.namespaceId,
+            simple: { limit: decl.limit, period: decl.period },
+        })
+    }
+    if (resources.liveRooms) {
+        Object.assign(env, liveRoomsBindings(resources.liveRooms))
+    }
+    return env
+}
+
+/** Why the options can't make a Worker, or `undefined`. */
+function optionProblem({
+    resources,
+    appDir,
+    use,
+    env,
+    kit,
+    stage,
+    domain,
+    workersDev,
+}: {
+    resources: ResourcesDecl
+    appDir: string
+    use: Readonly<Record<string, UsedResource>>
+    env: Cloudflare.WorkerBindingProps
+    kit: Cloudflare.WorkerBindingProps
+    stage: string
+    domain: Cloudflare.WorkerProps['domain']
+    workersDev: boolean
+}): string | undefined {
+    const storage = [
+        ...Object.keys(resources.d1 ?? {}),
+        ...Object.keys(resources.r2 ?? {}),
+    ]
+    const unknownUse = Object.keys(use).find((b) => !storage.includes(b))
+    if (unknownUse !== undefined) {
+        return `uiKitWorker: use.${unknownUse} is not a D1 or R2 binding in resources.`
+    }
+    const clash = Object.keys(env).find(
+        (name) => storage.includes(name) || name in kit
+    )
+    if (clash !== undefined) {
+        return `uiKitWorker: env.${clash} clashes with a kit binding.`
+    }
+    const sessions = resources.sessions?.database
+    if (sessions !== undefined && sessions in use) {
+        const props: object | undefined = use[sessions]?.Props
+        const given = migrationsDirOf(
+            props && 'migrations' in props ? props.migrations : undefined
+        )
+        const merged = migrationsFolder({ appDir, binding: sessions })
+        if (given === undefined || resolve(appDir, given) !== merged) {
+            return 'uiKitWorker: the sessions database came from use, so give it migrationsDir: uiKitMigrations({ appDir, resources }).'
+        }
+    }
+    if (stage === PRODUCTION_STAGE && !workersDev && !domain) {
+        return 'uiKitWorker: prod has no domain and workersDev is off, so the Worker would be unreachable. Set domain or workersDev.'
+    }
+    return undefined
+}
+
+/**
+ * The kit's Worker inside an app-owned `Alchemy.Stack`, beside the app's
+ * other Workers: every D1 database and R2 bucket in `resources` (made with
+ * the kit's stage names, unless the app passes its own in `use`), the
+ * Durable Objects, rate limits, live rooms, crons (with the sessions
+ * cleanup) and Workers Cache, then the Worker with all of them in its `env`
+ * plus the app's `env`. `workersDev` defaults to off on `prod` and on for
+ * PR previews. Returns the Worker and every resource it made, by binding.
+ *
+ * @example
+ * ```ts
+ * // alchemy.run.ts
+ * export default Alchemy.Stack('armory', { providers, state },
+ *     Effect.gen(function* () {
+ *         const DB = yield* Cloudflare.D1.Database('DB', {
+ *             name: 'armory',
+ *             migrations: uiKitMigrations({ appDir, resources }),
+ *         }).pipe(Alchemy.RemovalPolicy.protect(true))
+ *         const { worker } = yield* uiKitWorker({
+ *             resources, appDir, use: { DB }, domain: 'armory.example.com',
+ *         })
+ *         return { url: worker.url }
+ *     })
+ * )
+ * ```
+ */
+export function uiKitWorker({
+    resources,
+    appDir,
+    main = './dist/server/server.js',
+    assets = './dist/client',
+    use = {},
+    domain,
+    workersDev,
+    env = {},
+}: {
+    readonly resources: ResourcesDecl
+    /** The app's folder (where its migrations are; `import.meta.dirname` in `alchemy.run.ts`). */
+    readonly appDir: string
+    readonly main?: string
+    readonly assets?: string
+    /** App-made D1 databases and R2 buckets, by binding name, used as-is. */
+    readonly use?: Readonly<Record<string, UsedResource>>
+    readonly domain?: Cloudflare.WorkerProps['domain']
+    /** Serve on `workers.dev`. Defaults to `false` on `prod`, `true` elsewhere. */
+    readonly workersDev?: boolean
+    /** Extra bindings, merged with the kit's. A name clash fails. */
+    readonly env?: Cloudflare.WorkerBindingProps
+}) {
+    return Effect.gen(function* () {
+        const problems = resourceProblems(resources)
+        if (problems.length > 0) {
+            throw new Error(`uiKitWorker: ${problems.join('; ')}`)
+        }
+        const stage = yield* Stage
+        const production = stage === PRODUCTION_STAGE
+        const reachable = workersDev ?? !production
+        const kit = kitBindings(resources)
+        const problem = optionProblem({
+            resources,
+            appDir,
+            use,
+            env,
+            kit,
+            stage,
+            domain,
+            workersDev: reachable,
+        })
+        if (problem !== undefined) throw new Error(problem)
+        const migrations = assembleMigrations({ appDir, resources })
+        const names = stageResourceNames({
+            name: resources.name,
+            d1: Object.keys(resources.d1 ?? {}),
+            r2: Object.keys(resources.r2 ?? {}),
+            stage,
+        })
+        const made: Record<string, UsedResource> = {}
+        for (const binding of Object.keys(resources.d1 ?? {})) {
+            if (binding in use) continue
+            made[binding] = yield* Cloudflare.D1.Database(binding, {
+                name: names.d1[binding] ?? binding,
+                migrations: migrations[binding],
+            }).pipe(Alchemy.RemovalPolicy.protect(production))
+        }
+        for (const binding of Object.keys(resources.r2 ?? {})) {
+            if (binding in use) continue
+            made[binding] = yield* Cloudflare.R2.Bucket(binding, {
+                name: names.r2[binding] ?? binding,
+                // A non-empty bucket refuses to be destroyed without it.
+                forceDestroy: !production,
+            }).pipe(Alchemy.RemovalPolicy.protect(production))
+        }
+        const worker = yield* Cloudflare.Worker('Worker', {
+            name: names.worker,
+            main,
+            assets,
+            compatibility: {
+                date: resources.compatibility.date,
+                flags: [...resources.compatibility.flags],
+            },
+            workersDev: reachable,
+            ...(domain === undefined ? {} : { domain }),
+            ...(resources.readCache ? { cache: { enabled: true } } : {}),
+            crons: cronsOf(resources),
+            env: { ...env, ...kit, ...use, ...made },
+        })
+        return { worker, ...kit, ...made }
+    })
+}
