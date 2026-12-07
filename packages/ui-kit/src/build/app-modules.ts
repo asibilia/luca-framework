@@ -1,16 +1,24 @@
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import type { SiteHead } from '../logic/head.ts'
 import type { ResourcesDecl } from '../logic/resources.ts'
 import type { RouteTable } from '../logic/route-table.ts'
+import {
+    DEFAULT_SECURITY,
+    defineSecurity,
+    type SecuritySpec,
+    type SecurityTable,
+} from '../logic/security.ts'
 import type { SitemapProviders } from '../logic/seo.ts'
 
 /**
  * The app's tables, loaded by the `ui-kit` command (under Bun) from their
  * fixed places in a layer-first app: `src/routes.ts` (`routes`),
- * `src/site.ts` (`siteHead`), `src/sitemap-sources.ts` (`sitemapSources`)
- * and `src/resources.ts` (`resources`). Pure data modules: loading them
+ * `src/site.ts` (`siteHead`), `src/sitemap-sources.ts` (`sitemapSources`),
+ * `src/resources.ts` (`resources`) and the optional `src/security.ts`
+ * (`security`). Pure data modules: loading them
  * runs no page, island or server code (pages are thunks).
  */
 
@@ -39,6 +47,21 @@ export async function loadResources(appDir: string): Promise<ResourcesDecl> {
         await load(appDir, 'src/resources.ts'),
         'resources',
         'src/resources.ts'
+    )
+}
+
+/**
+ * The app's security table (`src/security.ts`, `security`), checked by
+ * `defineSecurity`; the kit defaults when the app has no such file.
+ */
+export async function loadSecurity(appDir: string): Promise<SecurityTable> {
+    if (!existsSync(resolve(appDir, 'src/security.ts'))) return DEFAULT_SECURITY
+    return defineSecurity(
+        exportOf<SecuritySpec>(
+            await load(appDir, 'src/security.ts'),
+            'security',
+            'src/security.ts'
+        )
     )
 }
 

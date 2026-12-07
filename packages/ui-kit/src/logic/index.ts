@@ -250,6 +250,14 @@ export {
     type RateLimitDecl,
     type ResourcesDecl,
 } from './resources.ts'
+export {
+    DEFAULT_SECURITY,
+    defineSecurity,
+    type CspHostList,
+    type CspHosts,
+    type SecuritySpec,
+    type SecurityTable,
+} from './security.ts'
 export type {
     FieldErrorShape,
     RateLimitedError,

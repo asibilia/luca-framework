@@ -199,6 +199,20 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
+**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })`; `ui-kit prerender` imports the same file, so SSR and prerendered pages send the same policy. Without the file, both use the kit defaults.
+
+```ts
+export const security = defineSecurity({
+    cspHosts: { img: ['https://images.example.com'] },
+    wasm: false,
+    blobWorkers: false,
+})
+```
+
+- `cspHosts` has six optional lists: `script`, `connect`, `img`, `style`, `font` and `frame` (`frame-src`; `frame-ancestors 'none'` stays). Each list is added to the kit defaults: `'self'` everywhere, Cloudflare Web Analytics in `script` and `connect`, and `data:` in `img` and `font`.
+- Each entry is an exact `https://` origin (`connect` also takes `wss://`). A wildcard, a bare scheme or a path fails `defineSecurity`. A new host needs the owner's approval.
+- `wasm: true` adds `'wasm-unsafe-eval'` to `script-src`; `blobWorkers: true` adds `blob:` to `worker-src`. Both default to `false`; every policy has `worker-src 'self'`.
+
 **8. Vite and Alchemy.**
 
 ```ts
@@ -221,7 +235,7 @@ export default uiKitApp({ resources, appDir: import.meta.dirname })
 ```
 
 - `vite dev` serves the app with local D1, R2, rate limits and Durable Objects from the declaration (migrated on first use), and writes `.ui-kit/` (keep it out of git).
-- `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
+- `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
 - `ui-kit preview [--port N]` runs the built Worker on local workerd with every binding.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
 - `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx`, `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make for you to make by hand.

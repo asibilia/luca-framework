@@ -11,7 +11,12 @@ export {
     shippedAdvocate,
     type AdvocateInstall,
 } from './advocate.ts'
-export { loadResources, loadRoutes, loadSeoTables } from './app-modules.ts'
+export {
+    loadResources,
+    loadRoutes,
+    loadSecurity,
+    loadSeoTables,
+} from './app-modules.ts'
 export { checkApp, migrationNameProblems } from './check.ts'
 export { main } from './cli.ts'
 export {

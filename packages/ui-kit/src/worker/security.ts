@@ -4,21 +4,45 @@
  * them.
  */
 
-/**
- * Third-party hosts a page may load scripts from and connect to. The kit's
- * default is Cloudflare Web Analytics only (the beacon script and where it
- * reports). An app lists any other host in one place (its server app's
- * `cspHosts`), and only with the owner's approval.
- */
-export interface CspHosts {
-    readonly script: readonly string[]
-    readonly connect: readonly string[]
-}
+import {
+    DEFAULT_SECURITY,
+    type CspHosts,
+    type SecurityTable,
+} from '../logic/security.ts'
 
-/** Cloudflare Web Analytics: the only third party by default. */
-export const DEFAULT_CSP_HOSTS: CspHosts = {
+export type { CspHosts } from '../logic/security.ts'
+
+/** Every host list, filled in. */
+export type ResolvedCspHosts = Required<CspHosts>
+
+/**
+ * Cloudflare Web Analytics (the beacon script and where it reports): the
+ * only third party by default. An app's `src/security.ts` lists any other
+ * host, added to these, and only with the owner's approval.
+ */
+export const DEFAULT_CSP_HOSTS: ResolvedCspHosts = {
     script: ['https://static.cloudflareinsights.com'],
     connect: ['https://cloudflareinsights.com'],
+    img: [],
+    style: [],
+    font: [],
+    frame: [],
+}
+
+/** The security table's host lists added to the kit defaults. */
+export function cspHostsOf(security: SecurityTable): ResolvedCspHosts {
+    const app = security.cspHosts
+    const merged = (list: keyof CspHosts) => [
+        ...new Set([...DEFAULT_CSP_HOSTS[list], ...(app[list] ?? [])]),
+    ]
+    return {
+        script: merged('script'),
+        connect: merged('connect'),
+        img: merged('img'),
+        style: merged('style'),
+        font: merged('font'),
+        frame: merged('frame'),
+    }
 }
 
 /** The asset file a prerendered path is written to (`/docs` → `docs.html`). */
@@ -50,36 +74,59 @@ export type InlinePolicy =
  * `style-src` takes the nonce and `style-src-attr 'unsafe-inline'` allows
  * the UI kit's `style` attributes (BarChart widths), which nonces and
  * hashes can't cover.
+ *
+ * `security` is the app's table (`src/security.ts`; default: the kit's):
+ * its host lists are added to the kit defaults, `wasm` adds
+ * `'wasm-unsafe-eval'` to `script-src` and `blobWorkers` adds `blob:` to
+ * `worker-src`. `hosts` replaces the merged lists outright (a list left
+ * out is empty).
  */
 export function contentSecurityPolicy({
     policy,
-    hosts = DEFAULT_CSP_HOSTS,
+    security = DEFAULT_SECURITY,
+    hosts = cspHostsOf(security),
 }: {
     readonly policy: InlinePolicy
+    readonly security?: SecurityTable
     readonly hosts?: CspHosts
 }): string {
     const scriptSources =
         policy._tag === 'Nonce'
             ? [`'nonce-${policy.nonce}'`]
             : policy.scriptHashes
+    const styleHosts = hosts.style ?? []
     const styleDirectives =
         policy._tag === 'Nonce'
             ? [
-                  `style-src 'self' 'nonce-${policy.nonce}'`,
+                  [
+                      "style-src 'self'",
+                      `'nonce-${policy.nonce}'`,
+                      ...styleHosts,
+                  ].join(' '),
                   "style-src-attr 'unsafe-inline'",
               ]
-            : ["style-src 'self' 'unsafe-inline'"]
+            : [["style-src 'self' 'unsafe-inline'", ...styleHosts].join(' ')]
+    const frameHosts = hosts.frame ?? []
     return [
         "default-src 'self'",
         "base-uri 'none'",
         "object-src 'none'",
         "frame-ancestors 'none'",
         "form-action 'self'",
-        ["script-src 'self'", ...scriptSources, ...hosts.script].join(' '),
+        [
+            "script-src 'self'",
+            ...scriptSources,
+            ...(security.wasm ? ["'wasm-unsafe-eval'"] : []),
+            ...(hosts.script ?? []),
+        ].join(' '),
         ...styleDirectives,
-        "img-src 'self' data:",
-        "font-src 'self'",
-        ["connect-src 'self'", ...hosts.connect].join(' '),
+        ["img-src 'self' data:", ...(hosts.img ?? [])].join(' '),
+        ["font-src 'self' data:", ...(hosts.font ?? [])].join(' '),
+        ["connect-src 'self'", ...(hosts.connect ?? [])].join(' '),
+        ...(frameHosts.length > 0
+            ? [["frame-src 'self'", ...frameHosts].join(' ')]
+            : []),
+        security.blobWorkers ? "worker-src 'self' blob:" : "worker-src 'self'",
     ].join('; ')
 }
 

@@ -36,6 +36,7 @@ const ROOT_BROWSER_FILES = [
     'islands.ts',
     'live-rooms.ts',
     'site.ts',
+    'security.ts',
     'app.tsx',
     'document.tsx',
     'entry-client.tsx',

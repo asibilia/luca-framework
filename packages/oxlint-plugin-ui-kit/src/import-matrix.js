@@ -155,7 +155,7 @@ export const MATRIX = {
             'server/programs': VALUE,
             'server/services': VALUE,
             'server-root': VALUE,
-            ...tables(VALUE, ['live-rooms', 'resources']),
+            ...tables(VALUE, ['live-rooms', 'resources', 'security']),
         },
         kit: ['server', 'live/server'],
     },

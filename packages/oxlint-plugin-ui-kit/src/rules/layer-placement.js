@@ -14,7 +14,8 @@ import { filenameOf } from '../ast.js'
  * file under the app's `src/` (the nearest `src/` in its path) is:
  *
  * - a root table (`routes.ts`, `islands.ts`, `live-rooms.ts`,
- *   `resources.ts`, `site.ts`, `sitemap-sources.ts`) or an allowed root file
+ *   `resources.ts`, `security.ts`, `site.ts`, `sitemap-sources.ts`) or an
+ *   allowed root file
  *   (`app.tsx`, `document.tsx`, `entry-client.tsx`, `entry-server.tsx`,
  *   `env.d.ts`); or `src/server/layer.ts`, `room-hooks.ts`, `bindings.ts`;
  * - or in a layer folder whose suffix it carries: `lib/` plain `.ts` (or

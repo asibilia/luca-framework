@@ -21,7 +21,7 @@ Every decision must work on Cloudflare Workers, not only on Bun locally.
 | Server logic | Effect 4 (`4.2.0`), server only | Zero Effect runtime in client chunks. Errors cross the wire as plain tagged JSON. |
 | UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin` 3.0.1) + the kit | Pinned exactly: the kit's hydration reset depends on Solid's internals. |
 | Tooling | Bun, Vite 8, TypeScript 7, oxlint, oxfmt | `bunfig.toml`'s `minimumReleaseAge` applies to every new dependency. |
-| Delivery | Strict CSP and `Referrer-Policy: no-referrer`; Cloudflare Web Analytics is the only third party | No inline script the CSP can't allow. A new third-party host needs the owner, and goes in `defineServerApp({ cspHosts })`. |
+| Delivery | Strict CSP and `Referrer-Policy: no-referrer`; Cloudflare Web Analytics is the only third party | No inline script the CSP can't allow. A new third-party host needs the owner, and goes in the app's security table, `src/security.ts` (`defineSecurity({ cspHosts })`, exact `https://` origins only). |
 | Visitors | Pages make sense with JS off (agents, fetchers) | Server HTML is the real content; islands always have semantic fallbacks. |
 
 Not wired yet: prod's custom domain (planned under `foreverturbo.com`). `uiKitApp` turns on `workers.dev` on every stage today, and `site.ts` holds a placeholder origin.
@@ -70,7 +70,7 @@ Not wired yet: prod's custom domain (planned under `foreverturbo.com`). `uiKitAp
 - **Reads never write.** A GET-shaped read (page render, query, poll) doesn't write to D1 or R2. Writes happen only in mutations. That is also what makes speculative prefetch safe.
 - **Unknown paths.** A page path missing from the table gets the table's `NotFound` page, status 404, no data queries. Asset-shaped paths and unknown `/_server/*` ids get a short static 404 with no render. Worker and `vite dev` share one classifier.
 - **Hashed build assets** are served `Cache-Control: public, max-age=31536000, immutable`.
-- **CSP.** Per-request pages use a nonce; prerendered pages use script hashes written into `_headers` at build. No `'unsafe-inline'` for scripts.
+- **CSP.** Per-request pages use a nonce; prerendered pages use script hashes written into `_headers` at build. No `'unsafe-inline'` for scripts. Both build their policy from the app's `src/security.ts` (`defineSecurity({ cspHosts, wasm, blobWorkers })`), or the kit defaults without it.
 - **Prerender** pages that don't change per request (`render: "prerender"`). Per-request SSR is for pages that need it.
 - **Live updates** use a Durable Object channel or a live room, not polling.
 - **Client-only code** (lazy islands, CodeMirror, `?raw` sources) never lands in the server bundle or the shared client entry.

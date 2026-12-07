@@ -9,7 +9,6 @@ import {
 } from './page-routes.ts'
 import { pageStatus, type StatusProbes } from './page-status.ts'
 import { prepareRequest, type Prelude } from './request-prelude.ts'
-import type { CspHosts } from './security.ts'
 
 import {
     DEFAULT_SESSIONS_CRON,
@@ -17,6 +16,7 @@ import {
     type ResourcesDecl,
 } from '../logic/resources.ts'
 import type { RouteTable } from '../logic/route-table.ts'
+import type { SecurityTable } from '../logic/security.ts'
 import { bindingsOf } from '../server/bindings.ts'
 import type { CallServices, Runner } from '../server/run.ts'
 import type { Sessions } from '../server/session.ts'
@@ -37,8 +37,11 @@ export interface ServerApp<R> {
     readonly signIn?: SignInSpec
     /** Page status probes by route tag (a missing primary record makes the page a 404). */
     readonly status?: StatusProbes<R | CallServices>
-    /** Third-party hosts for the CSP (default: Cloudflare Web Analytics only). */
-    readonly cspHosts?: CspHosts
+    /**
+     * The app's security table (`src/security.ts`, `defineSecurity`): the
+     * CSP's extra hosts, WASM and blob workers (default: the kit's).
+     */
+    readonly security?: SecurityTable
     /** Cron jobs (`resources.crons`), each run with the Worker `env`. */
     readonly jobs?: readonly {
         readonly cron: string

@@ -2,7 +2,7 @@ import { access, readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { loadRoutes } from './app-modules.ts'
+import { loadRoutes, loadSecurity } from './app-modules.ts'
 
 import { prerenderedPathsOf } from '../logic/route-table.ts'
 import {
@@ -12,7 +12,6 @@ import {
     prerenderedFile,
     SEO_FILE_HEADERS,
     scriptHashes,
-    type CspHosts,
 } from '../worker/security.ts'
 
 /**
@@ -22,7 +21,7 @@ import {
  * Worker (`dist/prerender/server/server.js`; the deployed Worker stubs those
  * pages out) into the deployed client assets, and writes
  * `dist/client/_headers`: each page's CSP (its inline scripts' SHA-256
- * hashes), the headers every asset carries, and a year's `immutable`
+ * hashes, and the app's `src/security.ts` options), the headers every asset carries, and a year's `immutable`
  * caching for the hashed `/assets/*`.
  *
  * The two builds name their client entry differently (the Solid plugin
@@ -98,17 +97,13 @@ function isWorkerModule(value: unknown): value is WorkerModule {
     return typeof fetch === 'function'
 }
 
-export async function prerender({
-    appDir,
-    cspHosts,
-}: {
-    appDir: string
-    cspHosts?: CspHosts
-}): Promise<void> {
+export async function prerender({ appDir }: { appDir: string }): Promise<void> {
     const CLIENT_DIR = resolve(appDir, 'dist/client')
     const PRERENDER_DIR = resolve(appDir, 'dist/prerender')
     const SERVER_ENTRY = resolve(PRERENDER_DIR, 'server/server.js')
     const routes = await loadRoutes(appDir)
+    // The same table the Worker's SSR pages use (kit defaults without it).
+    const security = await loadSecurity(appDir)
     const loaded: unknown = await import(pathToFileURL(SERVER_ENTRY).href)
     if (!isWorkerModule(loaded)) {
         throw new Error(`${SERVER_ENTRY} has no default { fetch } export`)
@@ -160,7 +155,7 @@ export async function prerender({
                 _tag: 'Hashes',
                 scriptHashes: await scriptHashes(html),
             },
-            hosts: cspHosts,
+            security,
         })
         const file = resolve(CLIENT_DIR, prerenderedFile(path))
         await writeFile(file, html, 'utf8')

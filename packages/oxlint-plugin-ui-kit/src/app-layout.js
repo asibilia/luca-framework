@@ -70,6 +70,7 @@ export const TABLES = new Set([
     'islands',
     'live-rooms',
     'resources',
+    'security',
     'site',
     'sitemap-sources',
 ])

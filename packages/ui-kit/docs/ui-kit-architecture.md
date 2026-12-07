@@ -46,7 +46,7 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | Sitemap, robots | From the table at build (`ui-kit seo-files`); param routes need a provider in `sitemap-sources.ts`. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
-| Third-party widget | An island, plus an owner-approved host in `defineServerApp({ cspHosts })`. |
+| Third-party widget | An island, plus an owner-approved host in `src/security.ts` (`defineSecurity({ cspHosts })`: `script`, `connect`, `img`, `style`, `font`, `frame`, each added to the kit defaults). |
 
 ## Data flow
 
