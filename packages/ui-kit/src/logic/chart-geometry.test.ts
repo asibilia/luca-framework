@@ -1,9 +1,16 @@
-import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
+
+import { describe, expect, it } from 'bun:test'
 
 import * as logic from './index.ts'
 
-const { bandScale, linePath, linearScale, niceTicks, polarPoint, polygonPath, stackMarks } = logic
+const bandScale = logic.bandScale
+const linePath = logic.linePath
+const linearScale = logic.linearScale
+const niceTicks = logic.niceTicks
+const polarPoint = logic.polarPoint
+const polygonPath = logic.polygonPath
+const stackMarks = logic.stackMarks
 
 describe('chart geometry helpers', () => {
     it('exports every helper from /logic', () => {
@@ -16,7 +23,8 @@ describe('chart geometry helpers', () => {
             'polarPoint',
             'polygonPath',
         ]) {
-            expect(typeof (logic as Record<string, unknown>)[name]).toBe('function')
+            const value = (logic as Record<string, unknown>)[name]
+            expect(typeof value).toBe('function')
         }
     })
 
@@ -28,13 +36,17 @@ describe('chart geometry helpers', () => {
     })
 
     it('bandScale splits the range into equal bands by id', () => {
-        const scale = bandScale({ domain: ['a', 'b'], range: [0, 100], padding: 0 })
+        const scale = bandScale({
+            domain: ['a', 'b'],
+            range: [0, 100],
+            padding: 0,
+        })
         expect(scale.bandwidth).toBe(50)
         expect(scale.start('a')).toBe(0)
         expect(scale.start('b')).toBe(50)
     })
 
-    it('niceTicks returns ticks with an id, a position and a formatted label', () => {
+    it('niceTicks returns ticks with id, position and formatted label', () => {
         const ticks = niceTicks({ domain: [0, 2000], count: 5 })
         expect(ticks.length).toBeGreaterThan(1)
         expect(ticks[0]!.at).toBe(0)
@@ -71,10 +83,11 @@ describe('chart geometry helpers', () => {
         expect(first).toMatchObject({ x: 0, width: 50, height: 20, y: 80 })
         const second = marks.find((m) => m.series === 's2' && m.x === 0)!
         expect(second).toMatchObject({ height: 30, y: 50 })
-        expect(stackMarks(input).map((m) => m.id)).toEqual(marks.map((m) => m.id))
+        const again = stackMarks(input)
+        expect(again.map((m) => m.id)).toEqual(marks.map((m) => m.id))
     })
 
-    it('linePath returns an SVG d string rounded to the given precision', () => {
+    it('linePath returns an SVG d string rounded to the precision', () => {
         const d = linePath({
             points: [
                 { x: 1.234, y: 5.678 },
@@ -86,10 +99,11 @@ describe('chart geometry helpers', () => {
     })
 
     it('polarPoint and polygonPath give radar points and a closed path', () => {
-        const top = polarPoint({ center: { x: 50, y: 50 }, radius: 40, angle: 0 })
+        const center = { x: 50, y: 50 }
+        const top = polarPoint({ center, radius: 40, angle: 0 })
         expect(top.x).toBeCloseTo(50, 5)
         expect(top.y).toBeCloseTo(10, 5)
-        const right = polarPoint({ center: { x: 50, y: 50 }, radius: 40, angle: Math.PI / 2 })
+        const right = polarPoint({ center, radius: 40, angle: Math.PI / 2 })
         expect(right.x).toBeCloseTo(90, 5)
         expect(right.y).toBeCloseTo(50, 5)
         const d = polygonPath({
@@ -105,7 +119,8 @@ describe('chart geometry helpers', () => {
     })
 
     it('keeps the geometry source free of Solid and DOM', () => {
-        const source = readFileSync(new URL('./chart-geometry.ts', import.meta.url), 'utf8')
+        const url = new URL('./chart-geometry.ts', import.meta.url)
+        const source = readFileSync(url, 'utf8')
         expect(source).not.toMatch(/from ['"]solid-js/)
         expect(source).not.toMatch(/\b(document|window|HTMLElement)\b/)
     })
