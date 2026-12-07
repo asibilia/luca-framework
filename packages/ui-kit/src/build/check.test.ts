@@ -61,6 +61,41 @@ describe('checkApp: the security table', () => {
     })
 })
 
+describe('checkApp: Image hosts', () => {
+    const view = [
+        "import { Image } from '@alecsibilia/ui-kit/ui'",
+        'export function ArtView() {',
+        '    return <Image src="https://cdn.example.com/art.png" alt="Art" width={8} height={8} />',
+        '}',
+        '',
+    ].join('\n')
+
+    async function imageProblems(security: string): Promise<string[]> {
+        const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-check-image-'))
+        try {
+            mkdirSync(join(appDir, 'src/views'), { recursive: true })
+            writeFileSync(join(appDir, 'src/security.ts'), security)
+            writeFileSync(join(appDir, 'src/views/art.view.tsx'), view)
+            return (await checkApp(appDir)).filter((p) =>
+                p.startsWith('Image src')
+            )
+        } finally {
+            rmSync(appDir, { recursive: true, force: true })
+        }
+    }
+
+    it('fails an Image whose src literal is on a host that is not in the img hosts', async () => {
+        expect(await imageProblems('export const security = {}\n')).toEqual([
+            `Image src "https://cdn.example.com/art.png" is on a host that isn't in the app's img hosts (src/security.ts).`,
+        ])
+        expect(
+            await imageProblems(
+                "export const security = { cspHosts: { img: ['https://cdn.example.com'] } }\n"
+            )
+        ).toEqual([])
+    })
+})
+
 describe('migration names', () => {
     it('flags camelCase tables and columns (CREATE TABLE and ADD COLUMN), not constraints or comments', () => {
         expect(

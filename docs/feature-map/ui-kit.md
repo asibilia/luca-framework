@@ -17,6 +17,17 @@ Tests:
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`
 - `packages/ui-kit/src/view/file-commands.test.ts` (the file Commands `readFile` and `openFilePicker`, and the page-wide `fileDrop` subscription, through `packages/ui-kit/testing/file-commands.probe.ts`)
 
+## Kit static parts
+
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` is checked by tsc from `static-parts.test.ts`.
+
+Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
+
+Tests:
+
+- `packages/ui-kit/src/ui/static-parts.test.ts`
+- `packages/ui-kit/src/build/check.test.ts` (the Image host check)
+
 ## Queries and mutations
 
 The kit scope: the shared query cache, outcome channel and invalidations, `listen` and `refetch`. A query read is shared between views, `QueryOk` updates in place on the client and renders on the server, and query reads keep stable hydration ids.

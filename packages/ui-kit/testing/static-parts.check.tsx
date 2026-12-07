@@ -1,0 +1,18 @@
+import { Icon, Image } from '../src/ui/index.ts'
+
+/**
+ * Type probe for the kit's static parts: `tsc -p packages/ui-kit` must pass,
+ * so every `@ts-expect-error` line below must really be a type error.
+ */
+export const probes = [
+    <Image src="/a.png" alt="A" width={1} height={1} />,
+    // @ts-expect-error alt is required
+    <Image src="/a.png" width={1} height={1} />,
+    // @ts-expect-error width is required
+    <Image src="/a.png" alt="A" height={1} />,
+    // @ts-expect-error height is required
+    <Image src="/a.png" alt="A" width={1} />,
+    // @ts-expect-error not one of the kit's icon names
+    <Icon name="banana" />,
+    <Icon name="chevron-left" />,
+]
