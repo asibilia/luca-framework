@@ -141,7 +141,14 @@ with a page of its own is listed in the [README](../README.md).
 | `skills/luca-retro/` | The `/luca-retro` skill (#514): its `SKILL.md`, and `scripts/retro-summary.ts`, which sums up what went wrong in finished runs, from their journals, and the patterns that repeat across them. See "Looking back at a run". |
 | `skills/luca-pr-prep/` | The `/luca-pr-prep` skill (#738): its `SKILL.md`, `references/` (the story format field by field, and an example story), and `scripts/pr-story.js`, the helper that checks, saves, loads, and gives the status of a story. The helper is a bundle of `src/story/`, built by `scripts/build-pr-story.ts`. See [The PR story](pr-story.md). |
 | `skills/luca-pr-address/` | The `/luca-pr-address` skill (#740): its `SKILL.md`, `references/workflow-script.md` (the script that judges each finding and acts file by file, and enforces the owner rule and the deferral cap), and `scripts/fetch-findings.ts`, which reads a PR's line comments, review texts, and check run annotations into one list, with the shaping in `scripts/pr-findings.ts` and, in `scripts/summary-cover.ts`, which findings a summary comment answers and the check a summary passes before it is posted. The other pages in `references/` hold the detail of single stages. See [Addressing a review](pr-address.md). |
-| `skills/luca-spec-check/` | The `/luca-spec-check` skill (#678): its `SKILL.md`, and `scripts/spec-bundle.ts`, which prints a spec, its tickets in order, and the repo's rule files, glossary and ADRs as one bundle for the skill's three fresh readers (Comprehension, Readiness, Codebase). The skill merges their findings into one report and posts it on the spec issue only after a yes. |
+| `skills/luca-spec-check/` | The `/luca-spec-check` skill (#678): its `SKILL.md`, and `scripts/spec-bundle.ts`, which prints a spec, its tickets in order, the repo's rule files, glossary and ADRs, and which advocates apply (#846: the UI kit advocate when a `package.json` depends on `@alecsibilia/ui-kit`, the product advocate when `docs/product-brief.md` exists) as one bundle for the skill's three fresh readers (Comprehension, Readiness, Codebase) and those advocates. The skill merges their findings into one report, each tagged with its reviewer, and posts it on the spec issue only after a yes. |
+| `skills/luca-product-brief/` | The `/luca-product-brief` skill (#846): its `SKILL.md`. It reads the repo's docs, interviews the owner on goals, users, what must not break and non-goals, and writes `docs/product-brief.md` after a yes. |
+
+## `agents/`
+
+| Module | What it does |
+| --- | --- |
+| `agents/luca-product-advocate.md` | The product advocate (#846), a read-only Claude Code subagent, the same in every repo: it reviews a plan against the repo's `docs/product-brief.md`, read fresh each run, and reports blockers then questions, each with what to do instead. `luca init` copies it to `~/.claude/agents/` (`src/cli/luca-agents.ts`). |
 
 ## `src/story/`
 

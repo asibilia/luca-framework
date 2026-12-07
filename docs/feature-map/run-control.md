@@ -70,7 +70,7 @@ Tests:
 
 ## A cold read of a spec
 
-The `/luca-spec-check` skill gathers a spec and its tickets and hands them to three fresh, read-only readers before the owner adds `ready-for-agent`, shows one report, and posts it on the spec issue only after a yes.
+The `/luca-spec-check` skill gathers a spec and its tickets and hands them to three fresh, read-only readers, plus the advocates that apply (the UI kit advocate when the repo depends on the kit, the product advocate when it has `docs/product-brief.md`), before the owner adds `ready-for-agent`, shows one report, and posts it on the spec issue only after a yes.
 
 Reached by: `/luca-spec-check [spec issue number]` in Claude Code.
 
@@ -78,6 +78,16 @@ Tests:
 
 - `packages/engine/skills/luca-spec-check/skill-text.test.ts`
 - `packages/engine/skills/luca-spec-check/scripts/spec-bundle.test.ts`
+
+## The product brief and the product advocate
+
+The `/luca-product-brief` skill reads the repo's docs, interviews the owner briefly, and writes `docs/product-brief.md`: the product's goals, users, what must not break, and non-goals. The product advocate (`luca-product-advocate`, installed by `luca init`) reviews a plan against that brief, and `/luca-spec-check` runs it when the brief exists.
+
+Reached by: `/luca-product-brief` in Claude Code, then the `luca-product-advocate` subagent or `/luca-spec-check [spec issue number]`.
+
+Tests:
+
+- `packages/engine/skills/luca-product-brief/skill-text.test.ts`
 
 ## Crash recovery and resume
 

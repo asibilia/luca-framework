@@ -36,6 +36,7 @@ describe('the luca-spec-check skill', () => {
             'spec check',
             'cold read',
             'goldfish',
+            'run the advocates',
         ]) {
             expect(description).toContain(phrase)
         }
@@ -51,6 +52,18 @@ describe('the luca-spec-check skill', () => {
         for (const reader of ['Comprehension', 'Readiness', 'Codebase']) {
             expect(skill).toContain(reader)
         }
+    })
+
+    test('it runs each advocate only when the bundle says it applies, fresh, from its own file (#846)', () => {
+        expect(skill).toContain('`UI kit advocate: yes`')
+        expect(skill).toContain('`Product advocate: yes`')
+        expect(skill).toContain('`ui-kit-advocate` subagent')
+        expect(skill).toContain('`luca-product-advocate` subagent')
+        expect(skill).toContain(
+            'node_modules/@alecsibilia/ui-kit/agents/ui-kit-advocate.md'
+        )
+        expect(skill).toContain('~/.claude/agents/luca-product-advocate.md')
+        expect(skill).toMatch(/Start them all at once, each fresh/)
     })
 
     test('its readers are read-only and get no conversation history', () => {
@@ -75,14 +88,25 @@ describe('the luca-spec-check skill', () => {
 
     test('its report has the count line example', () => {
         expect(skill).toContain(
-            'Three fresh readers checked this spec and its 3 tickets. They found 2 blockers and 5 questions.'
+            'Three fresh readers and the UI kit advocate checked this spec and its 3 tickets. They found 2 blockers and 5 questions.'
         )
+        for (const who of [
+            '`and the UI kit advocate`',
+            '`and the product advocate`',
+            '`, the UI kit advocate and the product advocate`',
+        ]) {
+            expect(skill).toContain(who)
+        }
     })
 
-    test('its findings start with the reader and the ticket', () => {
+    test('its findings start with the reviewer and the ticket, and an advocate says what to do instead', () => {
         expect(skill).toContain('**Comprehension:**')
         expect(skill).toContain('**Codebase:**')
         expect(skill).toContain('**Readiness, #670:**')
+        expect(skill).toContain('**UI kit advocate, #670:**')
+        expect(skill).toContain('**Product advocate, spec:**')
+        expect(skill).toContain('**Instead:**')
+        expect(skill).toMatch(/Tag each finding with the reviewer/)
     })
 
     test('it asks before posting, and never edits the spec, touches a label, or commits', () => {

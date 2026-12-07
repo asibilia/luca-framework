@@ -11,6 +11,9 @@
  *   skills/   Luca's own Claude Code skills (`luca-unstick`, `luca-retro`), from
  *             the engine's `skills/` folder, which `luca init` and `luca
  *             upgrade` copy to `~/.claude/skills`
+ *   agents/   Luca's own Claude Code subagents (`luca-product-advocate`), from
+ *             the engine's `agents/` folder, which `luca init` and `luca
+ *             upgrade` copy to `~/.claude/agents`
  *   LICENSE   the repo's license
  *
  * Test files, and the board's test helpers, stay out. There is no build: the
@@ -26,10 +29,11 @@ const PACKAGES_DIR = join(PACKAGE_DIR, '..')
 const REPO_DIR = join(PACKAGES_DIR, '..')
 const ENGINE_SRC = join(PACKAGES_DIR, 'engine', 'src')
 const SKILLS_DIR = join(PACKAGES_DIR, 'engine', 'skills')
+const AGENTS_DIR = join(PACKAGES_DIR, 'engine', 'agents')
 const BOARD_DIR = join(PACKAGES_DIR, 'board')
 
 /** What the pack adds to the package folder, removed again by `--clean`. */
-const COPIES = ['engine', 'board', 'skills', 'LICENSE']
+const COPIES = ['engine', 'board', 'skills', 'agents', 'LICENSE']
 
 /** The board's files and folders Paseo loads, besides its package.json. */
 const BOARD_ENTRIES = [
@@ -121,6 +125,11 @@ const fill = async () => {
     await Bun.write(join(PACKAGE_DIR, 'engine', '.npmignore'), ENGINE_NPMIGNORE)
     // Next to `engine/`, where the engine looks for them (`skillsDir`).
     await cp(SKILLS_DIR, join(PACKAGE_DIR, 'skills'), {
+        recursive: true,
+        filter: (source) => !isTestFile(source),
+    })
+    // Beside `skills/`, where the engine looks for them (`lucaAgentsDir`).
+    await cp(AGENTS_DIR, join(PACKAGE_DIR, 'agents'), {
         recursive: true,
         filter: (source) => !isTestFile(source),
     })
