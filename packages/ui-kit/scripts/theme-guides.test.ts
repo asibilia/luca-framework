@@ -19,6 +19,35 @@ function subpathRow(subpath: string): string {
     return rows.find((row) => row.startsWith(`| \`${subpath}\` |`)) ?? ''
 }
 
+describe('components.css follows the scheme', () => {
+    const css = read('src/ui/styles/components.css')
+
+    it('components.css has no hex or rgb color literal', () => {
+        expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)
+    })
+
+    it('components.css defines no custom property', () => {
+        expect(css).not.toMatch(/(^|[{;\s])--[a-z0-9-]+\s*:/)
+    })
+
+    it('components.css mixes accent and black with transparent', () => {
+        expect(css).toContain(
+            'color-mix(in srgb, var(--accent) 35%, transparent)'
+        )
+        expect(css).toContain('color-mix(in srgb, black 55%, transparent)')
+    })
+
+    it('the theme guide says workbench.css stays dark in both schemes', () => {
+        const guide = read('docs/ui-kit-theme.md')
+        const paragraph = guide
+            .split(/\n\s*\n/)
+            .find((p) => p.includes('workbench.css'))
+        expect(paragraph).toBeDefined()
+        expect(paragraph).toMatch(/dark/i)
+        expect(paragraph).toMatch(/both/i)
+    })
+})
+
 describe('the theme in the docs', () => {
     it('the testing guide documents request on the Views, server markup line', () => {
         const line = read('docs/ui-kit-testing.md')
