@@ -47,8 +47,7 @@ A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha, so exclud
 minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
 ```
 
-List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days.
-
+List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`.
 Peer dependencies are pinned exactly, at the versions above, where the kit depends on their internals (Solid's for client navigation's hydration reset); `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
 
 The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables (the app's values in `src/theme.css`), no `style`. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
@@ -259,6 +258,7 @@ With `schema: 'app'` the app owns `sessions` and the kit applies no migration. A
 - `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); `.ui-kit/` stays out of git.
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
 - `ui-kit preview [--port N]` runs the built Worker on local workerd.
+- `UI_KIT_D1_FILE_<binding>` (`UI_KIT_D1_FILE_DB`), only for `vite dev` and `ui-kit preview`: a sqlite file's absolute path (rooms too; app Durable Objects get workerd's D1). No migrations run; the sessions D1 needs a `sessions` table. Its owner sets `PRAGMA journal_mode = WAL`.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks.
 - `ui-kit feature <name>` lists a feature's files across the layers; `--add` scaffolds one and wires it in; `--remove` is a dry run of deleting it, `--remove --yes` does it ([ui-kit-structure.md](docs/ui-kit-structure.md)).
 
@@ -271,11 +271,11 @@ A player's file is read in the browser and never uploaded, unless the app sends 
 - `readFile({ file, as: 'text', maxBytes, toMessage })` reads the file and sends `Ok` with its text, or `Err` `FileTooLarge` when it's larger than `maxBytes`.
 - `uploadFile({ file, mutation, accept: ['.dsv', '.sav'], maxBytes: 1048576, toMessage })` checks the suffix (any case) and size (ceiling 10,485,760), then calls the server function with the `File`. `toMessage` gets its `Result`, `FileTypeRefused` (`file "notes.txt" is not one of: .dsv, .sav.`), `FileTooLarge` (`file "big.dsv" is 2097152 bytes; the limit is 1048576.`), `FileNotFound` or `Unexpected`. The server checks again: `decodeUpload({ accept, maxBytes })(raw)` gives `{ name, size, bytes }`.
 
-A file dropped before the page is ready (before hydration) opens in the browser, as on any page with no drop listener: an accepted limit. Uploads need JS: uploadFile is a Command, so with JS off a page can't upload a file. This is an accepted limit.
+A file dropped before the page is ready opens in the browser: an accepted limit. Uploads need JS: uploadFile is a Command, so with JS off a page can't upload a file. This is an accepted limit.
 
 ## The UI kit advocate
 
-The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers, then questions, each with a fix. Each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the installed kit.
+The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec or its tickets) against the kit, never code: blockers, then questions, each with a fix. Each run it reads this README and the `docs/ui-kit-*.md` guides from the installed `node_modules/@alecsibilia/ui-kit/`.
 
 ```bash
 bunx ui-kit advocate install # copies it to .claude/agents/ui-kit-advocate.md
@@ -286,7 +286,7 @@ In a new Claude Code session, ask it to "run the ui-kit-advocate subagent on iss
 
 ## Testing
 
-Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live rooms with `fakeRoom`, all from `/test`. Bun needs the preload `@alecsibilia/ui-kit/test/solid-preload` to import kit views. Views: `renderHtml` (server markup) and a view probe calling `renderView` from `@alecsibilia/ui-kit/test/view`, run by `runViewProbe` under `@alecsibilia/ui-kit/test/dom-preload` (needs `happy-dom`), finding elements by role and accessible name. Details: [ui-kit-testing.md](docs/ui-kit-testing.md).
+Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live rooms with `fakeRoom`, all from `/test`. Bun needs the preload `@alecsibilia/ui-kit/test/solid-preload` to import kit views. Views: `renderHtml` (server markup) and a view probe calling `renderView` from `@alecsibilia/ui-kit/test/view`, run by `runViewProbe` under `@alecsibilia/ui-kit/test/dom-preload` (needs `happy-dom`). Details: [ui-kit-testing.md](docs/ui-kit-testing.md).
 
 ## Lint
 

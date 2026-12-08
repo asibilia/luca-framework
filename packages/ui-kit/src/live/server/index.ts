@@ -32,6 +32,7 @@ import type {
  *
  * Guide, client contract and costs: `packages/ui-kit/docs/ui-kit-live-rooms.md`.
  */
+import { withLocalD1 } from '../../logic/local-d1.ts'
 import type { AnyLiveRoomsDecl } from '../declaration.ts'
 import { LIVE_PING } from '../protocol.ts'
 
@@ -163,7 +164,9 @@ export function createLiveRooms<D extends AnyLiveRoomsDecl, Env>({
                 decl,
                 hooks,
                 state: ctx,
-                env: env as Env,
+                // workerd gives a Durable Object its raw env: swap in a
+                // given local sqlite file, as the Worker does (local only).
+                env: withLocalD1(env) as Env,
                 runtime,
             })
         }

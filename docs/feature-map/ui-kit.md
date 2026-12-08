@@ -175,8 +175,10 @@ Tests:
 - `packages/ui-kit/src/build/feature-registry.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
-- `packages/ui-kit/src/vite/local-config.test.ts`
+- `packages/ui-kit/src/vite/local-config.test.ts` (also `localD1Files` and `migrateLocalD1` for a given local D1 file, `UI_KIT_D1_FILE_<binding>`)
 - `packages/ui-kit/src/vite/index.test.ts` (the Vite plugin's dev config module: the bindings `vite dev` waits for)
+- `packages/ui-kit/src/vite/dev-platform.test.ts` (`vite dev` and `ui-kit preview` over a given sqlite file: the `sessions` table check, reads and writes, WAL left alone; `withLocalD1` for Durable Object envs; blobs round-trip)
+- `packages/ui-kit/scripts/local-d1-file-docs.test.ts` (`UI_KIT_D1_FILE_` in the rules guide and the README)
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
 - `packages/ui-kit/src/alchemy/stage.test.ts`

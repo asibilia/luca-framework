@@ -23,6 +23,7 @@ import {
     type ServerApp,
 } from './server-app.ts'
 
+import { withLocalD1 } from '../logic/local-d1.ts'
 import { NOT_FOUND_PAGE_LOCAL } from '../logic/path.ts'
 import { SERVER_BODY_CEILING } from '../logic/upload-file.ts'
 
@@ -141,9 +142,10 @@ export function createWorker<R>({
     return {
         async fetch(
             request: Request,
-            env: unknown,
+            given: unknown,
             ctx: WorkerContext
         ): Promise<Response> {
+            const env = withLocalD1(given)
             const routed = live?.(request, env)
             if (routed) return routed
             if (isOversizedServerPost(request)) return bodyTooLargeResponse()
@@ -198,7 +200,11 @@ export function createWorker<R>({
             controller: { readonly cron: string },
             env: unknown
         ): Promise<void> {
-            await runScheduled({ app, cron: controller.cron, env })
+            await runScheduled({
+                app,
+                cron: controller.cron,
+                env: withLocalD1(env),
+            })
         },
     }
 }
