@@ -190,7 +190,7 @@ Tests:
 
 ## Theme
 
-The kit's tokens as a public contract (`src/ui/styles/tokens.css`, listed in the `docs/ui-kit-theme.md` table): a dark and a light scheme following `prefers-color-scheme`, forced by `html[data-theme]`. The visitor's choice is the `ui_theme` cookie: `themeOfCookieHeader` parses it, `DocumentShell` writes it as `data-theme` from the current request, `themeCookie` sets or clears it from a mutation, and the `applyTheme` kit Command updates the open page (`auto` removes `data-theme`). `renderHtml` takes an optional `request`. The `applyTheme` run is checked in the view probe `testing/view-probe/apply-theme.view.probe.ts`.
+The kit's tokens as a public contract (`src/ui/styles/tokens.css`, listed in the `docs/ui-kit-theme.md` table): a dark and a light scheme following `prefers-color-scheme`, forced by `html[data-theme]`. The visitor's choice is the `ui_theme` cookie: `themeOfCookieHeader` parses it, `DocumentShell` writes it as `data-theme` from the current request, `themeCookie` sets or clears it from a mutation, and the `applyTheme` kit Command updates the open page (`auto` removes `data-theme`). `renderHtml` takes an optional `request`. The `applyTheme` run is checked in the view probe `testing/view-probe/apply-theme.view.probe.ts`. An app's theme is one file, `src/theme.css`, that `ui-kit check` scans with `themeProblems` (only public kit tokens or `--app-*` in `:root`, `data-theme` and `prefers-color-scheme` blocks, `@font-face` on font hosts, `@import` of style hosts); the lint plugin lets only `src/document.tsx` import it.
 
 Reached by: `@alecsibilia/ui-kit/logic` (`themeOfCookieHeader`, `ThemeChoice`, `applyTheme`), `@alecsibilia/ui-kit/server` (`themeCookie`), `@alecsibilia/ui-kit/ui` (`DocumentShell`, the kit's styles) and `@alecsibilia/ui-kit/test` (`renderHtml`'s `request`).
 
@@ -201,6 +201,9 @@ Tests:
 - `packages/ui-kit/src/ui/components/layout.test.ts`
 - `packages/ui-kit/src/ui/styles/tokens.test.ts`
 - `packages/ui-kit/scripts/theme-guides.test.ts`
+- `packages/ui-kit/src/build/theme-check.test.ts` (`themeProblems`)
+- `packages/ui-kit/src/build/check.test.ts` (`src/theme.css` in `checkApp`)
+- `packages/oxlint-plugin-ui-kit/src/app-layout.test.ts` (who may import `src/theme.css`, and `theme.css` as a root file)
 
 ## App components
 

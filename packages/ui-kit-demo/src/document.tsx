@@ -9,6 +9,9 @@ import { CLIENT_ENTRY } from './islands.ts'
 import { routes } from './routes.ts'
 import { siteHead } from './site.ts'
 
+// The app's theme, after the kit's `/ui` styles so its tokens win.
+import './theme.css'
+
 /**
  * The document shell; each page's head comes from its route (`routes.ts`
  * `head`). `<PageNavigation>` adds the route table's speculation rules

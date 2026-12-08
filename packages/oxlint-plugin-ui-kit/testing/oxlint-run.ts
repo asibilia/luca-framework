@@ -1,5 +1,14 @@
-import { existsSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative } from 'node:path'
 
 /**
  * Test helpers for the plugin's tests (never shipped): run the repo's
@@ -63,6 +72,34 @@ export const runOxlint = ({
     return {
         diagnostics: parseDiagnostics(proc.stdout.toString()),
         stderr: proc.stderr.toString(),
+    }
+}
+
+/**
+ * Lints a small app tree (`files`: path → source) written to a temp folder,
+ * with only `rules` on and the plugin loaded by path.
+ */
+export const lintApp = ({
+    files,
+    rules,
+}: {
+    files: Readonly<Record<string, string>>
+    rules: Record<string, unknown>
+}): Diagnostic[] => {
+    const dir = mkdtempSync(join(tmpdir(), 'ui-kit-lint-app-'))
+    try {
+        for (const [rel, text] of Object.entries(files)) {
+            mkdirSync(dirname(join(dir, rel)), { recursive: true })
+            writeFileSync(join(dir, rel), text)
+        }
+        const config = join(dir, 'oxlintrc.json')
+        const jsPlugins = [{ name: 'ui-kit', specifier: PLUGIN_ENTRY }]
+        const categories = { correctness: 'off' }
+        const body = { plugins: [], categories, jsPlugins, rules }
+        writeFileSync(config, JSON.stringify(body))
+        return runOxlint({ config, cwd: dir }).diagnostics
+    } finally {
+        rmSync(dir, { recursive: true, force: true })
     }
 }
 

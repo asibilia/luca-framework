@@ -2,6 +2,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
 import { loadSecuritySync } from './app-modules.ts'
+import { themeFileProblems } from './theme-check.ts'
+
+export { themeProblems } from './theme-check.ts'
 
 /**
  * `ui-kit check`: the import-graph checks lint can't do one file at a
@@ -22,6 +25,8 @@ import { loadSecuritySync } from './app-modules.ts'
  * 5. A `src/security.ts` is reached from `worker/` (passed to
  *    `defineServerApp({ security })`), so SSR pages send the same policy
  *    as the prerendered pages `ui-kit prerender` gives it to.
+ * 6. `src/theme.css` holds only the app's token values
+ *    (`themeProblems`, in `theme-check.ts`).
  *
  * The built-bundle check (an app's `client-bundle` e2e test) stays as the
  * final guard.
@@ -296,6 +301,7 @@ export function checkApp(appDir: string): string[] {
     }
     problems.push(...imageHostProblems({ appDir, files }))
     problems.push(...securityWiringProblems({ appDir, graph }))
+    problems.push(...themeFileProblems(appDir))
     const migrations = resolve(appDir, 'migrations')
     if (existsSync(migrations)) {
         for (const file of readdirSync(migrations).filter((f) =>

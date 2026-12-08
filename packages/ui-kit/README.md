@@ -7,7 +7,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | Guide | What it covers |
 | --- | --- |
 | [ui-kit-rules.md](docs/ui-kit-rules.md) | The framework rules and the owner's decisions |
-| [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
+| [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
 | [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
@@ -15,7 +15,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
 | [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm |
 
-The guides ship in the package, at `node_modules/@alecsibilia/ui-kit/docs/`.
+The guides ship at `node_modules/@alecsibilia/ui-kit/docs/`.
 
 ## Stack
 
@@ -51,7 +51,7 @@ List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 
 
 Peer dependencies are pinned exactly, at the versions above, where the kit depends on their internals (Solid's for client navigation's hydration reset); `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
 
-The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
+The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables (the app's values in `src/theme.css`), no `style`. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
 ## Subpaths
 
@@ -188,7 +188,7 @@ export default function HomePage() {
 
 Islands that share state use a page model: `definePageModel({ name, init: ({ url }) => ..., update, commands })` in `src/page-models/`, read with `usePageModel(def)` in each island.
 
-**6. The shell and entries.** `src/app.tsx` (`<AppScope>` + `createRoutePages(routes)`), `src/document.tsx` (the HTML document, `<PageNavigation routes>` in the head), `src/entry-client.tsx` (`startIslands({ table: islands, site: siteSettings })`) and `src/entry-server.tsx` (`createPageRenderer({ manifest, Document, App })`). Copy the demo's: they are a few lines each.
+**6. The shell and entries.** `src/app.tsx` (`<AppScope>` + `createRoutePages(routes)`), `src/document.tsx` (the HTML document, `<PageNavigation routes>` in the head; the only importer of `src/theme.css`, after `/ui`), `src/entry-client.tsx` (`startIslands({ table: islands, site: siteSettings })`) and `src/entry-server.tsx` (`createPageRenderer({ manifest, Document, App })`). Copy the demo's.
 
 **7. The Worker** (`worker/server-app.ts`, `worker/index.ts`).
 
@@ -282,7 +282,7 @@ bunx ui-kit advocate install # copies it to .claude/agents/ui-kit-advocate.md
 bunx ui-kit advocate install --force # replaces a copy that differs (after a kit upgrade)
 ```
 
-Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
+In a new Claude Code session, ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
 
 ## Testing
 

@@ -61,6 +61,27 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
 
+## The app's theme: `src/theme.css`
+
+An app sets its token values in one file, `src/theme.css`. `src/document.tsx` imports it after its `@alecsibilia/ui-kit/ui` import, so it loads after the kit's `styles.css`; lint (`ui-kit/layer-imports`) fails if any other file imports it. App component classes don't go here.
+
+```css
+:root { --app-brand: #f59e0b; }
+:root, html[data-theme="dark"] { --accent: #2dd4bf; }
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --accent: #0f766e; }
+}
+html[data-theme="light"] { --accent: #0f766e; }
+```
+
+`ui-kit check` fails if the file holds anything but (comments aside):
+
+- `:root`, `html[data-theme="light"]` and `html[data-theme="dark"]` blocks (or a comma list of them) of custom properties;
+- `@media (prefers-color-scheme: light)` or `(prefers-color-scheme: dark)` blocks of `:root`, `:root:not([data-theme="light"])` and `:root:not([data-theme="dark"])` blocks of custom properties, to set light and dark values as `tokens.css` does;
+- custom properties that are a token in the table above or start with `--app-`;
+- `@font-face`, each `src` `url()` relative, `data:`, or on a `font` host in `src/security.ts`;
+- `@import` of an `https://` URL on a `style` host in `src/security.ts`.
+
 ## The visitor's choice
 
 `ThemeChoice` (from `/logic`) is exactly `'light' | 'dark' | 'auto'`. `auto` means follow the system's light or dark setting: no cookie and no `data-theme` on `html`, so `prefers-color-scheme` decides.

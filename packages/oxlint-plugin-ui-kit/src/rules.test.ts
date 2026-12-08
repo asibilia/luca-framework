@@ -143,3 +143,6 @@ describe('@alecsibilia/oxlint-plugin-ui-kit rules (real oxlint over fixtures)', 
         expect(strays).toEqual([])
     })
 })
+
+// The layer-imports theme fixture this suite loads by glob:
+// `fixtures/layer-imports/invalid/src/views/theme-card.tsx`.

@@ -86,4 +86,21 @@ describe('the theme in the docs', () => {
             expect(logic).toContain(name)
         expect(subpathRow('/server')).toContain('themeCookie')
     })
+
+    it('the README and the rules, architecture, structure and theme guides name src/theme.css; the rules guide drops "one app token stylesheet"', () => {
+        const docs = [
+            'README.md',
+            'docs/ui-kit-rules.md',
+            'docs/ui-kit-architecture.md',
+            'docs/ui-kit-structure.md',
+            'docs/ui-kit-theme.md',
+        ]
+        const silent = docs.filter(
+            (path) => !read(path).includes('src/theme.css')
+        )
+        expect(silent).toEqual([])
+        expect(read('docs/ui-kit-rules.md')).not.toContain(
+            'one app token stylesheet'
+        )
+    })
 })

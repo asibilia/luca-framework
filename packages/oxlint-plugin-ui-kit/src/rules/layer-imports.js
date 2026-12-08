@@ -33,6 +33,7 @@ import {
  *   `@alecsibilia/ui-kit` has no entry and is always reported, as is a
  *   subpath the kit does not export. A row may allow only some names of
  *   a subpath (`components/` imports just `For` and `Match` from `/view`).
+ * - **The theme:** only `src/document.tsx` imports `src/theme.css`.
  *
  * Rows exist for every layer folder, the tables, the shell (`app.tsx`,
  * `document.tsx`), the entries, `src/server/` root files, `worker/` and
@@ -105,6 +106,7 @@ export default {
                 '`@alecsibilia/ui-kit` has no bare entry: import the subpath for the layer (`/logic`, `/view`, `/ui`, `/server`, ...).',
             unknownKit:
                 '`@alecsibilia/ui-kit/{{subpath}}` is not a subpath the kit exports.',
+            theme: '`src/theme.css` is imported only by `src/document.tsx`.',
         },
         schema: [],
     },
@@ -154,6 +156,12 @@ export default {
                 return
             }
             if (where.layer === 'env') return
+            if (where.layer === 'theme') {
+                const isDocument =
+                    from.area === 'src' && from.rel === 'document.tsx'
+                if (!isDocument) report(node, 'theme')
+                return
+            }
             const dynamic = node.type === 'ImportExpression'
             const typeOnly = !dynamic && isTypeOnlyImport(node)
             const target = targetLabel(where)

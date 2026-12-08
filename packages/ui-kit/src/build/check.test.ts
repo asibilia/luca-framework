@@ -145,6 +145,24 @@ describe('checkApp: Image hosts', () => {
     })
 })
 
+describe('checkApp: src/theme.css', () => {
+    it('reports the themeProblems message for a src/theme.css holding a class rule', () => {
+        const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-check-theme-'))
+        try {
+            mkdirSync(join(appDir, 'src'), { recursive: true })
+            writeFileSync(
+                join(appDir, 'src/theme.css'),
+                '.card { color: red }\n'
+            )
+            expect(checkApp(appDir)).toContain(
+                'src/theme.css may hold only custom properties, @font-face and @import; found ".card".'
+            )
+        } finally {
+            rmSync(appDir, { recursive: true, force: true })
+        }
+    })
+})
+
 describe('migration names', () => {
     it('flags camelCase tables and columns (CREATE TABLE and ADD COLUMN), not constraints or comments', () => {
         expect(

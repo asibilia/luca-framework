@@ -20,7 +20,7 @@ Where the kit's files go, how an app built on it is laid out, which folder may i
 Each subpath is one folder, `packages/ui-kit/src/<subpath>/index.ts(x)`. There is no bare root import, so every import says which layer it uses and lint can judge it from the specifier alone. The subpath table is in the [kit README](../README.md#subpaths).
 
 - `src/runtime/` is internal and has no subpath: the Solid-free page scope and query cache, the subscription runner, the room hub, island wake.
-- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a module exporting only `GET`, which `"use server"` stubs need). Browser-only subpaths (`/client`, `/tasks`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both. The guards are in `packages/ui-kit/guards/`.
+- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a module exporting only `GET`, which `"use server"` stubs need). Browser-only subpaths (`/client`, `/tasks`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both.
 - **Source in the repo, `dist/` when published.** In this repo every `exports` target points at `src/`, so `bun test`, Vite and `tsc` read the source. `bun scripts/build.ts --pack` (`prepack`) builds `dist/` with TypeScript 7 (Solid JSX kept as `.jsx` for the app's compiler) and points `exports` at it; `postpack` restores the source manifest. Plain Bun can't run the `.jsx`; `/test/solid-preload` compiles it on load. Publishing: [ui-kit-publishing.md](ui-kit-publishing.md).
 - Also exported: `/ui/jsx-runtime` and `/ui/jsx-dev-runtime` (the closed JSX), `/ui/html` and its runtimes (app components' JSX), `/ui/styles.css`, `/server/form-actions-setup` (the no-JS form protocol, installed by the Vite plugin) and `/migrations/*` (the kit's SQL).
 - **Peer dependencies** and their exact pins: the [kit README](../README.md#install).
@@ -74,7 +74,7 @@ There is no `wrangler.jsonc` and no `dev/` folder: the Vite plugin and `ui-kit p
 src/
   routes.ts  islands.ts  live-rooms.ts  resources.ts  security.ts  site.ts
   sitemap-sources.ts  browser-tasks.ts                     the tables
-  app.tsx  document.tsx                                    the shell
+  app.tsx  document.tsx  theme.css                         the shell, the theme
   entry-client.tsx  entry-server.tsx  env.d.ts             the entries
   lib/  schemas/  models/  commands/  page-models/  queries/  mutations/
   components/  views/  islands/  pages/  browser-tasks/
@@ -167,7 +167,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | `server/services/` | `lib`, `schemas`, `server/services`, `server/bindings.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
 | `server/*.ts` (layer, room hooks, bindings) | `lib`, `schemas`, `server/programs`, `server/services`, `server/*.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
 | tables | `lib`, other tables, `islands`, `pages`, `browser-tasks` (thunk) | `/logic`, `/live` |
-| `app.tsx`, `document.tsx` | `lib`, `models`, `page-models`, `queries`/`mutations`, `views`, tables | `/view`, `/ui` |
+| `app.tsx`, `document.tsx` | `lib`, `models`, `page-models`, `queries`/`mutations`, `views`, tables; `document.tsx` also `src/theme.css` | `/view`, `/ui` |
 | entries | tables, `app.tsx`, `document.tsx` | `/client`, `/render` |
 | `worker/` | `lib`, `schemas`, `server/**`, tables | `/worker`, `/server`, `/live/server`, `/render` |
 | `alchemy.run.ts` | `live-rooms.ts`, `resources.ts` | `/alchemy` |
@@ -178,7 +178,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 - `lib/` may import `schemas/` type-only (a helper parses a wire shape it names).
 - `server/services/` may read `resources.ts` and `server/bindings.ts` (typed bindings from the declaration).
 - A row for `src/server/*.ts` (`layer.ts` merges the services; `room-hooks.ts` holds room policy; `bindings.ts`).
-- `src/security.ts` is the app's optional CSP table (`defineSecurity` from `/logic`), passed to `defineServerApp({ security })` and read by `ui-kit prerender` for the same policy.
+- `src/security.ts`, the optional CSP table (`defineSecurity`), goes to `defineServerApp({ security })` and `ui-kit prerender`.
 - The entries may import the shell (`entry-server.tsx` renders `app.tsx` inside `document.tsx`); `alchemy.run.ts` may read `resources.ts`.
 
 Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and `browser-tasks/` (`ui-kit/no-effect-value-import`); no `solid-js` or `@solidjs/*` in app code; no raw `WebSocket` and no raw cookies (the kit's `Session` and `ResponseCookies` own them).
@@ -187,13 +187,14 @@ Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and 
 
 **Per file (oxlint).** The plugin's `recommended.json` scopes every rule by folder, so an app's `.oxlintrc.json` extends luca's root config and the preset. Structure rules: `layer-placement` (known folder, suffix matches, kebab-case, flat), `layer-imports` (the matrix), `table-targets` (route thunks point into `pages/`, island thunks match their `wake`), `html-jsx-only-in-components`, `schema-snake-case`, `feature-name` and `feature-wiring` (warnings). All rules are in the [plugin README](../../oxlint-plugin-ui-kit/README.md); the feature map page is `docs/feature-map/ui-kit-lint.md`.
 
-**Whole graph (`ui-kit check`, run in an app).** Lint sees one file; the kit's `src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
+**Whole graph (`ui-kit check`, run in an app).** The kit's `src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
 
 1. no Effect and no server-only kit subpath is reachable from a browser folder or file;
 2. a model reaches nothing impure (no Solid, Effect or `.tsx`; only `/logic` and `/live`);
 3. migrations use `snake_case` table and column names;
 4. an absolute-URL `Image` `src` literal is on an `img` host in `src/security.ts` (CSP covers the rest);
-5. `src/security.ts` is reached from `worker/` (`defineServerApp({ security })`) for SSR pages.
+5. `src/security.ts` is reached from `worker/` (`defineServerApp({ security })`) for SSR pages;
+6. `src/theme.css` holds only token values, `@font-face` and `@import`.
 
 The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 
@@ -206,11 +207,11 @@ The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 5. every plugin rule has `valid*` and `invalid*` fixtures and is listed in `all.json`;
 6. the kit's migrations use `snake_case` names.
 
-**The pack (`packages/ui-kit/scripts/check-pack.ts`, a gate step):** packs the kit and the plugin, checks that every export target ships, that no test, probe, type check, fixture or `testing/` file ships, that the kit ships no `src/`, and that no `catalog:` or `workspace:` range is left.
+**The pack (`packages/ui-kit/scripts/check-pack.ts`, a gate step):** packs the kit and the plugin and checks that every export target ships; that no test, probe, type check, fixture, `testing/` file or kit `src/` ships; and that no `catalog:` or `workspace:` range is left.
 
 ## Formatting and lint config
 
-- **oxfmt** (owner, 2026-12-05) with luca's options from `.oxfmtrc.json`: no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents. Its `sortImports` keeps the import order ESLint's `import/order` gave luca (grouped, A to Z inside). The owner chose it over Prettier for one fast tool that also sorts imports.
+- **oxfmt** (owner, 2026-12-05) with luca's options from `.oxfmtrc.json`: no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents. Its `sortImports` keeps the import order ESLint's `import/order` gave luca (grouped, A to Z inside). Chosen over Prettier: one fast tool that also sorts imports.
 - **oxlint** with luca's rules ported from ESLint (root `.oxlintrc.json`: the `typescript` plugin only, `correctness` as errors, the rules ESLint ran turned on by name), plus the plugin preset per app.
 
 ## `snake_case` on the wire

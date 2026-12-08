@@ -108,13 +108,14 @@ Tests:
 
 ## Theme switch
 
-The light, dark and auto switch: a mutation that sets or clears the kit's `ui_theme` cookie with `themeCookie`, and a model that returns the `applyTheme` kit Command on `Ok`, so the open page follows at once.
+The light, dark and auto switch: a mutation that sets or clears the kit's `ui_theme` cookie with `themeCookie`, and a model that returns the `applyTheme` kit Command on `Ok`, so the open page follows at once. The demo's theme file, `src/theme.css` (overrides `--accent`, adds `--app-brand`), imported by `src/document.tsx` after the kit's `/ui`.
 
 Reached by: the theme switch on one of the demo's pages.
 
 Tests:
 
 - `packages/ui-kit-demo/src/server/programs/account-theme.programs.test.ts`
+- `packages/ui-kit-demo/src/document.test.ts` (the theme file, its import and `ui-kit check` on the demo)
 
 ## Hosting and the Worker
 
