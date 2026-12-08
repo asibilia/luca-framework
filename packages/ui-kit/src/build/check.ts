@@ -2,8 +2,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
 import { loadSecuritySync } from './app-modules.ts'
+import { componentCssFileProblems } from './component-css-check.ts'
 import { themeFileProblems } from './theme-check.ts'
 
+export { componentCssProblems } from './component-css-check.ts'
 export { themeProblems } from './theme-check.ts'
 
 /**
@@ -27,6 +29,8 @@ export { themeProblems } from './theme-check.ts'
  *    as the prerendered pages `ui-kit prerender` gives it to.
  * 6. `src/theme.css` holds only the app's token values
  *    (`themeProblems`, in `theme-check.ts`).
+ * 7. Each `src/components/*.component.css` takes colors, radii and fonts
+ *    from `var()` (`componentCssProblems`, in `component-css-check.ts`).
  *
  * The built-bundle check (an app's `client-bundle` e2e test) stays as the
  * final guard.
@@ -302,6 +306,7 @@ export function checkApp(appDir: string): string[] {
     problems.push(...imageHostProblems({ appDir, files }))
     problems.push(...securityWiringProblems({ appDir, graph }))
     problems.push(...themeFileProblems(appDir))
+    problems.push(...componentCssFileProblems(appDir))
     const migrations = resolve(appDir, 'migrations')
     if (existsSync(migrations)) {
         for (const file of readdirSync(migrations).filter((f) =>

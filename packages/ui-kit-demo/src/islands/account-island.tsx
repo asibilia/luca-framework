@@ -17,6 +17,7 @@ import {
 } from '@alecsibilia/ui-kit/view'
 
 import { createAccountCommands } from '../commands/account.commands.ts'
+import { ThemeSwatch } from '../components/theme-swatch.component.tsx'
 import {
     initialAccountModel,
     memberSinceLabel,
@@ -125,6 +126,7 @@ function AccountCard(props: {
                     Save theme
                 </FormSubmit>
             </Form>
+            <ThemeSwatch label="Accent and brand colors" />
         </Card>
     )
 }

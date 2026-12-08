@@ -13,6 +13,7 @@ import {
     TYPE,
     VALUE,
     cellFor,
+    componentCssOwner,
     describeRow,
     targetKey,
 } from '../import-matrix.js'
@@ -34,6 +35,8 @@ import {
  *   subpath the kit does not export. A row may allow only some names of
  *   a subpath (`components/` imports just `For` and `Match` from `/view`).
  * - **The theme:** only `src/document.tsx` imports `src/theme.css`.
+ * - **Component stylesheets:** only `src/components/x.component.tsx`
+ *   imports `src/components/x.component.css`.
  *
  * Rows exist for every layer folder, the tables, the shell (`app.tsx`,
  * `document.tsx`), the entries, `src/server/` root files, `worker/` and
@@ -107,6 +110,8 @@ export default {
             unknownKit:
                 '`@alecsibilia/ui-kit/{{subpath}}` is not a subpath the kit exports.',
             theme: '`src/theme.css` is imported only by `src/document.tsx`.',
+            componentCss:
+                '`src/{{sheet}}` is imported only by `src/{{owner}}`.',
         },
         schema: [],
     },
@@ -160,6 +165,14 @@ export default {
                 const isDocument =
                     from.area === 'src' && from.rel === 'document.tsx'
                 if (!isDocument) report(node, 'theme')
+                return
+            }
+            const owner = componentCssOwner(where)
+            if (owner !== undefined) {
+                const isOwner = from.area === 'src' && from.rel === owner
+                if (!isOwner) {
+                    report(node, 'componentCss', { sheet: where.rel, owner })
+                }
                 return
             }
             const dynamic = node.type === 'ImportExpression'

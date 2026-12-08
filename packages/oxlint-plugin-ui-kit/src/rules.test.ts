@@ -146,3 +146,5 @@ describe('@alecsibilia/oxlint-plugin-ui-kit rules (real oxlint over fixtures)', 
 
 // The layer-imports theme fixture this suite loads by glob:
 // `fixtures/layer-imports/invalid/src/views/theme-card.tsx`.
+// The component stylesheet fixture, the same way:
+// `fixtures/layer-imports/invalid/src/views/card-sheet.tsx`.
