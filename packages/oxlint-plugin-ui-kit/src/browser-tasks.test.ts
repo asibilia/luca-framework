@@ -1,20 +1,6 @@
-import {
-    mkdirSync,
-    mkdtempSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'bun:test'
 
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-
-import {
-    PACKAGE_DIR,
-    runOxlint,
-    type Diagnostic,
-} from '../testing/oxlint-run.ts'
+import { lintTempApp, type Diagnostic } from '../testing/oxlint-run.ts'
 
 /**
  * Browser tasks under the preset: a small app that extends
@@ -117,38 +103,10 @@ const FILES: Record<string, string> = {
 const NO_SERVER =
     "Browser tasks don't call the app's server. Use a query or a mutation."
 
-let app = ''
 let diagnostics: Diagnostic[] = []
 
 beforeAll(() => {
-    app = mkdtempSync(join(tmpdir(), 'ui-kit-browser-tasks-'))
-    const link = join(
-        app,
-        'node_modules',
-        '@alecsibilia',
-        'oxlint-plugin-ui-kit'
-    )
-    mkdirSync(dirname(link), { recursive: true })
-    symlinkSync(PACKAGE_DIR, link)
-    const write = (rel: string, text: string) => {
-        mkdirSync(dirname(join(app, rel)), { recursive: true })
-        writeFileSync(join(app, rel), text)
-    }
-    write(
-        '.oxlintrc.json',
-        JSON.stringify({
-            extends: [
-                './node_modules/@alecsibilia/oxlint-plugin-ui-kit/recommended.json',
-            ],
-        })
-    )
-    for (const [rel, text] of Object.entries(FILES)) write(rel, text)
-    const run = runOxlint({ config: join(app, '.oxlintrc.json'), cwd: app })
-    diagnostics = run.diagnostics
-})
-
-afterAll(() => {
-    if (app) rmSync(app, { recursive: true, force: true })
+    diagnostics = lintTempApp({ files: FILES, lint: { preset: true } })
 })
 
 const ofRule = (rule: string): Diagnostic[] =>

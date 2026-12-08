@@ -6,7 +6,7 @@ import { Stage } from 'alchemy'
 import * as Effect from 'effect/Effect'
 
 import { liveRoomsBindings } from './live-rooms.ts'
-import { assembleMigrations, GENERATED_DIR } from './migrations.ts'
+import { assembleMigrations, migrationsFolder } from './migrations.ts'
 import { PRODUCTION_STAGE, stageResourceNames } from './stage.ts'
 import { cronsOf, durableObjectsOf, rateLimitsOf } from './wrangler-config.ts'
 
@@ -14,17 +14,6 @@ import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 
 /** An app-made D1 database or R2 bucket the kit's Worker binds as-is. */
 export type UsedResource = Cloudflare.D1.Database | Cloudflare.R2.Bucket
-
-/** Where the assembled migrations folder of one D1 binding lives. */
-function migrationsFolder({
-    appDir,
-    binding,
-}: {
-    appDir: string
-    binding: string
-}): string {
-    return resolve(appDir, GENERATED_DIR, 'migrations', binding)
-}
 
 /**
  * The sessions database's merged migrations folder: the kit's `sessions`
@@ -43,10 +32,13 @@ export function uiKitMigrations({
     if (binding === undefined) {
         throw new Error('uiKitMigrations: resources declare no sessions.')
     }
-    return (
-        assembleMigrations({ appDir, resources })[binding] ??
-        migrationsFolder({ appDir, binding })
-    )
+    const folder = assembleMigrations({ appDir, resources })[binding]
+    if (folder === undefined) {
+        throw new Error(
+            `uiKitMigrations: sessions.database ${binding} is not a D1 binding in resources.`
+        )
+    }
+    return folder
 }
 
 /** The folder a D1 `migrations` prop points at (a path or `{ dir }`). */
@@ -105,13 +97,13 @@ function optionProblem({
         return `uiKitWorker: use.${unknownUse} is not a D1 or R2 binding in resources.`
     }
     const clash = Object.keys(env).find(
-        (name) => storage.includes(name) || name in kit
+        (name) => storage.includes(name) || Object.hasOwn(kit, name)
     )
     if (clash !== undefined) {
         return `uiKitWorker: env.${clash} clashes with a kit binding.`
     }
     const sessions = resources.sessions?.database
-    if (sessions !== undefined && sessions in use) {
+    if (sessions !== undefined && Object.hasOwn(use, sessions)) {
         const props: object | undefined = use[sessions]?.Props
         const given = migrationsDirOf(
             props && 'migrations' in props ? props.migrations : undefined
@@ -205,14 +197,14 @@ export function uiKitWorker({
         })
         const made: Record<string, UsedResource> = {}
         for (const binding of Object.keys(resources.d1 ?? {})) {
-            if (binding in use) continue
+            if (Object.hasOwn(use, binding)) continue
             made[binding] = yield* Cloudflare.D1.Database(binding, {
                 name: names.d1[binding] ?? binding,
                 migrations: migrations[binding],
             }).pipe(Alchemy.RemovalPolicy.protect(production))
         }
         for (const binding of Object.keys(resources.r2 ?? {})) {
-            if (binding in use) continue
+            if (Object.hasOwn(use, binding)) continue
             made[binding] = yield* Cloudflare.R2.Bucket(binding, {
                 name: names.r2[binding] ?? binding,
                 // A non-empty bucket refuses to be destroyed without it.

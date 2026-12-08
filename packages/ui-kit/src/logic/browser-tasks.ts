@@ -148,7 +148,10 @@ export function defineBrowserTasks<
 
 /**
  * The `RunTask` Command: runs `task` with `input` and sends
- * `toMessage(result)`. Reusing `key` aborts the older run.
+ * `toMessage(result)`. Reusing `key` aborts the older run. Keys are shared
+ * across all of a model's `RunTask`s, whatever the task: give each task its
+ * own key to run two side by side. (The `task(...)` subscription's key is
+ * per task.)
  *
  * @example
  * ```ts

@@ -80,15 +80,17 @@ Tests:
 
 ## Forms
 
-Form state as data (`FormStatus`, `field_errors` from `ValidationFailed`), decoding inputs (`decodeInput`, `formInput`, `NoInput`, `IdInput`), and the no-JS form protocol (`formActionHandler`).
+Form state as data (`FormStatus`, `field_errors` from `ValidationFailed`), decoding inputs (`decodeInput`, `formInput`, `NoInput`, `IdInput`), the no-JS form protocol (`formActionHandler`), and the kit's form controls (`Select`, `SegmentedControl`, `Slider`, `NumberField`, `FileInput`, `DropZone`).
 
-Reached by: `@alecsibilia/ui-kit/view` (`Form`) and `@alecsibilia/ui-kit/server` (`formActionHandler`, inputs).
+Reached by: `@alecsibilia/ui-kit/view` (`Form`), `@alecsibilia/ui-kit/ui` (the controls) and `@alecsibilia/ui-kit/server` (`formActionHandler`, inputs).
 
 Tests:
 
 - `packages/ui-kit/src/logic/form-state.test.ts`
 - `packages/ui-kit/src/server/inputs.test.ts`
 - `packages/ui-kit/src/server/form-actions.test.ts`
+- `packages/ui-kit/src/ui/form-controls.test.ts` (the native form controls `Select`, `SegmentedControl`, `Slider` and `NumberField`: `renderHtml` roles and names, JS-off form values, and a view probe for change Messages and slider arrow keys)
+- `packages/ui-kit/src/ui/file-input.test.ts` (the `FileInput` and `DropZone` parts)
 
 ## Browser tasks
 
@@ -174,8 +176,6 @@ Tests:
 - `packages/ui-kit/src/test/solid-jsx.test.ts`
 - `packages/ui-kit/src/ui/dialog.test.ts` (`Dialog`'s native `showModal()`, focus trap, Escape and focus return, through `packages/ui-kit/testing/view-probe/dialog.view.probe.tsx`)
 - `packages/ui-kit/src/test/view-test.test.ts` (the view test helpers: `renderHtml`, `renderView`, `runViewProbe`, the DOM preload)
-- `packages/ui-kit/src/ui/file-input.test.ts` (the `FileInput` and `DropZone` parts)
-- `packages/ui-kit/src/ui/form-controls.test.ts` (the native form controls `Select`, `SegmentedControl`, `Slider` and `NumberField`: `renderHtml` roles and names, JS-off form values, and a view probe for change Messages and slider arrow keys)
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
 

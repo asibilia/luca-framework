@@ -212,7 +212,7 @@
         "@solidjs/web": "2.0.4",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
-        "happy-dom": "20.0.0",
+        "happy-dom": "20.0.11",
         "solid-js": "2.0.4",
         "vite": "^8.4.1",
         "wrangler": "4.158.0"
@@ -252,7 +252,7 @@
         "@types/bun": "latest",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
-        "happy-dom": "20.0.0",
+        "happy-dom": "20.0.11",
         "solid-js": "2.0.4",
         "typescript": "catalog:",
         "vite": "8.4.1",

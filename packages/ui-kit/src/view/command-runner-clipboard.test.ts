@@ -25,6 +25,7 @@ describe('clipboard and focus Commands: public surface', () => {
         expect(focusIdOf('button', 'Send')).toBe('send-button')
         expect(focusIdOf('textbox', 'Note')).toBe('note-field')
         expect(focusIdOf('textbox', 'Name')).toBe('name-field')
+        expect(page.html).toMatch(/<summary[^>]*data-focus-id="more-details"/)
         const headings = [
             { name: 'Plans', tag: 'H1', id: 'top-heading' },
             { name: 'Gear', tag: 'H2', id: 'gear-heading' },

@@ -3,7 +3,7 @@
 import type { Element as SolidElement } from 'solid-js'
 
 import type { DroppedFile } from '../../logic/file-commands.ts'
-import { acceptsFile, keepFile } from '../../runtime/browser-files.ts'
+import { acceptsFile, hasFiles, keepFile } from '../../runtime/browser-files.ts'
 
 interface FilePartProps {
     readonly id: string
@@ -71,8 +71,7 @@ export function DropZone(props: FilePartProps): SolidElement {
         <div
             class="ui-drop-zone"
             onDragOver={(e) => {
-                if (Array.from(e.dataTransfer?.types ?? []).includes('Files'))
-                    e.preventDefault()
+                if (hasFiles(e)) e.preventDefault()
             }}
             onDrop={(e) => {
                 const list = e.dataTransfer?.files

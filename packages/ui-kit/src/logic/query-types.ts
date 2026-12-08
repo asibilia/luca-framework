@@ -24,6 +24,12 @@ export interface UnexpectedQueryError {
 /** Message shown for every `Unexpected` query error. */
 export const UNEXPECTED_QUERY_MESSAGE = 'Something went wrong.'
 
+/** The one `Unexpected` value the kit reports for a thrown failure. */
+export const UNEXPECTED_QUERY_ERROR: UnexpectedQueryError = {
+    _tag: 'Unexpected',
+    message: UNEXPECTED_QUERY_MESSAGE,
+}
+
 /**
  * Everything a `<Query>` can fail with: the query's typed failures `E` plus
  * `UnexpectedQueryError`. Discriminated by `_tag`, so `<Query error={...}>`

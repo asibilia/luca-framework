@@ -64,25 +64,23 @@ function securityOf(mod: unknown): SecurityTable {
     )
 }
 
-/**
- * The app's security table (`src/security.ts`, `security`), checked by
- * `defineSecurity`; the kit defaults when the app has no such file.
- */
-export async function loadSecurity(appDir: string): Promise<SecurityTable> {
-    if (!existsSync(resolve(appDir, SECURITY_FILE))) return DEFAULT_SECURITY
-    return securityOf(await load(appDir, SECURITY_FILE))
-}
-
 const loadModuleSync = createRequire(import.meta.url)
 
 /**
- * {@link loadSecurity} for a synchronous caller (`ui-kit check`): the same
- * export, the same `defineSecurity` check and the same defaults.
+ * The app's security table (`src/security.ts`, `security`), checked by
+ * `defineSecurity`; the kit defaults when the app has no such file. One
+ * loader, synchronous for `ui-kit check`; {@link loadSecurity} wraps it
+ * for async callers.
  */
 export function loadSecuritySync(appDir: string): SecurityTable {
     const path = resolve(appDir, SECURITY_FILE)
     if (!existsSync(path)) return DEFAULT_SECURITY
     return securityOf(loadModuleSync(path))
+}
+
+/** {@link loadSecuritySync}, for async callers (`ui-kit prerender`). */
+export async function loadSecurity(appDir: string): Promise<SecurityTable> {
+    return loadSecuritySync(appDir)
 }
 
 /**

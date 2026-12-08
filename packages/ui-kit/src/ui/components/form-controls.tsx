@@ -2,7 +2,7 @@
 
 import { For, type Element as SolidElement } from 'solid-js'
 
-import { exactNumber, STEP_KEYS } from './pointer-drag-core.ts'
+import { clamp, exactNumber, STEP_KEYS } from './step-keys.ts'
 
 /** One choice in a `Select` or `SegmentedControl`. */
 export interface ChoiceOption {
@@ -106,9 +106,6 @@ export function SegmentedControl(props: {
     )
 }
 
-const clamp = (value: number, min: number, max: number) =>
-    Math.min(max, Math.max(min, value))
-
 /** How many decimal places a number is written with (`0.25` has 2). */
 const decimals = (n: number): number => {
     const [digits = '', exponent] = String(n).split('e-')
@@ -120,18 +117,25 @@ const decimals = (n: number): number => {
  * The slider's value one step up or down, kept within `min`..`max` and
  * rounded to the inputs' own decimal places, so `0.2 + 0.1` is `0.3`.
  */
-const stepValue = (
-    value: number,
-    direction: 1 | -1,
-    step: number,
-    min: number,
+const stepValue = ({
+    value,
+    direction,
+    step,
+    min,
+    max,
+}: {
+    value: number
+    direction: 1 | -1
+    step: number
+    min: number
     max: number
-): number => {
+}): number => {
     const places = Math.min(
         100,
         Math.max(decimals(value), decimals(step), decimals(min))
     )
-    return clamp(Number((value + direction * step).toFixed(places)), min, max)
+    const next = Number((value + direction * step).toFixed(places))
+    return clamp({ value: next, min, max })
 }
 
 /**
@@ -180,13 +184,13 @@ export function Slider(props: {
                     }
                     e.preventDefault()
                     onInput(
-                        stepValue(
-                            props.value,
+                        stepValue({
+                            value: props.value,
                             direction,
-                            props.step ?? 1,
-                            props.min,
-                            props.max
-                        )
+                            step: props.step ?? 1,
+                            min: props.min,
+                            max: props.max,
+                        })
                     )
                 }}
             />

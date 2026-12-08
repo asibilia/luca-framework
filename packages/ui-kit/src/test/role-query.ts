@@ -170,7 +170,13 @@ const isHidden = (el: QueryElement) =>
 const CONTROLS = new Set(['input', 'select', 'textarea'])
 
 /** The text an element's subtree gives a name (`skipControls` for labels). */
-function textOf(node: QueryNode, skipControls: boolean): string {
+function textOf({
+    node,
+    skipControls,
+}: {
+    node: QueryNode
+    skipControls: boolean
+}): string {
     if (!isElement(node)) {
         return node.nodeType === 3 ? (node.textContent ?? '') : ''
     }
@@ -181,7 +187,7 @@ function textOf(node: QueryNode, skipControls: boolean): string {
     if (tag === 'img') return attr(node, 'alt') ?? ''
     if (skipControls && CONTROLS.has(tag)) return ''
     const inner = Array.from(node.childNodes, (child) =>
-        textOf(child, skipControls)
+        textOf({ node: child, skipControls })
     )
     return ` ${inner.join('')} `
 }
@@ -211,9 +217,17 @@ function indexTree(root: QueryElement): TreeIndex {
     return { ids, labelsFor }
 }
 
-function firstChildText(el: QueryElement, tag: string): string {
+function firstChildText({
+    el,
+    tag,
+}: {
+    el: QueryElement
+    tag: string
+}): string {
     const child = childElements(el).find((c) => tagOf(c) === tag)
-    return child === undefined ? '' : textOf(child, false)
+    return child === undefined
+        ? ''
+        : textOf({ node: child, skipControls: false })
 }
 
 /** The element's accessible name, whitespace collapsed. */
@@ -234,7 +248,7 @@ function nameOf({
             .split(/\s+/)
             .map((id) => index.ids.get(id))
             .filter((part) => part !== undefined)
-            .map((part) => textOf(part, false))
+            .map((part) => textOf({ node: part, skipControls: false }))
         if (parts.length > 0) return clean(parts.join(' '))
     }
     const ariaLabel = attr(el, 'aria-label')
@@ -253,16 +267,18 @@ function nameOf({
             ...(id === null ? [] : (index.labelsFor.get(id) ?? [])),
             ...(label === undefined ? [] : [label]),
         ]
-        const text = clean(labels.map((l) => textOf(l, true)).join(' '))
+        const text = clean(
+            labels.map((l) => textOf({ node: l, skipControls: true })).join(' ')
+        )
         if (text !== '') return text
     }
     const captionTag = CAPTION_TAGS[tag]
     const caption = clean(
-        captionTag === undefined ? '' : firstChildText(el, captionTag)
+        captionTag === undefined ? '' : firstChildText({ el, tag: captionTag })
     )
     if (caption !== '') return caption
     if (NAMED_FROM_CONTENT.has(role)) {
-        const text = clean(textOf(el, false))
+        const text = clean(textOf({ node: el, skipControls: false }))
         if (text !== '') return text
     }
     return clean(attr(el, 'title') ?? '')
