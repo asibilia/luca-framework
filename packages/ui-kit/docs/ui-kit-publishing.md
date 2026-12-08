@@ -30,8 +30,8 @@ Provenance is automatic: npm adds a provenance attestation to every trusted publ
 
 `bun packages/ui-kit/scripts/check-install.ts [kit.tgz plugin.tgz]` proves the tarballs work in another project. It runs in the gate on every PR (packing both itself) and in the publish job (on the tarballs it publishes). It:
 
-- fails if any third-party version either package pins exactly was published less than 7 days ago (it reads the publish times from the npm registry);
-- makes a throwaway consumer project in the temp folder, outside the repo, whose `bunfig.toml` sets `minimumReleaseAge = 604800` and `minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]`;
+- fails if any third-party version either package pins exactly was published less than 7 days ago (it reads the publish times from the npm registry), skipping the third-party names the root `bunfig.toml` lists in `minimumReleaseAgeExcludes` (today `effect` and `vite`);
+- makes a throwaway consumer project in the temp folder, outside the repo, whose `bunfig.toml` sets `minimumReleaseAge = 604800` and `minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]` plus those same third-party names;
 - installs both tarballs there under that release age with every peer dependency the kit names, and oxlint;
 - imports every public subpath under Bun, with the kit's `test/solid-preload`;
 - imports `/alchemy`, `/vite` and `/build` under Node;

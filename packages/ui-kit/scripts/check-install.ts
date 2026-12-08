@@ -5,11 +5,12 @@
  *
  * 1. packs both packages with `bun pm pack` (or takes the tarballs given);
  * 2. fails if any third-party version the two packages pin exactly was
- *    published less than 7 days ago (from the npm registry);
+ *    published less than 7 days ago (from the npm registry), except the
+ *    third-party names the repo's `bunfig.toml` excludes from its own age;
  * 3. makes a throwaway consumer project outside the repo whose
- *    `bunfig.toml` sets a 7-day `minimumReleaseAge` and excludes exactly
- *    the two kit names, and installs the tarballs there, with every peer
- *    dependency the kit names;
+ *    `bunfig.toml` sets a 7-day `minimumReleaseAge` and excludes the two
+ *    kit names plus those same third-party names, and installs the
+ *    tarballs there, with every peer dependency the kit names;
  * 4. imports every public subpath under Bun (with the kit's
  *    `test/solid-preload`, which compiles its Solid JSX), and the Node-side
  *    tooling subpaths (`/alchemy`, `/vite`, `/build`) under Node, and runs
@@ -128,16 +129,47 @@ export const KIT_PACKAGES = [
     '@alecsibilia/oxlint-plugin-ui-kit',
 ]
 
+/**
+ * The third-party names a `bunfig.toml` lists in `minimumReleaseAgeExcludes`
+ * (the `@alecsibilia/` names left out). The repo's root `bunfig.toml` is the
+ * one list: the 7-day pin rule skips these names and the consumer excludes
+ * them too, so the three can't drift.
+ *
+ * Today that is `effect` (the kit pins 4.2.0, published 2026-12-02) and
+ * `vite` (`^8.4.1`; 8.4.1 was published 2026-12-02). The owner approved
+ * excluding `effect` instead of downgrading it. An app with a 7-day
+ * `minimumReleaseAge` needs the same excludes until those versions are
+ * older than 7 days; then drop them from `bunfig.toml` and this follows.
+ *
+ * @example
+ * thirdPartyAgeExcludes('[install]\nminimumReleaseAgeExcludes = ["@alecsibilia/commit", "effect"]')
+ * // ['effect']
+ */
+export function thirdPartyAgeExcludes(bunfig: string): string[] {
+    const parsed = Bun.TOML.parse(bunfig) as {
+        install?: { minimumReleaseAgeExcludes?: unknown }
+    }
+    const excludes = parsed.install?.minimumReleaseAgeExcludes
+    if (!Array.isArray(excludes)) return []
+    return excludes.filter(
+        (name): name is string =>
+            typeof name === 'string' && !name.startsWith('@alecsibilia/')
+    )
+}
+
 /** Bun's `minimumReleaseAge` the consumer installs under: 7 days. */
 export const RELEASE_AGE_SECONDS = 7 * 24 * 60 * 60
 
 /**
  * The consumer's `bunfig.toml`: the kit's Solid preload, and a 7-day
- * release age that excludes exactly the two kit packages, as the README
- * tells an app to write it.
+ * release age that excludes the two kit packages, as the README tells an
+ * app to write it, plus the repo's third-party excludes (see
+ * {@link thirdPartyAgeExcludes}).
  */
-export function consumerBunfig(): string {
-    const excludes = KIT_PACKAGES.map((name) => `"${name}"`).join(', ')
+export function consumerBunfig(third_party: readonly string[]): string {
+    const excludes = [...KIT_PACKAGES, ...third_party]
+        .map((name) => `"${name}"`)
+        .join(', ')
     return [
         'preload = ["@alecsibilia/ui-kit/test/solid-preload"]',
         '',
@@ -292,7 +324,17 @@ async function check({ work, given }: { work: string; given: string[] }) {
 
     const kit = await packedManifest({ tarball: kit_tarball, work })
     const plugin = await packedManifest({ tarball: plugin_tarball, work })
-    const pins = [...new Set([kit, plugin].flatMap(thirdPartyPins))]
+    const excluded = thirdPartyAgeExcludes(
+        await Bun.file(join(REPO, 'bunfig.toml')).text()
+    )
+    const pins = [...new Set([kit, plugin].flatMap(thirdPartyPins))].filter(
+        (pin) => !excluded.includes(splitPin(pin).name)
+    )
+    if (excluded.length > 0) {
+        console.log(
+            `excluded from the 7-day pin rule, as bunfig.toml excludes them: ${excluded.join(', ')}`
+        )
+    }
     const young = youngPins({
         pins,
         published: await publishTimes(pins),
@@ -320,7 +362,7 @@ async function check({ work, given }: { work: string; given: string[] }) {
             4
         )
     )
-    await Bun.write(join(consumer, 'bunfig.toml'), consumerBunfig())
+    await Bun.write(join(consumer, 'bunfig.toml'), consumerBunfig(excluded))
     await Bun.write(
         join(consumer, '.oxlintrc.json'),
         JSON.stringify({

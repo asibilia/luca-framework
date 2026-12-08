@@ -6,6 +6,7 @@ import {
     consumerBunfig,
     consumerManifest,
     publicSubpaths,
+    thirdPartyAgeExcludes,
     thirdPartyPins,
     youngPins,
 } from './check-install.ts'
@@ -14,13 +15,33 @@ const KIT_DIR = new URL('..', import.meta.url)
 
 describe('consumerBunfig', () => {
     test('sets a 7-day release age and excludes exactly the two kit names', () => {
-        const bunfig = consumerBunfig()
+        const bunfig = consumerBunfig([])
         expect(bunfig).toContain('minimumReleaseAge = 604800')
         expect(bunfig).toContain(
             'minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]'
         )
         expect(bunfig).toContain('[install]')
         expect(bunfig).toContain('@alecsibilia/ui-kit/test/solid-preload')
+    })
+    test('adds the third-party excludes after the kit names', () => {
+        expect(consumerBunfig(['effect', 'vite'])).toContain(
+            'minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit", "effect", "vite"]'
+        )
+    })
+})
+
+describe('thirdPartyAgeExcludes', () => {
+    test("reads bunfig.toml's excludes, leaving out the @alecsibilia names", () => {
+        expect(
+            thirdPartyAgeExcludes(
+                '[install]\nminimumReleaseAge = 604800\nminimumReleaseAgeExcludes = ["@alecsibilia/commit", "effect", "vite"]\n'
+            )
+        ).toEqual(['effect', 'vite'])
+    })
+    test('is empty when bunfig.toml lists no excludes', () => {
+        expect(
+            thirdPartyAgeExcludes('[install]\nminimumReleaseAge = 604800\n')
+        ).toEqual([])
     })
 })
 
