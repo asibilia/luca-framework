@@ -88,7 +88,8 @@ describe('the theme in the docs', () => {
     })
 
     it('the rules and structure guides name .component.css', () => {
-        const silent = ['docs/ui-kit-rules.md', 'docs/ui-kit-structure.md'].filter(
+        const docs = ['docs/ui-kit-rules.md', 'docs/ui-kit-structure.md']
+        const silent = docs.filter(
             (path) => !read(path).includes('.component.css')
         )
         expect(silent).toEqual([])
