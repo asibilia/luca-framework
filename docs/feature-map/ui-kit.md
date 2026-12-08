@@ -167,6 +167,7 @@ Tests:
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
 - `packages/ui-kit/src/vite/local-config.test.ts`
+- `packages/ui-kit/src/vite/index.test.ts` (the Vite plugin's dev config module: the bindings `vite dev` waits for)
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
 - `packages/ui-kit/src/alchemy/stage.test.ts`

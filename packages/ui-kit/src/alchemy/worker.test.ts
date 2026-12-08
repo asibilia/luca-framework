@@ -9,6 +9,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Alchemy from 'alchemy'
 import { afterAll, describe, expect, it } from 'bun:test'
 import * as Effect from 'effect/Effect'
@@ -215,6 +216,29 @@ describe('uiKitWorker and uiKitMigrations', () => {
         const db = run.result.DB as { Type: string } | undefined
         expect(db).toBeDefined()
         expect(run.byType(db?.Type ?? '')).toContain(db as never)
+    })
+
+    it('an email sender is a send_email binding on prod only', async () => {
+        const mailing = defineResources({
+            ...resources,
+            email: { EMAIL: { from: 'HeartGold \x3Chello@example.com\x3E' } },
+        })
+        const prod = workerOf(
+            await runOn('prod', {
+                resources: mailing,
+                domain: 'app.example.com',
+            })
+        )
+        const expected = await Effect.runPromise(
+            Cloudflare.Email.SendEmail('EMAIL', {
+                allowedSenderAddresses: ['hello@example.com'],
+            })
+        )
+        expect((prod.env as Record<string, unknown>).EMAIL).toEqual(expected)
+        const preview = workerOf(await runOn('pr-7', { resources: mailing }))
+        expect(preview.env as Record<string, unknown>).not.toHaveProperty(
+            'EMAIL'
+        )
     })
 
     it('the rules guide no longer says uiKitApp turns on workers.dev on every stage', () => {
