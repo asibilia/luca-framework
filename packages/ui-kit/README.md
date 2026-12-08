@@ -29,7 +29,7 @@ The guides ship in the package, so an app reads its installed copy at `node_modu
 
 ## Install
 
-Published to npm as alphas. Until a stable version ships, `latest` is the newest alpha (inside this repo, apps use `workspace:*`; how it's released: [docs/ui-kit-publishing.md](docs/ui-kit-publishing.md)):
+Published to npm as alphas. Until a stable version ships, `latest` is the newest alpha (inside this repo, apps use `workspace:*`):
 
 ```bash
 bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
@@ -67,7 +67,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
-| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |

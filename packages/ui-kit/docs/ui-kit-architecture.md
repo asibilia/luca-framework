@@ -85,7 +85,9 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 
 **Sessions.** The kit owns only the `sessions` table (`packages/ui-kit/migrations/0001-sessions.sql`); the app owns users and passes `createSessions({ resources, lookupUser, onEnded })`. The lookup is lazy: `locals.session` reads D1 only when a program reads `Session` or before an `auth: "required"` page renders, at most once per request. Expired sessions are deleted by the kit's hourly cron (from `sessions` in the resource declaration; batches of 500, up to 20 per run), and `onEnded` lets the app drop what belonged to them. The demo also rate-limits sign-in (`rateLimit` over a Workers Rate Limiting binding, 5 per 60 s per IP, failing with `RateLimited` before any write); that binding is approximate and per location.
 
-**Page status.** `defineServerApp({ status })` maps a route to a probe of its primary record (the demo: `PlanDetail`). A missing record makes the page a 404 while it still renders (the plan `<Query>` shows `PlanNotFound`). A streamed page's status leaves with its shell, so the probe runs before render: one indexed D1 read. A failed probe answers 200, never a false 404.
+**One-time codes.** Store only `hashSecret` of a code (`oneTimeCode`), count failed attempts in a D1 column on its row, and let the app's verify mutation spend the code after 5 failed attempts, in the same write. Compare with `secretsEqual`. `rateLimit` per IP is a second guard, never the cap.
+
+**Page status.** `defineServerApp({ status })` maps a route to a probe of its primary record. A missing record makes the page a 404 while it still renders. A streamed page's status leaves with its shell, so the probe runs before render: one indexed D1 read. A failed probe answers 200, never a false 404.
 
 ## Rendering
 
@@ -101,7 +103,7 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 | No island on the page | `createPageRenderer` removes every executable script and modulepreload: 0 bytes of JS. | Same. |
 | Unknown path | The table's `NotFound`, whole, 404, `noindex`, no JS. | Same. |
 
-**Late hydration is impossible through the kit.** The wake lives in the island table (a hydrated entry has no lazy wake), each hydration pass runs once, and `<Island of>` throws inside another island. A client navigation runs exactly one more pass per page, over freshly parsed DOM ([page transitions](ui-kit-page-transitions.md)).
+**Late hydration is impossible through the kit.** The wake lives in the island table (a hydrated entry has no lazy wake), each hydration pass runs once, and `<Island of>` throws inside another island. A client navigation runs one more pass per page ([page transitions](ui-kit-page-transitions.md)).
 
 **Charts** (`/ui/chart`): saved or public data renders through `<Query ok>` at zero JS. A draft, personal or interactive chart is a `wake: 'visible'` lazy island; its fallback is that chart from saved data, its props JSON series.
 
@@ -119,7 +121,7 @@ Full page loads by default: links are plain `<a href>`, the `navigate` Command i
 
 ## Hosting and costs
 
-Measured in the spike on local workerd (not the edge: estimates against the budget, not bills). Re-measure with `ui-kit measure-cpu`.
+Measured in the spike on local workerd, not the edge: estimates, not bills. Re-measure with `ui-kit measure-cpu`.
 
 | Cost | Driven by | Spike numbers |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ Measured in the spike on local workerd (not the edge: estimates against the budg
 | JS on load (gzip) | Solid runtime + island chunks | `/` ~92 kB with 9+ islands, presence and client navigation; a page with no island 0 |
 | Server bundle | `server.js` | ~670 kB raw, ~210 kB gzip |
 
-**Why Workers Paid (owner, 2026-12-04).** Free allows 10 ms CPU per request; the cold first request is ~20 ms, which the docs call ordinary for SSR. A module-scope warm-up render cut it to ~11 ms, still over, and needed a fake copy of the service graph run on every isolate start: rejected. Paid gives 30 s CPU by default, 10 M requests and 30 M CPU-ms a month included (about 6 M SSR renders before CPU costs anything). Startup time stays 1 s on both plans.
+**Why Workers Paid (owner, 2026-12-04).** Free allows 10 ms CPU per request; the cold first request is ~20 ms. A module-scope warm-up render (~11 ms, still over) was rejected. Paid gives 30 s CPU by default, 10 M requests and 30 M CPU-ms a month included (about 6 M SSR renders).
 
 ## What an experienced developer will find surprising
 
