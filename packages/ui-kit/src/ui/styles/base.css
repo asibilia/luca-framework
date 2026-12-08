@@ -1,4 +1,4 @@
-/* Document defaults, island roots and screen-reader-only text. */
+/* Document defaults, island roots, screen-reader-only text and chart series slots. */
 *,
 *::before,
 *::after {
@@ -36,3 +36,21 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/*
+ * Chart series slots (`series: 's1'` to `'s12'`): each points the chart's
+ * internal `--ui-chart-series` at its public `--ui-chart-N` token. They live
+ * here, not in components.css, which defines no custom property.
+ */
+.ui-chart-s1 { --ui-chart-series: var(--ui-chart-1); }
+.ui-chart-s2 { --ui-chart-series: var(--ui-chart-2); }
+.ui-chart-s3 { --ui-chart-series: var(--ui-chart-3); }
+.ui-chart-s4 { --ui-chart-series: var(--ui-chart-4); }
+.ui-chart-s5 { --ui-chart-series: var(--ui-chart-5); }
+.ui-chart-s6 { --ui-chart-series: var(--ui-chart-6); }
+.ui-chart-s7 { --ui-chart-series: var(--ui-chart-7); }
+.ui-chart-s8 { --ui-chart-series: var(--ui-chart-8); }
+.ui-chart-s9 { --ui-chart-series: var(--ui-chart-9); }
+.ui-chart-s10 { --ui-chart-series: var(--ui-chart-10); }
+.ui-chart-s11 { --ui-chart-series: var(--ui-chart-11); }
+.ui-chart-s12 { --ui-chart-series: var(--ui-chart-12); }

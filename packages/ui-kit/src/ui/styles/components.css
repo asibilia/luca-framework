@@ -15,7 +15,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px;
-  background: linear-gradient(135deg, var(--bg-elevated) 0%, #151c2c 100%);
+  background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -115,19 +115,19 @@
 }
 
 .ui-card--accent {
-  border-color: rgba(56, 189, 248, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .ui-card--success {
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
 }
 
 .ui-card--danger {
-  border-color: rgba(248, 113, 113, 0.4);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
 
 .ui-card--violet {
-  border-color: rgba(167, 139, 250, 0.4);
+  border-color: color-mix(in srgb, var(--violet) 40%, transparent);
 }
 
 .ui-card--pulse {
@@ -136,11 +136,11 @@
 
 @keyframes ui-card-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
     border-color: var(--accent);
   }
   100% {
-    box-shadow: 0 0 0 10px rgba(56, 189, 248, 0);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
   }
 }
 
@@ -196,31 +196,31 @@
 .ui-badge--info {
   background: var(--accent-soft);
   color: var(--accent);
-  border-color: rgba(56, 189, 248, 0.28);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .ui-badge--success {
   background: var(--success-soft);
   color: var(--success);
-  border-color: rgba(52, 211, 153, 0.28);
+  border-color: color-mix(in srgb, var(--success) 28%, transparent);
 }
 
 .ui-badge--warning {
   background: var(--warning-soft);
   color: var(--warning);
-  border-color: rgba(251, 191, 36, 0.28);
+  border-color: color-mix(in srgb, var(--warning) 28%, transparent);
 }
 
 .ui-badge--danger {
   background: var(--danger-soft);
   color: var(--danger);
-  border-color: rgba(248, 113, 113, 0.3);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .ui-badge--violet {
   background: var(--violet-soft);
   color: var(--violet);
-  border-color: rgba(167, 139, 250, 0.3);
+  border-color: color-mix(in srgb, var(--violet) 30%, transparent);
 }
 
 .ui-button {
@@ -254,23 +254,23 @@
 .ui-button--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #06131c;
+  color: var(--bg);
   font-weight: 650;
 }
 
 .ui-button--primary:hover:not(:disabled) {
-  background: #67d0fb;
-  border-color: #67d0fb;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .ui-button--danger {
   background: var(--danger-soft);
-  border-color: rgba(248, 113, 113, 0.4);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
   color: var(--danger);
 }
 
 .ui-button--danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.24);
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
   border-color: var(--danger);
 }
 
@@ -347,7 +347,7 @@
 
 .ui-table td {
   padding: 9px 12px;
-  border-bottom: 1px solid rgba(39, 50, 71, 0.55);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   color: var(--text);
 }
 
@@ -391,22 +391,22 @@
 
 .ui-notice--danger {
   background: var(--danger-soft);
-  border-color: rgba(248, 113, 113, 0.4);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
 
 .ui-notice--warning {
   background: var(--warning-soft);
-  border-color: rgba(251, 191, 36, 0.35);
+  border-color: color-mix(in srgb, var(--warning) 35%, transparent);
 }
 
 .ui-notice--info {
   background: var(--accent-soft);
-  border-color: rgba(56, 189, 248, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .ui-notice--success {
   background: var(--success-soft);
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
 }
 
 .ui-toast-bar {
@@ -422,19 +422,19 @@
 
 .ui-toast-bar--success {
   background: var(--success-soft);
-  border-color: rgba(52, 211, 153, 0.4);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
   color: var(--success);
 }
 
 .ui-toast-bar--warning {
   background: var(--warning-soft);
-  border-color: rgba(251, 191, 36, 0.45);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
   color: var(--warning);
 }
 
 .ui-toast-bar--danger {
   background: var(--danger-soft);
-  border-color: rgba(248, 113, 113, 0.45);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
   color: var(--danger);
 }
 
@@ -478,18 +478,7 @@
 .ui-chart-handle { fill: var(--ui-chart-series, var(--accent)); stroke: var(--bg-surface); stroke-width: 2; cursor: grab; touch-action: none; }
 .ui-chart-handle:focus-visible { outline: none; stroke: var(--text); stroke-width: 3; }
 .ui-chart-data summary { cursor: pointer; font-size: 0.8rem; color: var(--text-muted); }
-.ui-chart-s1 { --ui-chart-series: var(--ui-chart-1); }
-.ui-chart-s2 { --ui-chart-series: var(--ui-chart-2); }
-.ui-chart-s3 { --ui-chart-series: var(--ui-chart-3); }
-.ui-chart-s4 { --ui-chart-series: var(--ui-chart-4); }
-.ui-chart-s5 { --ui-chart-series: var(--ui-chart-5); }
-.ui-chart-s6 { --ui-chart-series: var(--ui-chart-6); }
-.ui-chart-s7 { --ui-chart-series: var(--ui-chart-7); }
-.ui-chart-s8 { --ui-chart-series: var(--ui-chart-8); }
-.ui-chart-s9 { --ui-chart-series: var(--ui-chart-9); }
-.ui-chart-s10 { --ui-chart-series: var(--ui-chart-10); }
-.ui-chart-s11 { --ui-chart-series: var(--ui-chart-11); }
-.ui-chart-s12 { --ui-chart-series: var(--ui-chart-12); }
+/* The series slots `.ui-chart-s1` to `.ui-chart-s12` set `--ui-chart-series` in base.css. */
 
 .ui-bar-value {
   text-align: right;
@@ -498,7 +487,7 @@
 }
 
 .ui-codelog {
-  background: #090c11;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
@@ -517,7 +506,7 @@
   gap: 2px;
   padding: 6px 8px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.025);
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
   border-left: 2px solid var(--accent);
 }
 
@@ -545,7 +534,7 @@
 .ui-spacer--lg { height: 420px; }
 
 .ui-dialog::backdrop {
-  background: rgba(5, 8, 13, 0.74);
+  background: color-mix(in srgb, black 74%, transparent);
   backdrop-filter: blur(4px);
 }
 
@@ -558,7 +547,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 0;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 64px color-mix(in srgb, black 55%, transparent);
 }
 
 /* The padding lives on the body, so a click that targets the dialog itself
@@ -578,7 +567,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 14px 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 40px color-mix(in srgb, black 50%, transparent);
 }
 
 .ui-tooltip {
@@ -607,7 +596,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 18px;
-  background: rgba(11, 14, 20, 0.9);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -656,7 +645,7 @@
 .ui-navlink--active {
   color: var(--accent);
   background: var(--accent-soft);
-  border-color: rgba(56, 189, 248, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .ui-disclosure {

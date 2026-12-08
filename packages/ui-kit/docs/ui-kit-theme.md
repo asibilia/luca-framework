@@ -13,6 +13,8 @@ The kit's design tokens are CSS custom properties, and they are a public contrac
 
 There is no inline script: the server writes `data-theme` on `html` from the visitor's cookie, so the first paint is already in the right scheme.
 
+Kit parts follow the scheme: `components.css` reads only tokens, and a translucent color is a `color-mix(in srgb, var(--token) N%, transparent)` (shadows and overlays mix `black`). The one exception is `workbench.css`, the code workbench, which stays dark in both schemes and keeps its own color literals.
+
 ## Tokens
 
 A color token is every token but `--radius-*` and `--font-*`. For a color token, `Dark` and `Light` hold its two values; any other token has one value, shown in both columns.
