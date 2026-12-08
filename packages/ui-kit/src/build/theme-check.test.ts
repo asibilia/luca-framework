@@ -106,3 +106,37 @@ describe('themeProblems', () => {
         ).toEqual([])
     })
 })
+
+/**
+ * `componentCssProblems`: what an app component's `.component.css` may
+ * hold (var() values for colors, radii and fonts).
+ */
+describe('componentCssProblems', () => {
+    const PATH = 'src/components/card.component.css'
+    const problems = (css: string) =>
+        check.componentCssProblems({ path: PATH, css })
+
+    it('reports a color literal', () => {
+        expect(problems('.card { color: #f00 }')).toEqual([
+            `${PATH} uses the color literal #f00; use var() of a theme token.`,
+        ])
+    })
+
+    it('reports a named color and a literal font family, and passes var() values', () => {
+        expect(problems('.card { color: red }')).toEqual([
+            `${PATH} sets color to "red"; use var() of a theme token.`,
+        ])
+        expect(problems('.card { font-family: Arial }')).toEqual([
+            `${PATH} sets font-family to "Arial"; use var() of a theme token.`,
+        ])
+        expect(
+            problems(
+                '.card { color: var(--app-brand); border-radius: var(--radius-md); font-family: var(--font-display) }'
+            )
+        ).toEqual([])
+    })
+
+    it('ignores a commented-out rule', () => {
+        expect(problems('/* .card { color: red } */')).toEqual([])
+    })
+})

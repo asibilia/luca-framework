@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { checkApp } from '@alecsibilia/ui-kit/build'
@@ -22,6 +22,18 @@ describe('the demo theme', () => {
         const themeImport = document.indexOf("import './theme.css'")
         expect(kitUi).toBeGreaterThan(-1)
         expect(themeImport).toBeGreaterThan(kitUi)
+        expect(checkApp(APP_DIR)).toEqual([])
+    })
+
+    it('an app component has its own .component.css, imported by it, and ui-kit check passes', () => {
+        const components = readdirSync(join(APP_DIR, 'src/components'))
+        const sheets = components.filter((f) => f.endsWith('.component.css'))
+        expect(sheets.length).toBeGreaterThanOrEqual(1)
+        for (const sheet of sheets) {
+            const tsx = sheet.replace(/\.css$/, '.tsx')
+            expect(components).toContain(tsx)
+            expect(read(`src/components/${tsx}`)).toContain(`./${sheet}`)
+        }
         expect(checkApp(APP_DIR)).toEqual([])
     })
 })

@@ -87,6 +87,13 @@ describe('the theme in the docs', () => {
         expect(subpathRow('/server')).toContain('themeCookie')
     })
 
+    it('the rules and structure guides name .component.css', () => {
+        const silent = ['docs/ui-kit-rules.md', 'docs/ui-kit-structure.md'].filter(
+            (path) => !read(path).includes('.component.css')
+        )
+        expect(silent).toEqual([])
+    })
+
     it('the README and the rules, architecture, structure and theme guides name src/theme.css; the rules guide drops "one app token stylesheet"', () => {
         const docs = [
             'README.md',

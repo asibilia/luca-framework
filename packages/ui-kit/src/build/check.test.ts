@@ -163,6 +163,24 @@ describe('checkApp: src/theme.css', () => {
     })
 })
 
+describe('checkApp: component stylesheets', () => {
+    it('reports the componentCssProblems message for a .component.css with a named color', () => {
+        const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-check-component-'))
+        try {
+            mkdirSync(join(appDir, 'src/components'), { recursive: true })
+            writeFileSync(
+                join(appDir, 'src/components/card.component.css'),
+                '.card { color: red }\n'
+            )
+            expect(checkApp(appDir)).toContain(
+                'src/components/card.component.css sets color to "red"; use var() of a theme token.'
+            )
+        } finally {
+            rmSync(appDir, { recursive: true, force: true })
+        }
+    })
+})
+
 describe('migration names', () => {
     it('flags camelCase tables and columns (CREATE TABLE and ADD COLUMN), not constraints or comments', () => {
         expect(

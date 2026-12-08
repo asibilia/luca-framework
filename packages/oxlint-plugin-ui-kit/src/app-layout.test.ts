@@ -44,6 +44,31 @@ describe('app layout: src/theme.css', () => {
         ])
     })
 
+    it('layer-imports reports a .component.css imported by a view, and passes its own .component.tsx', () => {
+        const diagnostics = lintApp({
+            files: {
+                'src/components/card.component.css': '.card { margin: 0 }\n',
+                'src/views/card.tsx': [
+                    "import '../components/card.component.css'",
+                    'export const card = 1',
+                    '',
+                ].join('\n'),
+                'src/components/card.component.tsx': [
+                    "import './card.component.css'",
+                    'export const Card = 1',
+                    '',
+                ].join('\n'),
+            },
+            rules: { 'ui-kit/layer-imports': 'error' },
+        })
+        const found = diagnostics
+            .filter((d) => d.code === 'ui-kit(layer-imports)')
+            .map((d) => `${d.filename}:${d.line} ${d.message}`)
+        expect(found).toEqual([
+            'src/views/card.tsx:1 `src/components/card.component.css` is imported only by `src/components/card.component.tsx`.',
+        ])
+    })
+
     it('layer-placement lists theme.css last among the allowed root files of src/', () => {
         const diagnostics = lintApp({
             files: { 'src/stray.ts': 'export const stray = 1\n' },
