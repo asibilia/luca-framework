@@ -39,6 +39,8 @@ export const security = defineSecurity({
 
 `to` is a path starting with exactly one `/` or an `https://` URL; anything else makes `Guard.redirect` throw (no open redirect). A guard can't turn an unknown path into a 200.
 
+After `Guard.notFound()` for a matched path, `currentUrl()` and a page model's `init({ url })` are `'/%'`, a path no route matches, so route models resolve the NotFound route. The URL the visitor asked for is still `location` in the browser.
+
 **Order.** `prepareAppRequest`, shared by the Worker and `vite dev`: classify the path, the session prelude and the `auth: "required"` 303 (the guard is not called), then the guard, then the page status probe (only after a 200 render of the matched page), then render.
 
 **What reaches it.** Page requests only: a path in the route table, whatever the method (`input.method` tells a hand-made POST apart), and an unknown page-shaped path (GET and HEAD). Never `/_server` requests (GET reads and POSTs alike), never static files, and never prerendered routes, which static assets serve before the Worker runs: a page the guard must decide on can't be `render: "prerender"`. The kit's `Form` posts to its mutation's `/_server` URL, with and without JS, so form submits never reach the guard: each mutation checks access in its own server function (`sessions.require`, the app's rules).
@@ -88,6 +90,7 @@ A player's file stays in the browser unless the app uploads it. `uploadFile({ fi
 - `toMessage` gets the function's `Result`, or `FileTypeRefused` (`file "notes.txt" is not one of: .dsv, .sav.`), `FileTooLarge` (`file "big.dsv" is 2097152 bytes; the limit is 1048576.`), `FileNotFound` (the page was reloaded) or `Unexpected`.
 - The server checks again: `decodeUpload({ accept, maxBytes })(raw)` (`/server`) gives `UploadedFile { name, size, bytes }` (`bytes` a `Uint8Array`), checking the type and size before reading. A non-file argument fails with `ValidationFailed`.
 - The Worker answers 413 to a `/_server` POST whose `Content-Length` is over 10,551,296 bytes (the ceiling plus framing), before Solid reads it.
+- Only an upload gets that far. Solid reads and decodes a body before any app code runs, so the Worker keeps Solid's 1 MiB bound for every other server-function call (a mutation, a sign-in, a no-JS form post): a larger body is a 413, by its `Content-Length` or, with none, by reading at most 1 MiB. An upload is Solid's one-`File` body, the one-file form data `uploadFile` sends.
 - Uploads need JS; with JS off a page can't upload a file (an accepted limit).
 
 ## A shared local D1 file

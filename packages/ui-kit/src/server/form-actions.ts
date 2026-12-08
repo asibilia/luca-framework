@@ -202,8 +202,9 @@ export function clearFormFlash(response: Response): Response {
  * Installs {@link formActionHandler} as Solid's `handleNoJS`, and raises
  * Solid's server-function body limit (1 MiB by default) to the kit's
  * `SERVER_BODY_CEILING`, so an `uploadFile` up to the 10 MiB ceiling
- * reaches its function. Call once from the app's server-functions setup
- * module (`serverFunctions.serverSetup`).
+ * reaches its function. The Worker keeps 1 MiB for every other call
+ * (`worker/server-body.ts`). Call once from the app's server-functions
+ * setup module (`serverFunctions.serverSetup`).
  */
 export function installFormActions(): void {
     configureServerFunctionsServer({

@@ -39,6 +39,12 @@ const NAVIGATED_EVENT = 'kit:navigated'
  * The path + query of the page being rendered: the request URL during SSR,
  * `location` in the browser, `/` otherwise.
  *
+ * One exception: after a route guard's `Guard.notFound()` for a matched
+ * path, it is `'/%'`, a path no route matches, so route models (and every
+ * page model's `init({ url })`) resolve the NotFound route. For the URL the
+ * visitor asked for (a `next=` link, a share link, a log line), read
+ * `location` in the browser, never this.
+ *
  * @example
  * ```ts
  * currentUrl(); // "/plans/voltar-main?tab=stats"

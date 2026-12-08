@@ -154,6 +154,7 @@ Reached by: `@alecsibilia/ui-kit/worker` in an app's Worker entry.
 Tests:
 
 - `packages/ui-kit/src/worker/create-worker.test.ts`
+- `packages/ui-kit/src/worker/create-worker-body-bounds.test.ts` (a `/_server` POST body over 1 MiB is a 413 unless it is Solid's one-file upload, with or without a `Content-Length`)
 - `packages/ui-kit/src/worker/server-app.test.ts`
 - `packages/ui-kit/src/worker/request-prelude.test.ts`
 - `packages/ui-kit/src/worker/security.test.ts`

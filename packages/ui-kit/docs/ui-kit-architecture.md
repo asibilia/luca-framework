@@ -118,7 +118,7 @@ In full: [ui-kit-server.md](ui-kit-server.md#the-route-guard).
 ## Page models
 
 - **One instance per page.** The page's scope maps each definition to its instance. The first `usePageModel(def)` creates it in a detached root (`pm-<name>`), so whichever island asks first, it costs that island no hydration ids.
-- **Server and browser start alike.** `init` receives `({ url })` and must read only the URL and constants, never time, randomness or storage. The same instance renders the static HTML and every island on the server; the browser builds it from the same `init`, so hydration matches.
+- **Server and browser start alike.** `init` receives `({ url })` and must read only the URL and constants, never time, randomness or storage. After `Guard.notFound()` on a matched path, `url` is `'/%'` (no route matches it; `location` keeps the asked-for URL). The same instance renders the static HTML and every island on the server; the browser builds it from the same `init`, so hydration matches.
 - **Start after hydration.** Init Commands, `listens`, `subscriptions` and `urlChanged` start only after every island root has hydrated and Solid's hydration phase has ended, never on the server.
 - **Static HTML around islands** renders once on the server and never updates. What changes belongs in an island.
 - **`onTrace`** lets one page model record into another (the demo's planner records into the trace model).

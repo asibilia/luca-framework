@@ -4,6 +4,7 @@ import { Bindings } from './bindings.ts'
 import { Unauthorized } from './errors.ts'
 import { parseCookieHeader, serializeCookie } from './request.ts'
 import { ResponseCookies } from './response-cookies.ts'
+import { sha256Hex } from './sha256-hex.ts'
 
 import type {
     D1Binding,
@@ -97,14 +98,8 @@ export function newSessionToken(): string {
 }
 
 /** The `sessions.session_id` for a token: SHA-256, hex. */
-export async function sessionIdOf(token: string): Promise<string> {
-    const digest = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(token)
-    )
-    return [...new Uint8Array(digest)]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('')
+export function sessionIdOf(token: string): Promise<string> {
+    return sha256Hex(token)
 }
 
 /** The session token in the request's cookie, if it has a well-formed one. */

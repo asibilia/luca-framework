@@ -1,4 +1,5 @@
-import { base64url } from './session.ts'
+import { newSessionToken } from './session.ts'
+import { sha256Hex } from './sha256-hex.ts'
 
 /** A random source with the shape of `crypto.getRandomValues`. */
 type RandomSource = <T extends Uint32Array>(array: T) => T
@@ -11,7 +12,7 @@ const CODE_LIMIT = Math.floor(2 ** 32 / CODE_SPACE) * CODE_SPACE
 
 /** A fresh one-time link token: 32 random bytes as base64url (43 characters). */
 export function oneTimeToken(): string {
-    return base64url(crypto.getRandomValues(new Uint8Array(32)))
+    return newSessionToken()
 }
 
 function codeFrom(
@@ -36,21 +37,14 @@ function codeFrom(
 export const oneTimeCode: () => string = codeFrom
 
 /** SHA-256 hex of `salt:secret`, or of `secret` with no salt. */
-export async function hashSecret({
+export function hashSecret({
     secret,
     salt,
 }: {
     secret: string
     salt?: string
 }): Promise<string> {
-    const input = salt === undefined ? secret : `${salt}:${secret}`
-    const digest = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(input)
-    )
-    return [...new Uint8Array(digest)]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('')
+    return sha256Hex(salt === undefined ? secret : `${salt}:${secret}`)
 }
 
 /**

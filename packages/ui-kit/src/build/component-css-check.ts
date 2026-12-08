@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { leafStatements, withoutComments } from './css-scan.ts'
+
 /**
  * An app component's stylesheet, `src/components/name.component.css`: its
  * classes take colors, radii and fonts only from `var()` of a theme token
@@ -40,29 +42,6 @@ const SHAPE_PROPERTIES = new Set(['border-radius', 'font-family'])
 
 const DECLARATION = /^([\w-]+)\s*:([\s\S]*)$/
 
-/** The `;`, `{` or `}` separated pieces of `text` that may be declarations. */
-function declarations(text: string): string[] {
-    const out: string[] = []
-    let start = 0
-    let parens = 0
-    for (let i = 0; i < text.length; i++) {
-        const ch = text[i]
-        if (ch === '"' || ch === "'") {
-            const close = text.indexOf(ch, i + 1)
-            i = close === -1 ? text.length : close
-        } else if (ch === '(') parens++
-        else if (ch === ')') parens--
-        else if (ch === '{') {
-            start = i + 1
-        } else if (parens <= 0 && (ch === ';' || ch === '}')) {
-            out.push(text.slice(start, i))
-            start = i + 1
-        }
-    }
-    out.push(text.slice(start))
-    return out.map((piece) => piece.replace(/\s+/g, ' ').trim())
-}
-
 /** Is `value` allowed for the property `name`? */
 function valueAllowed(name: string, value: string): boolean {
     if (ONE_VAR.test(value)) return true
@@ -79,8 +58,7 @@ export function componentCssProblems({
     readonly path: string
     readonly css: string
 }): string[] {
-    const text = css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, ' ')
-    return declarations(text).flatMap((piece) => {
+    return leafStatements(withoutComments(css)).flatMap((piece) => {
         const match = DECLARATION.exec(piece)
         if (!match) return []
         const name = (match[1] ?? '').toLowerCase()

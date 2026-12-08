@@ -21,7 +21,8 @@ export const UPLOAD_MAX_BYTES = 10_485_760
 /**
  * The largest server-function request body the kit lets through (the
  * Worker's 413 gate and Solid's `bodySizeLimit`): the upload ceiling plus
- * 65,536 bytes for the form-data framing.
+ * 65,536 bytes for the form-data framing. Only a one-file upload gets this
+ * far; the Worker keeps every other call to 1 MiB.
  */
 export const SERVER_BODY_CEILING = UPLOAD_MAX_BYTES + 65_536
 
