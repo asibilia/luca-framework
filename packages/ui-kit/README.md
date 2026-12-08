@@ -46,7 +46,7 @@ A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha. Exclude e
 minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
 ```
 
-List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Until 2026-12-09, also exclude `effect` and `vite`; otherwise the kit keeps its third-party pins older than 7 days.
+List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days (its check enforces it).
 
 Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (client navigation's hydration reset depends on them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reachable only through browser-only subpaths.
 

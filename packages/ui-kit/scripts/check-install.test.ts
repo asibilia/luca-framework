@@ -6,7 +6,6 @@ import {
     consumerBunfig,
     consumerManifest,
     publicSubpaths,
-    thirdPartyAgeExcludes,
     thirdPartyPins,
     youngPins,
 } from './check-install.ts'
@@ -14,34 +13,14 @@ import {
 const KIT_DIR = new URL('..', import.meta.url)
 
 describe('consumerBunfig', () => {
-    test('sets a 7-day release age and excludes exactly the two kit names', () => {
-        const bunfig = consumerBunfig([])
-        expect(bunfig).toContain('minimumReleaseAge = 604800')
+    test('sets a 5-day release age and excludes exactly the two kit names', () => {
+        const bunfig = consumerBunfig()
+        expect(bunfig).toContain('minimumReleaseAge = 432000')
         expect(bunfig).toContain(
             'minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]'
         )
         expect(bunfig).toContain('[install]')
         expect(bunfig).toContain('@alecsibilia/ui-kit/test/solid-preload')
-    })
-    test('adds the third-party excludes after the kit names', () => {
-        expect(consumerBunfig(['effect', 'vite'])).toContain(
-            'minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit", "effect", "vite"]'
-        )
-    })
-})
-
-describe('thirdPartyAgeExcludes', () => {
-    test("reads bunfig.toml's excludes, leaving out the @alecsibilia names", () => {
-        expect(
-            thirdPartyAgeExcludes(
-                '[install]\nminimumReleaseAge = 604800\nminimumReleaseAgeExcludes = ["@alecsibilia/commit", "effect", "vite"]\n'
-            )
-        ).toEqual(['effect', 'vite'])
-    })
-    test('is empty when bunfig.toml lists no excludes', () => {
-        expect(
-            thirdPartyAgeExcludes('[install]\nminimumReleaseAge = 604800\n')
-        ).toEqual([])
     })
 })
 
@@ -61,7 +40,7 @@ describe('thirdPartyPins', () => {
 
 describe('youngPins', () => {
     const now = new Date('2026-12-07T00:00:00Z')
-    test('reports a pin published less than 7 days ago', () => {
+    test('reports a pin published less than 5 days ago', () => {
         expect(
             youngPins({
                 pins: ['effect@4.2.0', 'yjs@13.6.0'],
@@ -73,7 +52,7 @@ describe('youngPins', () => {
             })
         ).toEqual(['effect@4.2.0'])
     })
-    test('reports nothing when every pin is older than 7 days', () => {
+    test('reports nothing when every pin is older than 5 days', () => {
         expect(
             youngPins({
                 pins: ['effect@4.2.0'],
@@ -93,11 +72,11 @@ describe('install docs', () => {
         expect(readme).toContain('@alecsibilia/*')
         expect(readme).toMatch(/ignores a scope wildcard/)
     })
-    test('the publishing guide says the kit keeps its own pins older than 7 days', async () => {
+    test('the publishing guide says the kit keeps its own pins older than 5 days', async () => {
         const guide = await Bun.file(
             new URL('docs/ui-kit-publishing.md', KIT_DIR)
         ).text()
-        expect(guide).toMatch(/pins[^\n]*older than 7 days/)
+        expect(guide).toMatch(/pins[^\n]*older than 5 days/)
         const kit = '`@alecsibilia/ui-kit` and '
         const plugin = '`@alecsibilia/oxlint-plugin-ui-kit` to its '
         const tail = '`minimumReleaseAgeExcludes`, as'
