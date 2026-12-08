@@ -14,10 +14,17 @@ import type { Element as SolidElement } from 'solid-js'
 export function Disclosure(props: {
     readonly summary: string
     readonly children: SolidElement
+    /** Names its `<summary>` for the `focus({ id })` Command. */
+    readonly focusId?: string
 }): SolidElement {
     return (
         <details class="ui-disclosure">
-            <summary class="ui-disclosure-summary">{props.summary}</summary>
+            <summary
+                class="ui-disclosure-summary"
+                data-focus-id={props.focusId}
+            >
+                {props.summary}
+            </summary>
             <div class="ui-disclosure-body">{props.children}</div>
         </details>
     )

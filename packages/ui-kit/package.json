@@ -1,7 +1,7 @@
 {
     "name": "@alecsibilia/ui-kit",
     "description": "A UI kit for Cloudflare Workers apps on Solid 2 and Effect 4: Foldkit-style models, islands, live rooms, and the Worker, Vite and Alchemy plumbing",
-    "version": "0.1.0-alpha.3",
+    "version": "0.1.0-alpha.4",
     "license": "Apache-2.0",
     "author": "Alec Sibilia <sibilia.alec@gmail.com>",
     "homepage": "https://github.com/asibilia/luca-framework/tree/main/packages/ui-kit#readme",
@@ -212,7 +212,7 @@
         "@solidjs/web": "2.0.4",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
-        "happy-dom": "20.0.0",
+        "happy-dom": "20.0.11",
         "solid-js": "2.0.4",
         "vite": "^8.4.1",
         "wrangler": "4.158.0"
@@ -252,7 +252,7 @@
         "@types/bun": "latest",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
-        "happy-dom": "20.0.0",
+        "happy-dom": "20.0.11",
         "solid-js": "2.0.4",
         "typescript": "catalog:",
         "vite": "8.4.1",

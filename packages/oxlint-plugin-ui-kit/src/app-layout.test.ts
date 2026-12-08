@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { TABLES, locate } from './app-layout.js'
 
-import { lintApp } from '../testing/oxlint-run.ts'
+import { lintTempApp } from '../testing/oxlint-run.ts'
 
 describe('app layout: root tables', () => {
     it('src/security.ts is a root table, so layer-placement accepts it', () => {
@@ -19,7 +19,7 @@ describe('app layout: src/theme.css', () => {
     const THEME = ':root { --app-brand: #fc0 }\n'
 
     it('layer-imports reports src/theme.css imported by a file other than src/document.tsx, and passes src/document.tsx', () => {
-        const diagnostics = lintApp({
+        const diagnostics = lintTempApp({
             files: {
                 'src/theme.css': THEME,
                 'src/views/card.tsx': [
@@ -34,7 +34,7 @@ describe('app layout: src/theme.css', () => {
                     '',
                 ].join('\n'),
             },
-            rules: { 'ui-kit/layer-imports': 'error' },
+            lint: { rules: { 'ui-kit/layer-imports': 'error' } },
         })
         const found = diagnostics
             .filter((d) => d.code === 'ui-kit(layer-imports)')
@@ -45,7 +45,7 @@ describe('app layout: src/theme.css', () => {
     })
 
     it('layer-imports reports a .component.css imported by a view, and passes its own .component.tsx', () => {
-        const diagnostics = lintApp({
+        const diagnostics = lintTempApp({
             files: {
                 'src/components/card.component.css': '.card { margin: 0 }\n',
                 'src/views/card.tsx': [
@@ -59,7 +59,7 @@ describe('app layout: src/theme.css', () => {
                     '',
                 ].join('\n'),
             },
-            rules: { 'ui-kit/layer-imports': 'error' },
+            lint: { rules: { 'ui-kit/layer-imports': 'error' } },
         })
         const found = diagnostics
             .filter((d) => d.code === 'ui-kit(layer-imports)')
@@ -70,9 +70,9 @@ describe('app layout: src/theme.css', () => {
     })
 
     it('layer-placement lists theme.css last among the allowed root files of src/', () => {
-        const diagnostics = lintApp({
+        const diagnostics = lintTempApp({
             files: { 'src/stray.ts': 'export const stray = 1\n' },
-            rules: { 'ui-kit/layer-placement': 'error' },
+            lint: { rules: { 'ui-kit/layer-placement': 'error' } },
         })
         const messages = diagnostics
             .filter((d) => d.code === 'ui-kit(layer-placement)')

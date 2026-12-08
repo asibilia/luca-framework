@@ -29,6 +29,17 @@ export const KIT_MIGRATION_PREFIX = '0000-ui-kit-'
 /** Where the kit writes generated files for an app (gitignored). */
 export const GENERATED_DIR = '.ui-kit'
 
+/** Where the assembled migrations folder of one D1 binding lives (absolute). */
+export function migrationsFolder({
+    appDir,
+    binding,
+}: {
+    appDir: string
+    binding: string
+}): string {
+    return resolve(appDir, GENERATED_DIR, 'migrations', binding)
+}
+
 /** The files an assembled folder holds for one database, in apply order: `[name, source path]`. */
 export function migrationPlan({
     appDir,
@@ -217,7 +228,7 @@ export function assembleMigrations({
 }): Readonly<Record<string, string>> {
     const out: Record<string, string> = {}
     for (const binding of Object.keys(resources.d1 ?? {})) {
-        const dir = resolve(appDir, GENERATED_DIR, 'migrations', binding)
+        const dir = migrationsFolder({ appDir, binding })
         rmSync(dir, { recursive: true, force: true })
         mkdirSync(dir, { recursive: true })
         for (const [name, source] of migrationPlan({

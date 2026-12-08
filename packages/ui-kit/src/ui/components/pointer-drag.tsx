@@ -2,19 +2,8 @@
 
 import type { Element as SolidElement } from 'solid-js'
 
-import { createPointerDrag, exactNumber } from './pointer-drag-core.ts'
-
-function clamp({
-    value,
-    min,
-    max,
-}: {
-    value: number
-    min: number
-    max: number
-}): number {
-    return Math.min(max, Math.max(min, value))
-}
+import { createPointerDrag } from './pointer-drag-core.ts'
+import { clamp, exactNumber } from './step-keys.ts'
 
 /**
  * The value under a pointer at `x` on a track, snapped to `step`; undefined
@@ -65,7 +54,7 @@ export function PointerDrag(props: {
     readonly min: number
     readonly max: number
     readonly step: number
-    /** The value as words for screen readers (default: the number). */
+    /** The value as words for screen readers (left out, they read `value`). */
     readonly valueText?: string
     readonly onStart?: () => void
     readonly onDrop?: (value: number) => void

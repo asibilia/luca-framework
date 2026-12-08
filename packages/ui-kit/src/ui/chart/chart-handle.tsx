@@ -2,6 +2,8 @@
 
 import type { Element as SolidElement } from 'solid-js'
 
+import { seriesClass } from './series-class.ts'
+
 import type { ChartPoint, ChartSeries } from '../../logic/chart-geometry.ts'
 import { createPointerDrag } from '../components/pointer-drag-core.ts'
 
@@ -42,15 +44,16 @@ function viewBoxPoint({
  * circle at (`x`, `y`) in viewBox units inside a `ChartFrame` set to
  * `interactive` (an `img` frame would hide it from the accessibility
  * tree). To the browser it is an ARIA slider: `label` names it, and
- * `value`, `min`, `max` and `valueText` describe it. It keeps pointer positions itself (shown at
- * most once per animation frame) and calls back only when a drag starts
- * (`onStart`), drops (`onDrop`, with the point in viewBox coordinates) or
- * is cancelled (`onCancel`: Escape, or the browser cancelling the
- * pointer). Arrow keys on the focused handle call `onStep` with `step` or
- * `-step` (a delta, as `PointerDrag` does), so keyboards and browser
- * agents can set it without dragging. An SVG point holds no input, so its
- * exact-value path is a `NumberField` beside the chart, on the same value
- * (`PointerDrag` has its own). Island code only: it keeps browser state.
+ * `value`, `min`, `max` and `valueText` describe it. It keeps pointer
+ * positions itself (shown at most once per animation frame) and calls
+ * back only when a drag starts (`onStart`), drops (`onDrop`, with the
+ * point in viewBox coordinates) or is cancelled (`onCancel`: Escape, or
+ * the browser cancelling the pointer). Arrow keys on the focused handle
+ * call `onStep` with `step` or `-step` (a delta, as `PointerDrag` does),
+ * so keyboards and browser agents can set it without dragging. An SVG
+ * point holds no input, so its exact-value path is a `NumberField` beside
+ * the chart, on the same value (`PointerDrag` has its own). Island code
+ * only: it keeps browser state.
  */
 export function ChartHandle(props: {
     /** Stable id of the handle. */
@@ -63,7 +66,7 @@ export function ChartHandle(props: {
     readonly min: number
     readonly max: number
     readonly step: number
-    /** The value as words for screen readers (default: the number). */
+    /** The value as words for screen readers (left out, they read `value`). */
     readonly valueText?: string
     /** The handle's radius in viewBox units (default 6). */
     readonly radius?: number
@@ -82,14 +85,12 @@ export function ChartHandle(props: {
         fallback: () => ({ x: props.x, y: props.y }),
     })
 
-    const cls = () =>
-        props.series === undefined
-            ? 'ui-chart-handle'
-            : `ui-chart-handle ui-chart-${props.series}`
-
     return (
         <circle
-            class={cls()}
+            class={seriesClass({
+                base: 'ui-chart-handle',
+                series: props.series,
+            })}
             data-id={props.id}
             cx={drag.preview()?.x ?? props.x}
             cy={drag.preview()?.y ?? props.y}

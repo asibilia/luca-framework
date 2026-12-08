@@ -3,12 +3,11 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { loadRoutes, loadSecurity, loadTaskWorkers } from './app-modules.ts'
+import { checkAppHeaders, checkHeadersLimits } from './headers.ts'
 
 import { prerenderedPathsOf } from '../logic/route-table.ts'
 import {
     BASE_HEADERS,
-    checkAppHeaders,
-    checkHeadersLimits,
     contentSecurityPolicy,
     IMMUTABLE_ASSET_HEADERS,
     prerenderedFile,
@@ -53,7 +52,13 @@ type Manifest = Record<
  * Vite lists a worker script a task starts (`new Worker(new URL(...))`)
  * under a `_worker_<built file>` key, with its source only in `src`.
  */
-function sourceOf(key: string, entry: Manifest[string]): string {
+function sourceOf({
+    key,
+    entry,
+}: {
+    key: string
+    entry: Manifest[string]
+}): string {
     return typeof entry.src === 'string' ? entry.src : key
 }
 
@@ -110,22 +115,30 @@ function kebab(name: string): string {
     return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
+/** A worker script's source in `src/browser-tasks/`; group 1 is its base name. */
+const TASK_WORKER = /^src\/browser-tasks\/([^/]+)\.worker\.[cm]?[jt]s$/
+
 /**
  * A declared worker's built script (`assets/armory-sim.worker-<hash>.js`):
- * the one manifest entry whose source file ({@link sourceOf}) is
- * `<kebab-name>.worker.ts`, kept in `src/browser-tasks/` (`armorySim` →
- * `armory-sim.worker.ts`). Only worker sources match, so a task chunk with
- * the same base name never takes the rule.
+ * the one manifest entry whose source ({@link sourceOf}) is
+ * `src/browser-tasks/<kebab-name>.worker.ts` (`armorySim` →
+ * `armory-sim.worker.ts`), the same place {@link checkUndeclaredWorkers}
+ * looks. Only worker sources there match, so neither a task chunk with the
+ * same base name nor a same-named file elsewhere takes the rule.
  */
-function workerScript(manifest: Manifest, name: string): string {
+function workerScript({
+    manifest,
+    name,
+}: {
+    manifest: Manifest
+    name: string
+}): string {
     const source = `${kebab(name)}.worker`
-    const matches = Object.entries(manifest).filter(([key, entry]) => {
-        const file = sourceOf(key, entry).split('/').pop() ?? ''
-        return (
+    const matches = Object.entries(manifest).filter(
+        ([key, entry]) =>
             entry.file !== undefined &&
-            file.replace(/\.[cm]?[jt]s$/, '') === source
-        )
-    })
+            TASK_WORKER.exec(sourceOf({ key, entry }))?.[1] === kebab(name)
+    )
     if (matches.length === 1) {
         return matches[0]?.[1].file ?? ''
     }
@@ -135,9 +148,6 @@ function workerScript(manifest: Manifest, name: string): string {
             : `prerender: the worker "${name}" in src/browser-tasks.ts matches more than one module named ${source}.ts in Vite's manifest; keep exactly one, in src/browser-tasks/.`
     )
 }
-
-/** A worker script's source in `src/browser-tasks/`; group 1 is its base name. */
-const TASK_WORKER = /^src\/browser-tasks\/([^/]+)\.worker\.[cm]?[jt]s$/
 
 /** `armory-sim` → `armorySim`. */
 function camel(name: string): string {
@@ -158,7 +168,7 @@ function checkUndeclaredWorkers({
 }): void {
     const names = new Set([...declared].map(kebab))
     for (const [key, entry] of Object.entries(manifest)) {
-        const source = sourceOf(key, entry)
+        const source = sourceOf({ key, entry })
         const base = TASK_WORKER.exec(source)?.[1]
         if (base !== undefined && !names.has(base)) {
             throw new Error(
@@ -240,7 +250,7 @@ export async function prerender({ appDir }: { appDir: string }): Promise<void> {
     ]
     for (const [name, worker] of taskWorkers) {
         headerBlocks.push(
-            headerBlock(`/${workerScript(deployed, name)}`, {
+            headerBlock(`/${workerScript({ manifest: deployed, name })}`, {
                 'Content-Security-Policy': workerScriptPolicy({
                     security,
                     wasm: worker.wasm,

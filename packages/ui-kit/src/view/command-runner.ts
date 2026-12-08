@@ -9,10 +9,7 @@ import type {
     TraceEntry,
 } from '../logic/command-types.ts'
 import { KIT_COMMAND_TAGS, type KitCommand } from '../logic/kit-commands.ts'
-import {
-    UNEXPECTED_QUERY_MESSAGE,
-    type UnexpectedQueryError,
-} from '../logic/query-types.ts'
+import { UNEXPECTED_QUERY_ERROR } from '../logic/query-types.ts'
 import { err, ok, type Tagged } from '../logic/result.ts'
 import { keptUpload, pickFile, readKeptFile } from '../runtime/browser-files.ts'
 import { runBrowserTask } from '../runtime/browser-tasks.ts'
@@ -42,10 +39,7 @@ export function isCommandTuple<Model, Cmd>(
     )
 }
 
-const UNEXPECTED: UnexpectedQueryError = {
-    _tag: 'Unexpected',
-    message: UNEXPECTED_QUERY_MESSAGE,
-}
+const UNEXPECTED = UNEXPECTED_QUERY_ERROR
 
 function requireScope(scope: KitScope | null, what: string): KitScope {
     if (!scope) {
@@ -179,10 +173,15 @@ function refusalMessage(error: unknown): string {
 
 /** Focuses the part rendered with `data-focus-id={id}`, or warns. */
 function focusPart(id: string): void {
+    // An HTML or an SVG part (a ChartHandle): both have `focus()`.
     const target = document.querySelector(
         `[data-focus-id=${JSON.stringify(id)}]`
-    ) as { focus?: () => void } | null
-    if (!target || typeof target.focus !== 'function') {
+    )
+    if (
+        target === null ||
+        !('focus' in target) ||
+        typeof target.focus !== 'function'
+    ) {
         console.warn(`[Focus] no part has focusId "${id}".`)
         return
     }

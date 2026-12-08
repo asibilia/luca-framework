@@ -231,8 +231,28 @@ function imageHostProblems({
         )
 }
 
-/** A pattern no package specifier matches. */
-const NO_PACKAGE = /(?!)/
+/** Whether any of `starts` imports `target`, directly or through other files. */
+function reachesFile({
+    graph,
+    starts,
+    target,
+}: {
+    readonly graph: ReadonlyMap<string, Edge[]>
+    readonly starts: readonly string[]
+    readonly target: string
+}): boolean {
+    const seen = new Set(starts)
+    const queue = [...starts]
+    for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
+        for (const edge of graph.get(file) ?? []) {
+            if (edge.file === target) return true
+            if (edge.file === undefined || seen.has(edge.file)) continue
+            seen.add(edge.file)
+            queue.push(edge.file)
+        }
+    }
+    return false
+}
 
 const SECURITY_NOT_WIRED =
     'src/security.ts is not imported by the Worker: pass it as defineServerApp({ security }) in worker/, or SSR pages keep the kit default CSP while prerendered pages use src/security.ts.'
@@ -254,10 +274,11 @@ function securityWiringProblems({
     if (!existsSync(table)) return []
     const workerFiles = sourceFiles(resolve(appDir, 'worker'))
     const all = new Map([...graph, ...importGraph(workerFiles)])
-    const isTable = (file: string) => file === table
-    const wired = workerFiles.some((file) =>
-        reach(all, file, NO_PACKAGE, () => false, isTable)
-    )
+    const wired = reachesFile({
+        graph: all,
+        starts: workerFiles,
+        target: table,
+    })
     return wired ? [] : [SECURITY_NOT_WIRED]
 }
 

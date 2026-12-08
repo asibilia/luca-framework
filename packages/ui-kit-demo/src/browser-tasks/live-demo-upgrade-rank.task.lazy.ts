@@ -1,5 +1,6 @@
 import { err, ok } from '@alecsibilia/ui-kit/logic'
 import { defineBrowserTask } from '@alecsibilia/ui-kit/tasks'
+import type { BrowserTaskArgs } from '@alecsibilia/ui-kit/tasks'
 import { Effect } from 'effect'
 
 import type { UpgradeCandidate } from '../lib/gear-catalog.ts'
@@ -33,10 +34,13 @@ export interface NoUpgrades {
 }
 
 /** The expected gain of each candidate, from the worker script of this task. */
-const expectedGains = (
-    candidates: readonly RankCandidate[],
-    signal: AbortSignal
-): Promise<readonly RankedUpgrade[]> =>
+const expectedGains = ({
+    candidates,
+    signal,
+}: {
+    readonly candidates: readonly RankCandidate[]
+    readonly signal: AbortSignal
+}): Promise<readonly RankedUpgrade[]> =>
     new Promise((resolve, reject) => {
         // A module specifier, like an import specifier: Vite bundles the
         // script and rewrites it to the URL of the built file (a template
@@ -71,15 +75,11 @@ const better = (best: RankedUpgrade, next: RankedUpgrade): RankedUpgrade =>
     next.expectedGain > best.expectedGain ? next : best
 
 export default defineBrowserTask({
-    run: ({
-        input,
-        signal,
-    }: {
-        readonly input: UpgradeRankInput
-        readonly signal: AbortSignal
-    }) =>
+    run: ({ input, signal }: BrowserTaskArgs<UpgradeRankInput>) =>
         Effect.runPromise(
-            Effect.promise(() => expectedGains(input.candidates, signal)).pipe(
+            Effect.promise(() =>
+                expectedGains({ candidates: input.candidates, signal })
+            ).pipe(
                 Effect.map(([first, ...rest]) =>
                     first === undefined
                         ? err<NoUpgrades>({

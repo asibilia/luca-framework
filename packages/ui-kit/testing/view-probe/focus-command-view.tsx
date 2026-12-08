@@ -7,6 +7,8 @@
  */
 import { Show } from 'solid-js'
 
+import { SIZES } from './focus-parts-view.tsx'
+
 import { focus, type FocusCommand } from '../../src/logic/index.ts'
 import {
     Button,
@@ -37,12 +39,6 @@ const ASKED: Record<FocusMsg['_tag'], string> = {
     MissingAsked: 'missing-part',
     SizeAsked: 'size-choice',
 }
-
-const SIZES = [
-    { value: 's', label: 'Small' },
-    { value: 'm', label: 'Medium' },
-    { value: 'l', label: 'Large' },
-]
 
 function update(
     model: FocusModel,

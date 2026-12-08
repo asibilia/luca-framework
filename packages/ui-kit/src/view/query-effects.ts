@@ -9,10 +9,7 @@ import {
     type Accessor,
 } from 'solid-js'
 
-import {
-    UNEXPECTED_QUERY_MESSAGE,
-    type UnexpectedQueryError,
-} from '../logic/query-types.ts'
+import { UNEXPECTED_QUERY_ERROR } from '../logic/query-types.ts'
 import type { Result as ResultValue, Tagged } from '../logic/result.ts'
 import type { KitScope, QueryOutcome } from '../runtime/query-scope.ts'
 
@@ -85,10 +82,7 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 }
 
 /** The `{ _tag: "Unexpected" }` value `<Query>` reports for thrown failures. */
-export const UNEXPECTED: UnexpectedQueryError = {
-    _tag: 'Unexpected',
-    message: UNEXPECTED_QUERY_MESSAGE,
-}
+export const UNEXPECTED = UNEXPECTED_QUERY_ERROR
 
 function toOutcome(result: ResultValue<unknown, Tagged>): QueryOutcome {
     return result._tag === 'Ok'

@@ -141,7 +141,8 @@ type DropHandler = (file: File, share: () => DroppedFile) => void
 
 const dropHandlers = new Set<DropHandler>()
 
-const hasFiles = (event: DragEvent) =>
+/** Whether a drag carries files (not text or a link). */
+export const hasFiles = (event: DragEvent): boolean =>
     Array.from(event.dataTransfer?.types ?? []).includes('Files')
 
 /** Without this, the browser opens a file dragged over the page. */
