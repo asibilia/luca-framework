@@ -3,7 +3,12 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'bun:test'
 
-import { hashSecret, oneTimeCode, oneTimeToken, secretsEqual } from './one-time.ts'
+import {
+    hashSecret,
+    oneTimeCode,
+    oneTimeToken,
+    secretsEqual,
+} from './one-time.ts'
 
 const KIT_DIR = join(import.meta.dir, '..', '..')
 
@@ -27,7 +32,9 @@ describe('one-time secrets', () => {
     })
 
     it('oneTimeCode is six digits over 10,000 calls', () => {
-        for (let i = 0; i < 10_000; i++) expect(oneTimeCode()).toMatch(/^\d{6}$/)
+        for (let i = 0; i < 10_000; i++) {
+            expect(oneTimeCode()).toMatch(/^\d{6}$/)
+        }
     })
 
     it('oneTimeCode pads a stubbed 42 to 000042', () => {
@@ -41,8 +48,12 @@ describe('one-time secrets', () => {
     })
 
     it('hashSecret is the SHA-256 hex of salt:secret', async () => {
-        expect(await hashSecret({ secret: '123456', salt: 'a@example.com' })).toBe(
-            'fd70857da78e9d8b3a28c63f637779236db7af3f46ce9d73ee9087f1d51c00d6',
+        const hash = await hashSecret({
+            secret: '123456',
+            salt: 'a@example.com',
+        })
+        expect(hash).toBe(
+            'fd70857da78e9d8b3a28c63f637779236db7af3f46ce9d73ee9087f1d51c00d6'
         )
     })
 
@@ -54,8 +65,13 @@ describe('one-time secrets', () => {
     })
 
     it('the architecture guide has a One-time codes paragraph with the attempt cap', () => {
-        const guide = readFileSync(join(KIT_DIR, 'docs', 'ui-kit-architecture.md'), 'utf8')
-        const paragraph = guide.split(/\n\n/).find((p) => p.startsWith('**One-time codes.**'))
+        const guide = readFileSync(
+            join(KIT_DIR, 'docs', 'ui-kit-architecture.md'),
+            'utf8'
+        )
+        const paragraph = guide
+            .split(/\n\n/)
+            .find((p) => p.startsWith('**One-time codes.**'))
         expect(paragraph).toBeDefined()
         expect(paragraph).toContain('D1')
         expect(paragraph).toContain('5 failed attempts')
@@ -67,7 +83,9 @@ describe('one-time secrets', () => {
     it('the README /server row lists the one-time helpers', () => {
         const readme = readFileSync(join(KIT_DIR, 'README.md'), 'utf8')
         const row = readme.split('\n').find((l) => l.startsWith('| `/server`'))
-        for (const name of ['oneTimeToken', 'oneTimeCode', 'hashSecret', 'secretsEqual'])
+        const names = ['oneTimeToken', 'oneTimeCode', 'hashSecret']
+        for (const name of [...names, 'secretsEqual']) {
             expect(row).toContain(name)
+        }
     })
 })
