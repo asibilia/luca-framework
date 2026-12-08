@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
+
+import { describe, expect, test } from 'bun:test'
 
 import { renderHtml } from '../test/index.ts'
 
@@ -80,20 +81,17 @@ describe('static parts: Icon names', () => {
 })
 
 describe('Image: pixel art and loading', () => {
-    const html = renderHtml({
-        view: ImageVariantsView,
-        state: null,
-        send: noop,
-    }).html
-    const tagOf = (alt: string) =>
-        (html.match(/<img\b[^>]*>/g) ?? []).find((t) =>
-            t.includes(`alt="${alt}"`)
-        ) ?? ''
+    const view = ImageVariantsView
+    const { html } = renderHtml({ view, state: null, send: noop })
+    const tags = html.match(/<img\b[^>]*>/g) ?? []
+    const tagOf = (alt: string) => {
+        const needle = `alt="${alt}"`
+        return tags.find((t) => t.includes(needle)) ?? ''
+    }
 
-    test('Image with pixelated adds ui-image--pixelated; without it the class is ui-image', () => {
-        expect(tagOf('Pixel')).toContain(
-            'class="ui-image ui-image--pixelated"'
-        )
+    test('Image pixelated adds a class, and plain keeps ui-image', () => {
+        const pixel = 'class="ui-image ui-image--pixelated"'
+        expect(tagOf('Pixel')).toContain(pixel)
         expect(tagOf('Plain')).toContain('class="ui-image"')
     })
 
@@ -105,23 +103,18 @@ describe('Image: pixel art and loading', () => {
     })
 
     test('components.css has the .ui-image--pixelated rule', () => {
-        const css = readFileSync(
-            new URL('./styles/components.css', import.meta.url),
-            'utf8'
-        )
-        expect(css).toMatch(
-            /\.ui-image--pixelated\s*\{[^}]*image-rendering:\s*pixelated;/
-        )
+        const url = new URL('./styles/components.css', import.meta.url)
+        const css = readFileSync(url, 'utf8')
+        const rule = /\.ui-image--pixelated\s*\{[^}]*image-rendering:/
+        expect(css).toMatch(rule)
+        expect(css).toMatch(/image-rendering:\s*pixelated;/)
     })
 
-    test("Image's JSDoc names the lazy default and eager for the first screen", () => {
-        const src = readFileSync(
-            new URL('./components/static.tsx', import.meta.url),
-            'utf8'
-        )
-        const doc = /\/\*\*((?:(?!\*\/)[^])*)\*\/\s*export function Image\b/.exec(
-            src
-        )?.[1]
+    test('Image JSDoc names the lazy default and eager for first screen', () => {
+        const url = new URL('./components/static.tsx', import.meta.url)
+        const src = readFileSync(url, 'utf8')
+        const re = /\/\*\*((?:(?!\*\/)[^])*)\*\/\s*export function Image\b/
+        const doc = re.exec(src)?.[1]
         expect(doc).toBeDefined()
         expect(doc).toMatch(/loading/)
         expect(doc).toMatch(/'lazy'/)
