@@ -35,6 +35,7 @@ export * from './response-cookies.ts'
 export * from './run-effect.ts'
 export * from './run.ts'
 export * from './session.ts'
+export { themeCookie } from './theme.ts'
 export type {
     D1Binding,
     D1Statement,

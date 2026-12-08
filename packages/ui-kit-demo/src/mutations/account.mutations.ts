@@ -2,6 +2,7 @@ import { createMutationRegistry } from '@alecsibilia/ui-kit/logic'
 
 import { accountQueries } from '../queries/account.queries.ts'
 import {
+    setTheme,
     signIn,
     signOut,
     updateDisplayName,
@@ -33,5 +34,7 @@ export const accountMutations = createMutationRegistry({
             // The name shows in live rooms (presence, cursors, carets).
             changesAccess: true,
         },
+        // Only the cookie changes; the model applies it with `applyTheme`.
+        setTheme: { run: setTheme, invalidates: [] },
     },
 })

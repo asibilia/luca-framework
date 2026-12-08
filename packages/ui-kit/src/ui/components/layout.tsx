@@ -3,12 +3,15 @@
 // The kit's styles ride with the components (not the `ui/index.ts`
 // barrel, which bundlers skip as side-effect free).
 import '../styles.css'
+import { getRequestEvent } from '@solidjs/web'
 import {
     createEffect,
     createSignal,
     Show,
     type Element as SolidElement,
 } from 'solid-js'
+
+import { requestTheme } from '../../runtime/request-theme.ts'
 
 export type Tone =
     | 'neutral'
@@ -22,6 +25,8 @@ export type Tone =
  * The HTML document. Title, description, canonical, Open Graph and JSON-LD
  * come from the route table's `head` (the kit renders them with Solid's
  * `useHead`, spliced in before `</head>`), so the shell has none of its own.
+ * The visitor's `ui_theme` cookie becomes `data-theme` on `html`; with no
+ * choice (or no request: a prerendered page) the system setting decides.
  */
 export function DocumentShell(props: {
     /** `<html lang>` (the site's `lang`). */
@@ -34,7 +39,10 @@ export function DocumentShell(props: {
     readonly children: SolidElement
 }): SolidElement {
     return (
-        <html lang={props.lang}>
+        <html
+            lang={props.lang}
+            data-theme={requestTheme({ event: getRequestEvent() })}
+        >
             <head>
                 <meta charset="utf-8" />
                 <meta

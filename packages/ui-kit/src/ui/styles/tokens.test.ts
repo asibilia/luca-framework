@@ -1,0 +1,186 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, test } from 'bun:test'
+
+/**
+ * The kit's theme tokens as a public contract: `tokens.css` holds a `:root`
+ * block of non-color tokens, a dark block, and two light blocks (the
+ * `prefers-color-scheme` one and the forced `data-theme` one), and
+ * `docs/ui-kit-theme.md` lists every token in one table.
+ */
+const KIT = join(import.meta.dir, '..', '..', '..')
+const CSS = readFileSync(join(import.meta.dir, 'tokens.css'), 'utf8').replace(
+    /\/\*[^]*?\*\//g,
+    ''
+)
+const GUIDE = join(KIT, 'docs', 'ui-kit-theme.md')
+
+const LIGHT: Readonly<Record<string, string>> = {
+    '--bg': '#f7f9fc',
+    '--bg-elevated': '#ffffff',
+    '--bg-surface': '#f1f4f9',
+    '--bg-muted': '#e7ecf3',
+    '--border': '#d5dce7',
+    '--border-strong': '#b4c0d2',
+    '--text': '#0f172a',
+    '--text-muted': '#475569',
+    '--text-subtle': '#64748b',
+    '--accent': '#0369a1',
+    '--accent-soft': 'rgba(3, 105, 161, 0.1)',
+    '--success': '#047857',
+    '--success-soft': 'rgba(4, 120, 87, 0.1)',
+    '--warning': '#b45309',
+    '--warning-soft': 'rgba(180, 83, 9, 0.1)',
+    '--danger': '#b91c1c',
+    '--danger-soft': 'rgba(185, 28, 28, 0.1)',
+    '--violet': '#6d28d9',
+    '--violet-soft': 'rgba(109, 40, 217, 0.1)',
+    '--ui-chart-1': '#0284c7',
+    '--ui-chart-2': '#7c3aed',
+    '--ui-chart-3': '#059669',
+    '--ui-chart-4': '#d97706',
+    '--ui-chart-5': '#dc2626',
+    '--ui-chart-6': '#db2777',
+    '--ui-chart-7': '#0891b2',
+    '--ui-chart-8': '#65a30d',
+    '--ui-chart-9': '#ea580c',
+    '--ui-chart-10': '#4f46e5',
+    '--ui-chart-11': '#0d9488',
+    '--ui-chart-12': '#c026d3',
+}
+const COLOR_TOKENS = Object.keys(LIGHT)
+
+/** The declarations of a block body, by property name. */
+function declarations(body: string): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const part of body.split(';')) {
+        const colon = part.indexOf(':')
+        if (colon < 0) continue
+        out[part.slice(0, colon).trim()] = part.slice(colon + 1).trim()
+    }
+    return out
+}
+
+/** The body of the first block `pattern` matches (group 1), or a failure. */
+function block(pattern: RegExp, what: string): Record<string, string> {
+    const body = pattern.exec(CSS)?.[1]
+    if (body === undefined) throw new Error(`tokens.css has no ${what} block`)
+    return declarations(body)
+}
+
+const Q = `["']`
+const firstRoot = () => block(/(?:^|\})\s*:root\s*\{([^}]*)\}/, ':root')
+const dark = () =>
+    block(
+        new RegExp(
+            `:root\\s*,\\s*html\\[data-theme=${Q}dark${Q}\\]\\s*\\{([^}]*)\\}`
+        ),
+        ':root, html[data-theme="dark"]'
+    )
+const mediaLight = () =>
+    block(
+        new RegExp(
+            `@media\\s*\\(\\s*prefers-color-scheme:\\s*light\\s*\\)\\s*\\{\\s*:root:not\\(\\[data-theme=${Q}dark${Q}\\]\\)\\s*\\{([^}]*)\\}`
+        ),
+        '@media (prefers-color-scheme: light)'
+    )
+const forcedLight = () =>
+    block(
+        new RegExp(
+            `(?:^|\\})\\s*html\\[data-theme=${Q}light${Q}\\]\\s*\\{([^}]*)\\}`
+        ),
+        'html[data-theme="light"]'
+    )
+
+const unticked = (cell: string) => cell.trim().replace(/^`(.*)`$/, '$1')
+
+/** The guide's token table rows, keyed by the header cells. */
+function tableRows(): Record<string, string>[] {
+    const lines = readFileSync(GUIDE, 'utf8').split('\n')
+    const cells = (line: string) => line.trim().slice(1, -1).split('|')
+    const start = lines.findIndex(
+        (line) =>
+            line.trim().startsWith('|') &&
+            cells(line)
+                .map((cell) => cell.trim())
+                .join(',') === 'Token,Kind,Dark,Light,Use'
+    )
+    if (start < 0) throw new Error('ui-kit-theme.md has no token table')
+    const header = cells(lines[start] ?? '').map((cell) => cell.trim())
+    const rows: Record<string, string>[] = []
+    for (const line of lines.slice(start + 2)) {
+        if (!line.trim().startsWith('|')) break
+        const values = cells(line).map(unticked)
+        rows.push(
+            Object.fromEntries(header.map((key, i) => [key, values[i] ?? '']))
+        )
+    }
+    return rows
+}
+
+describe('tokens.css and the theme guide', () => {
+    test('the set of -- names in tokens.css equals the Token column of the guide table', () => {
+        const names = new Set(CSS.match(/--[a-z0-9-]+(?=\s*:)/g) ?? [])
+        const tokens = new Set(tableRows().map((row) => row.Token))
+        expect([...tokens].sort()).toEqual([...names].sort())
+        expect(names.has('--font-display')).toBe(true)
+    })
+
+    test('every color row has its Dark value in the dark block and its Light value in both light blocks', () => {
+        const colors = tableRows().filter((row) => row.Kind === 'color')
+        expect(colors.map((row) => row.Token).sort()).toEqual(
+            [...COLOR_TOKENS].sort()
+        )
+        const darkValues = dark()
+        const media = mediaLight()
+        const forced = forcedLight()
+        for (const row of colors) {
+            const token = row.Token ?? ''
+            expect({ token, value: row.Dark }).toEqual({
+                token,
+                value: darkValues[token],
+            })
+            expect({ token, value: row.Light }).toEqual({
+                token,
+                value: media[token],
+            })
+            expect({ token, value: row.Light }).toEqual({
+                token,
+                value: forced[token],
+            })
+        }
+    })
+
+    test('the light values are the contract values', () => {
+        for (const light of [mediaLight(), forcedLight()]) {
+            for (const token of COLOR_TOKENS)
+                expect({ token, value: light[token] }).toEqual({
+                    token,
+                    value: LIGHT[token],
+                })
+        }
+    })
+})
+
+describe('tokens.css schemes', () => {
+    test('the dark block and both light blocks set color-scheme and define every color token', () => {
+        const schemes = [
+            { scheme: 'dark', values: dark() },
+            { scheme: 'light', values: mediaLight() },
+            { scheme: 'light', values: forcedLight() },
+        ]
+        for (const { scheme, values } of schemes) {
+            expect(values['color-scheme']).toBe(scheme)
+            for (const token of COLOR_TOKENS)
+                expect({ token, defined: token in values }).toEqual({
+                    token,
+                    defined: true,
+                })
+        }
+    })
+
+    test('the first :root block defines --font-display as var(--font-sans)', () => {
+        expect(firstRoot()['--font-display']).toBe('var(--font-sans)')
+    })
+})

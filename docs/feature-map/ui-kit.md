@@ -182,6 +182,20 @@ Tests:
 - `packages/ui-kit/scripts/check-structure.test.ts`
 - `packages/ui-kit/scripts/custom-domain-guides.test.ts` (the rules guide, README step 8 and the architecture guide on custom domains)
 
+## Theme
+
+The kit's tokens as a public contract (`src/ui/styles/tokens.css`, listed in the `docs/ui-kit-theme.md` table): a dark and a light scheme following `prefers-color-scheme`, forced by `html[data-theme]`. The visitor's choice is the `ui_theme` cookie: `themeOfCookieHeader` parses it, `DocumentShell` writes it as `data-theme` from the current request, `themeCookie` sets or clears it from a mutation, and the `applyTheme` kit Command updates the open page (`auto` removes `data-theme`). `renderHtml` takes an optional `request`. The `applyTheme` run is checked in the view probe `testing/view-probe/apply-theme.view.probe.ts`.
+
+Reached by: `@alecsibilia/ui-kit/logic` (`themeOfCookieHeader`, `ThemeChoice`, `applyTheme`), `@alecsibilia/ui-kit/server` (`themeCookie`), `@alecsibilia/ui-kit/ui` (`DocumentShell`, the kit's styles) and `@alecsibilia/ui-kit/test` (`renderHtml`'s `request`).
+
+Tests:
+
+- `packages/ui-kit/src/logic/theme.test.ts`
+- `packages/ui-kit/src/server/theme.test.ts`
+- `packages/ui-kit/src/ui/components/layout.test.ts`
+- `packages/ui-kit/src/ui/styles/tokens.test.ts`
+- `packages/ui-kit/scripts/theme-guides.test.ts`
+
 ## App components
 
 The `/ui/html` JSX source (`@alecsibilia/ui-kit/ui/html` and its `jsx-runtime`): plain HTML and SVG tags with no `style` prop, for an app's own styled view parts in `src/components/`, while pages, islands and views stay on the closed kit. `ui-kit check` and `ui-kit feature` know the `components/` layer, the install check imports the subpath, and the README and guides define the term.

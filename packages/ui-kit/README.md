@@ -2,7 +2,7 @@
 
 A UI kit for apps on Cloudflare Workers, built on Solid 2 and Effect 4. It gives an app Foldkit's structure (pure models, Messages, Commands) with Solid's fine-grained speed, renders every page as static server HTML with islands, and owns the plumbing around it: the Worker entry, the Vite setup, the build steps, sessions, read caching, rate limits, live rooms and the Alchemy stack, all derived from one resource declaration.
 
-The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most parts (its README lists the rest). The rules and their reasons are in the guides:
+The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most parts (its README lists the rest). The rules and reasons are in the guides:
 
 | Guide | What it covers |
 | --- | --- |
@@ -11,6 +11,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
+| [ui-kit-theme.md](docs/ui-kit-theme.md) | Theme tokens, light and dark |
 | [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
 | [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
 
@@ -29,7 +30,7 @@ The guides ship in the package, at `node_modules/@alecsibilia/ui-kit/docs/`.
 
 ## Install
 
-Published to npm as alphas. Until a stable version ships, `latest` is the newest alpha (inside this repo, apps use `workspace:*`):
+Published to npm as alphas; until a stable version ships, `latest` is the newest alpha (this repo's apps use `workspace:*`):
 
 ```bash
 bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
@@ -39,7 +40,7 @@ bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
     happy-dom@20.0.0
 ```
 
-A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha. Exclude exactly the two kit packages in its `bunfig.toml`:
+A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha, so exclude exactly the two kit packages there:
 
 ```toml
 [install]
@@ -48,7 +49,7 @@ minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-
 
 List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days (its check enforces it).
 
-Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (client navigation's hydration reset depends on them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reachable only through browser-only subpaths.
+Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (for client navigation's hydration reset), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
 
 The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
@@ -58,7 +59,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `applyTheme`, `ThemeChoice`, `themeOfCookieHeader`, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
@@ -67,7 +68,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
-| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |
@@ -79,13 +80,13 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/test` | `bun test` | `story()`, `renderHtml`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
 | `/test/view`, `/test/dom-preload` | a view probe (`bun --conditions=browser`) | `renderView`, and the preload that compiles Solid's browser output and installs `happy-dom` |
 
-Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `/migrations/*` (the kit's `sessions` table).
+Also exported: `/server/form-actions-setup` (the Vite plugin installs it) and `/migrations/*` (the `sessions` table).
 
 ## A minimal app
 
-A layer-first app (see [ui-kit-structure.md](docs/ui-kit-structure.md)). The demo has a full version of each file.
+A layer-first app ([ui-kit-structure.md](docs/ui-kit-structure.md)); the demo has a full version of each file.
 
-**1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed bindings come from this.
+**1. Resources, declared once** (`src/resources.ts`): Alchemy, local workerd and the typed bindings.
 
 ```ts
 export const resources = defineResources({

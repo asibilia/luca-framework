@@ -360,6 +360,12 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
                 onPick: (file) => sendIfLive(cmd.toMessage(file)),
             })
         },
+        ApplyTheme: (cmd) => {
+            if (isServer || typeof document === 'undefined') return
+            const html = document.documentElement
+            if (cmd.theme === 'auto') html.removeAttribute('data-theme')
+            else html.setAttribute('data-theme', cmd.theme)
+        },
         RunTask: (cmd) => {
             if (isServer) return
             tasks.get(cmd.key)?.abort()

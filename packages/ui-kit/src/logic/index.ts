@@ -59,6 +59,13 @@ export {
     type ReadFileError,
 } from './file-commands.ts'
 export {
+    applyTheme,
+    THEME_COOKIE,
+    themeOfCookieHeader,
+    type ApplyThemeCommand,
+    type ThemeChoice,
+} from './theme.ts'
+export {
     defineBrowserTasks,
     runTask,
     task,

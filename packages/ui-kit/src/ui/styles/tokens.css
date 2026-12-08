@@ -1,5 +1,22 @@
-/* Design tokens: colors, type and spacing as custom properties. */
+/*
+ * Design tokens: the kit's public theme contract (docs/ui-kit-theme.md).
+ * Four blocks: the tokens every scheme shares, then the dark scheme (the
+ * default), the light scheme when the system prefers it and no choice
+ * forces dark, and the light scheme a visitor's choice forces.
+ */
 :root {
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: var(--font-sans);
+}
+
+/* Dark: the default with no preference, and a forced choice. */
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b0e14;
   --bg-elevated: #121722;
   --bg-surface: #171e2c;
@@ -19,11 +36,6 @@
   --danger-soft: rgba(248, 113, 113, 0.16);
   --violet: #a78bfa;
   --violet-soft: rgba(167, 139, 250, 0.16);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   /* Chart series colors (`series: 's1'` to `'s12'`); apps override them. */
   --ui-chart-1: #38bdf8;
   --ui-chart-2: #a78bfa;
@@ -37,4 +49,78 @@
   --ui-chart-10: #818cf8;
   --ui-chart-11: #2dd4bf;
   --ui-chart-12: #e879f9;
+}
+
+/* Light, following the system unless a choice forces dark. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f7f9fc;
+    --bg-elevated: #ffffff;
+    --bg-surface: #f1f4f9;
+    --bg-muted: #e7ecf3;
+    --border: #d5dce7;
+    --border-strong: #b4c0d2;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-subtle: #64748b;
+    --accent: #0369a1;
+    --accent-soft: rgba(3, 105, 161, 0.1);
+    --success: #047857;
+    --success-soft: rgba(4, 120, 87, 0.1);
+    --warning: #b45309;
+    --warning-soft: rgba(180, 83, 9, 0.1);
+    --danger: #b91c1c;
+    --danger-soft: rgba(185, 28, 28, 0.1);
+    --violet: #6d28d9;
+    --violet-soft: rgba(109, 40, 217, 0.1);
+    --ui-chart-1: #0284c7;
+    --ui-chart-2: #7c3aed;
+    --ui-chart-3: #059669;
+    --ui-chart-4: #d97706;
+    --ui-chart-5: #dc2626;
+    --ui-chart-6: #db2777;
+    --ui-chart-7: #0891b2;
+    --ui-chart-8: #65a30d;
+    --ui-chart-9: #ea580c;
+    --ui-chart-10: #4f46e5;
+    --ui-chart-11: #0d9488;
+    --ui-chart-12: #c026d3;
+  }
+}
+
+/* Light, forced by the visitor's choice. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f9fc;
+  --bg-elevated: #ffffff;
+  --bg-surface: #f1f4f9;
+  --bg-muted: #e7ecf3;
+  --border: #d5dce7;
+  --border-strong: #b4c0d2;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+  --accent: #0369a1;
+  --accent-soft: rgba(3, 105, 161, 0.1);
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.1);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.1);
+  --violet: #6d28d9;
+  --violet-soft: rgba(109, 40, 217, 0.1);
+  --ui-chart-1: #0284c7;
+  --ui-chart-2: #7c3aed;
+  --ui-chart-3: #059669;
+  --ui-chart-4: #d97706;
+  --ui-chart-5: #dc2626;
+  --ui-chart-6: #db2777;
+  --ui-chart-7: #0891b2;
+  --ui-chart-8: #65a30d;
+  --ui-chart-9: #ea580c;
+  --ui-chart-10: #4f46e5;
+  --ui-chart-11: #0d9488;
+  --ui-chart-12: #c026d3;
 }

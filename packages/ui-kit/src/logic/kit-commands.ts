@@ -7,6 +7,7 @@ import type {
 } from './query-def.ts'
 import { inputKeyOf, queryIdOf } from './query-key.ts'
 import type { Result } from './result.ts'
+import type { ApplyThemeCommand } from './theme.ts'
 
 /**
  * Commands the kit runs itself (no app handler). Import-free, so a
@@ -107,6 +108,7 @@ export type KitCommand =
     | ReadFileCommand<any>
     | OpenFilePickerCommand<any>
     | RunTaskCommand<any>
+    | ApplyThemeCommand
 
 /** Tags of `KitCommand`s (the runner checks these before app handlers). */
 export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
@@ -120,6 +122,7 @@ export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
     'ReadFile',
     'OpenFilePicker',
     'RunTask',
+    'ApplyTheme',
 ])
 
 /**

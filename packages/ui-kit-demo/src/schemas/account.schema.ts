@@ -47,6 +47,17 @@ export const UpdateDisplayNameInputSchema = Schema.Struct({
     display_name: DisplayNameSchema,
 })
 
+/**
+ * `setTheme` input: the visitor's theme (the kit's `ThemeChoice`). Form
+ * field: `theme`. `auto` clears the choice, so the system setting decides.
+ */
+export const SetThemeInputSchema = Schema.Struct({
+    theme: Schema.Literals(['light', 'dark', 'auto']),
+})
+
+/** What `setTheme` returns (the `ui_theme` cookie rides on the response). */
+export const ThemeReceiptSchema = SetThemeInputSchema
+
 /** What `signIn` returns (the session cookie rides on the response). */
 export const SignInReceiptSchema = Schema.Struct({
     user_id: Schema.String,
@@ -83,6 +94,8 @@ export const ViewerSchema = Schema.Union([
 
 export type SignInInput = typeof SignInInputSchema.Type
 export type UpdateDisplayNameInput = typeof UpdateDisplayNameInputSchema.Type
+export type SetThemeInput = typeof SetThemeInputSchema.Type
+export type ThemeReceipt = typeof ThemeReceiptSchema.Type
 export type SignInReceipt = typeof SignInReceiptSchema.Type
 export type SignOutReceipt = typeof SignOutReceiptSchema.Type
 export type Account = typeof AccountSchema.Type
@@ -90,6 +103,7 @@ export type Viewer = typeof ViewerSchema.Type
 
 export type SignInError = PlainTaggedError<ValidationFailed | RateLimited>
 export type SignOutError = PlainTaggedError<ValidationFailed>
+export type SetThemeError = PlainTaggedError<ValidationFailed>
 export type AccountLoadError = PlainTaggedError<Unauthorized | ValidationFailed>
 export type ViewerLoadError = PlainTaggedError<ValidationFailed>
 export type UpdateDisplayNameError = PlainTaggedError<
