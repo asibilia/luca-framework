@@ -78,8 +78,11 @@ const WORKER_MANIFEST = JSON.stringify({
     'src/browser-tasks/armory-sim.worker.ts': {
         file: 'assets/armory-sim-abc12345.js',
     },
-    'src/browser-tasks/plain-job.worker.ts': {
+    // Vite 8's shape for a worker a task starts: a `_worker_` key, the
+    // source only in `src`.
+    '_worker_assets/plain-job-def67890.js': {
         file: 'assets/plain-job-def67890.js',
+        src: 'src/browser-tasks/plain-job.worker.ts',
     },
 })
 
@@ -114,6 +117,25 @@ describe("ui-kit prerender: worker scripts and the app's own _headers", () => {
         expect(plain).not.toContain('wasm-unsafe-eval')
         expect(blockOf(headers, '/assets/armory-sim-fff00000.js')).toBe('')
         expect(blockOf(headers, '/assets/index-0a1b2c3d.js')).toBe('')
+    })
+
+    it('fails the build for a declared worker whose script is not in src/browser-tasks/', async () => {
+        const manifest = {
+            '_worker_assets/plain-job-def67890.js': {
+                file: 'assets/plain-job-def67890.js',
+                src: 'src/browser-tasks/plain-job.worker.ts',
+            },
+            'src/workers/armory-sim.worker.ts': {
+                file: 'assets/armory-sim-abc12345.js',
+            },
+        }
+        const appDir = builtAppWith({
+            'src/browser-tasks.ts': TASK_TABLE,
+            'dist/client/.vite/manifest.json': JSON.stringify(manifest),
+        })
+        await expect(headersOf(appDir)).rejects.toThrow(
+            'prerender: the worker "armorySim" in src/browser-tasks.ts has no built script in Vite\'s manifest (expected src/browser-tasks/armory-sim.worker.ts).'
+        )
     })
 
     it('fails the build for a src/browser-tasks/ worker script that no table entry declares', async () => {
@@ -151,6 +173,15 @@ describe("ui-kit prerender: worker scripts and the app's own _headers", () => {
         })
         await expect(headersOf(appDir)).rejects.toThrow(
             "The app's _headers sets a Content-Security-Policy. The kit writes every CSP; remove it and use src/security.ts."
+        )
+    })
+
+    it("fails the build when the app's _headers detaches the CSP (`! Content-Security-Policy`)", async () => {
+        const appDir = builtAppWith({
+            'dist/client/_headers': '/*\n  ! Content-Security-Policy\n',
+        })
+        await expect(headersOf(appDir)).rejects.toThrow(
+            "The app's _headers sets a Content-Security-Policy."
         )
     })
 

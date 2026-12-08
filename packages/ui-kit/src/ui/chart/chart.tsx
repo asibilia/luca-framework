@@ -2,11 +2,12 @@
 
 import { createUniqueId, For, type Element as SolidElement } from 'solid-js'
 
+import { seriesClass } from './series-class.ts'
+
 import type {
     ChartBarMark,
     ChartLineMark,
     ChartRuleMark,
-    ChartSeries,
     ChartTick,
 } from '../../logic/chart-geometry.ts'
 import { DataTable } from '../components/lists.tsx'
@@ -17,9 +18,6 @@ export interface ChartColumn<Row> {
     readonly key: keyof Row & string
     readonly label: string
 }
-
-const seriesClass = (base: string, series: ChartSeries | undefined) =>
-    series === undefined ? base : `${base} ui-chart-${series}`
 
 const cellText = (value: unknown) =>
     typeof value === 'number' ? value.toLocaleString('en-US') : String(value)
@@ -137,7 +135,10 @@ export function ChartBars(props: {
             <For each={props.marks} keyed={byId}>
                 {(mark) => (
                     <rect
-                        class={seriesClass('ui-chart-bar', mark().series)}
+                        class={seriesClass({
+                            base: 'ui-chart-bar',
+                            series: mark().series,
+                        })}
                         x={mark().x}
                         y={mark().y}
                         width={mark().width}
@@ -158,7 +159,10 @@ export function ChartLine(props: {
             <For each={props.marks} keyed={byId}>
                 {(mark) => (
                     <path
-                        class={seriesClass('ui-chart-line', mark().series)}
+                        class={seriesClass({
+                            base: 'ui-chart-line',
+                            series: mark().series,
+                        })}
                         d={mark().d}
                     />
                 )}
@@ -176,7 +180,10 @@ export function ChartRule(props: {
             <For each={props.marks} keyed={byId}>
                 {(mark) => (
                     <line
-                        class={seriesClass('ui-chart-rule', mark().series)}
+                        class={seriesClass({
+                            base: 'ui-chart-rule',
+                            series: mark().series,
+                        })}
                         x1={mark().x1}
                         y1={mark().y1}
                         x2={mark().x2}

@@ -5,7 +5,6 @@
  */
 
 import {
-    CSP_HOST_LISTS,
     DEFAULT_SECURITY,
     type CspHostList,
     type CspHosts,
@@ -32,18 +31,21 @@ export const DEFAULT_CSP_HOSTS: ResolvedCspHosts = {
 }
 
 /** The security table's host lists added to the kit defaults. */
-export function cspHostsOf(security: SecurityTable): ResolvedCspHosts {
+function cspHostsOf(security: SecurityTable): ResolvedCspHosts {
     const merged = (list: CspHostList) => [
         ...new Set([
             ...DEFAULT_CSP_HOSTS[list],
             ...(security.cspHosts[list] ?? []),
         ]),
     ]
-    const hosts: Record<CspHostList, readonly string[]> = {
-        ...DEFAULT_CSP_HOSTS,
+    return {
+        script: merged('script'),
+        connect: merged('connect'),
+        img: merged('img'),
+        style: merged('style'),
+        font: merged('font'),
+        frame: merged('frame'),
     }
-    for (const list of CSP_HOST_LISTS) hosts[list] = merged(list)
-    return hosts
 }
 
 /** The asset file a prerendered path is written to (`/docs` → `docs.html`). */
@@ -148,55 +150,6 @@ export function workerScriptPolicy({
         ),
         ["connect-src 'self'", ...cspHostsOf(security).connect].join(' '),
     ].join('; ')
-}
-
-/** Cloudflare's `_headers` limits (over the whole written file). */
-export const HEADERS_LIMITS = { lineLength: 2000, rules: 100 } as const
-
-/** A `_headers` rule's URL line: not indented, not blank, not a comment. */
-function isRuleLine(line: string): boolean {
-    return line.trim() !== '' && !/^\s/.test(line) && !line.startsWith('#')
-}
-
-/**
- * Fails when the app's own `_headers` (Vite's copy of `public/_headers`)
- * sets a `Content-Security-Policy`: the kit writes every CSP.
- */
-export function checkAppHeaders(text: string): void {
-    for (const line of text.split('\n')) {
-        if (/^\s+content-security-policy\s*:/i.test(line)) {
-            throw new Error(
-                "The app's _headers sets a Content-Security-Policy. The kit writes every CSP; remove it and use src/security.ts."
-            )
-        }
-    }
-}
-
-/**
- * Fails when the written `_headers` (`file`, as the message names it) goes
- * over Cloudflare's limits: 2,000 characters a line, 100 rules.
- */
-export function checkHeadersLimits({
-    text,
-    file,
-}: {
-    readonly text: string
-    readonly file: string
-}): void {
-    const lines = text.split('\n')
-    lines.forEach((line, i) => {
-        if (line.length > HEADERS_LIMITS.lineLength) {
-            throw new Error(
-                `${file}: line ${i + 1} is ${line.length} characters; Cloudflare's _headers limit is 2,000 characters a line.`
-            )
-        }
-    })
-    const rules = lines.filter(isRuleLine).length
-    if (rules > HEADERS_LIMITS.rules) {
-        throw new Error(
-            `${file}: ${rules} rules; Cloudflare's _headers limit is 100 rules.`
-        )
-    }
 }
 
 /**

@@ -132,8 +132,7 @@ describe('chart geometry helpers', () => {
             ],
             precision: 0,
         })
-        expect(d.startsWith('M')).toBe(true)
-        expect(d.trim().endsWith('Z')).toBe(true)
+        expect(d).toBe('M0 0L10 0L10 10Z')
     })
 
     it('keeps the geometry source free of Solid and DOM', () => {

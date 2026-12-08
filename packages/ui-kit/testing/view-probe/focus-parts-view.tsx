@@ -6,6 +6,7 @@
  */
 import {
     Button,
+    Disclosure,
     Field,
     Heading,
     Link,
@@ -24,7 +25,8 @@ export type FocusPartsMsg =
     | { readonly _tag: 'Saved' }
     | { readonly _tag: 'NoteTyped'; readonly value: string }
 
-const SIZES = [
+/** The size choices both focus views render. */
+export const SIZES = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
     { value: 'l', label: 'Large' },
@@ -81,6 +83,9 @@ export function FocusPartsView(props: {
                 <TextInput id="name-input" name="name" focusId="name-field" />
             </Field>
             <SubmitButton focusId="send-button">Send</SubmitButton>
+            <Disclosure summary="More" focusId="more-details">
+                Details
+            </Disclosure>
             <SegmentedControl
                 label="Size"
                 name="size"

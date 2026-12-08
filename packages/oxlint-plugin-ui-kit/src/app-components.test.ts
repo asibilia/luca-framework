@@ -1,20 +1,8 @@
-import {
-    mkdirSync,
-    mkdtempSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-
 import { describe, expect, it } from 'bun:test'
 
 import {
-    PACKAGE_DIR,
-    PLUGIN_ENTRY,
     expectedLines,
-    runOxlint,
+    lintTempApp,
     type Diagnostic,
 } from '../testing/oxlint-run.ts'
 
@@ -26,19 +14,10 @@ import {
  */
 type Files = Readonly<Record<string, string>>
 
-const PRESET =
-    './node_modules/@alecsibilia/oxlint-plugin-ui-kit/recommended.json'
 const HTML_PRAGMA = '/** @jsxImportSource @alecsibilia/ui-kit/ui/html */'
 const HTML_ONLY_MESSAGE =
     'Plain HTML and SVG tags are allowed only in src/components/. Use a kit part, or move this into an app component.'
 const ALT_TEXT = 'jsx-a11y(alt-text) src/components/gear-art.component.tsx'
-
-const writeApp = ({ dir, files }: { dir: string; files: Files }) => {
-    for (const [rel, text] of Object.entries(files)) {
-        mkdirSync(dirname(join(dir, rel)), { recursive: true })
-        writeFileSync(join(dir, rel), text)
-    }
-}
 
 /** Lints `files` with only `rules` on (the plugin loaded by path). */
 const lintWithRules = ({
@@ -47,20 +26,7 @@ const lintWithRules = ({
 }: {
     files: Files
     rules: Record<string, unknown>
-}): Diagnostic[] => {
-    const dir = mkdtempSync(join(tmpdir(), 'ui-kit-app-components-'))
-    try {
-        writeApp({ dir, files })
-        const config = join(dir, 'oxlintrc.json')
-        const jsPlugins = [{ name: 'ui-kit', specifier: PLUGIN_ENTRY }]
-        const off = { correctness: 'off' }
-        const body = { plugins: [], categories: off, jsPlugins, rules }
-        writeFileSync(config, JSON.stringify(body))
-        return runOxlint({ config, cwd: dir }).diagnostics
-    } finally {
-        rmSync(dir, { recursive: true, force: true })
-    }
-}
+}): Diagnostic[] => lintTempApp({ files, lint: { rules } })
 
 /** Lints `files` in an app whose `.oxlintrc.json` extends the preset. */
 const lintWithPreset = ({
@@ -69,21 +35,11 @@ const lintWithPreset = ({
 }: {
     files: Files
     features: readonly string[]
-}): Diagnostic[] => {
-    const dir = mkdtempSync(join(tmpdir(), 'ui-kit-app-components-preset-'))
-    try {
-        const scope = join(dir, 'node_modules', '@alecsibilia')
-        mkdirSync(scope, { recursive: true })
-        symlinkSync(PACKAGE_DIR, join(scope, 'oxlint-plugin-ui-kit'))
-        const settings = { 'ui-kit': { features } }
-        const config = JSON.stringify({ extends: [PRESET], settings })
-        writeApp({ dir, files: { ...files, '.oxlintrc.json': config } })
-        const configPath = join(dir, '.oxlintrc.json')
-        return runOxlint({ config: configPath, cwd: dir }).diagnostics
-    } finally {
-        rmSync(dir, { recursive: true, force: true })
-    }
-}
+}): Diagnostic[] =>
+    lintTempApp({
+        files,
+        lint: { preset: true, settings: { 'ui-kit': { features } } },
+    })
 
 /** `file:line` once per expected report, from the `// expect` markers. */
 const marked = (files: Files): string[] =>

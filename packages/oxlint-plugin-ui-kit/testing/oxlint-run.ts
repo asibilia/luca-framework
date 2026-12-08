@@ -1,5 +1,15 @@
-import { existsSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    rmSync,
+    statSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative } from 'node:path'
 
 /**
  * Test helpers for the plugin's tests (never shipped): run the repo's
@@ -63,6 +73,71 @@ export const runOxlint = ({
     return {
         diagnostics: parseDiagnostics(proc.stdout.toString()),
         stderr: proc.stderr.toString(),
+    }
+}
+
+/** The preset path as an app's `.oxlintrc.json` names it. */
+const PRESET =
+    './node_modules/@alecsibilia/oxlint-plugin-ui-kit/recommended.json'
+
+/**
+ * How {@link lintTempApp} configures oxlint: `rules` turns on only those
+ * rules (the plugin loaded by path, oxlint's own categories off); `preset`
+ * writes an `.oxlintrc.json` that extends `recommended.json` from
+ * `node_modules` (the plugin linked in), with optional `settings`.
+ */
+export type TempAppLint =
+    | { readonly rules: Readonly<Record<string, unknown>> }
+    | {
+          readonly preset: true
+          readonly settings?: Readonly<Record<string, unknown>>
+      }
+
+/**
+ * Writes `files` (paths relative to the app) into a temp folder, lints it
+ * with `lint`, removes the folder, and returns the diagnostics.
+ *
+ * @example
+ * ```ts
+ * const diagnostics = lintTempApp({
+ *     files: { 'src/pages/home.tsx': source },
+ *     lint: { rules: { 'ui-kit/layer-placement': 'error' } },
+ * })
+ * ```
+ */
+export const lintTempApp = ({
+    files,
+    lint,
+}: {
+    files: Readonly<Record<string, string>>
+    lint: TempAppLint
+}): Diagnostic[] => {
+    const dir = mkdtempSync(join(tmpdir(), 'ui-kit-lint-app-'))
+    const write = (rel: string, text: string) => {
+        mkdirSync(dirname(join(dir, rel)), { recursive: true })
+        writeFileSync(join(dir, rel), text)
+    }
+    try {
+        for (const [rel, text] of Object.entries(files)) write(rel, text)
+        const config = join(dir, '.oxlintrc.json')
+        if ('rules' in lint) {
+            const jsPlugins = [{ name: 'ui-kit', specifier: PLUGIN_ENTRY }]
+            const categories = { correctness: 'off' }
+            const { rules } = lint
+            write(
+                '.oxlintrc.json',
+                JSON.stringify({ plugins: [], categories, jsPlugins, rules })
+            )
+        } else {
+            const scope = join(dir, 'node_modules', '@alecsibilia')
+            mkdirSync(scope, { recursive: true })
+            symlinkSync(PACKAGE_DIR, join(scope, 'oxlint-plugin-ui-kit'))
+            const body = { extends: [PRESET], settings: lint.settings }
+            write('.oxlintrc.json', JSON.stringify(body))
+        }
+        return runOxlint({ config, cwd: dir }).diagnostics
+    } finally {
+        rmSync(dir, { recursive: true, force: true })
     }
 }
 

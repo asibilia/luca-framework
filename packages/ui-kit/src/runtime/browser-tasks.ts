@@ -1,8 +1,5 @@
 import { TaskUnavailable, type BrowserTaskDef } from '../logic/browser-tasks.ts'
-import {
-    UNEXPECTED_QUERY_MESSAGE,
-    type UnexpectedQueryError,
-} from '../logic/query-types.ts'
+import { UNEXPECTED_QUERY_ERROR } from '../logic/query-types.ts'
 import { err, type Result, type Tagged } from '../logic/result.ts'
 
 /**
@@ -18,10 +15,7 @@ import { err, type Result, type Tagged } from '../logic/result.ts'
  * run tries again.
  */
 
-const UNEXPECTED: UnexpectedQueryError = {
-    _tag: 'Unexpected',
-    message: UNEXPECTED_QUERY_MESSAGE,
-}
+const UNEXPECTED = UNEXPECTED_QUERY_ERROR
 
 type AnyResult = Result<unknown, Tagged>
 

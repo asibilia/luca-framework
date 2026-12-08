@@ -1,24 +1,8 @@
 import { createSignal, onCleanup, type Accessor } from 'solid-js'
 
-/**
- * The pointer-drag core the kit's drag parts share (`PointerDrag`,
- * `ChartHandle`), and the keys and exact-number parsing every slider-like
- * part uses (`Slider`, `NumberField`).
- */
+import { STEP_KEYS } from './step-keys.ts'
 
-/** Arrow keys and the direction each one steps a value in: up/right add a step, down/left take one. */
-export const STEP_KEYS: Readonly<Record<string, 1 | -1>> = {
-    ArrowRight: 1,
-    ArrowUp: 1,
-    ArrowLeft: -1,
-    ArrowDown: -1,
-}
-
-/** A typed number field's value, or `undefined` while it is empty or not a number. */
-export function exactNumber({ raw }: { raw: string }): number | undefined {
-    const value = Number(raw)
-    return raw.trim() !== '' && Number.isFinite(value) ? value : undefined
-}
+/** The pointer-drag core the kit's drag parts share (`PointerDrag`, `ChartHandle`). */
 
 /** A drag part's step and callbacks: its props, read at each event. */
 export interface DragProps<T> {
