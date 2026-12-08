@@ -7,7 +7,8 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | Guide | What it covers |
 | --- | --- |
 | [ui-kit-rules.md](docs/ui-kit-rules.md) | The framework rules and the owner's decisions |
-| [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
+| [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, surprises, open questions |
+| [ui-kit-server.md](docs/ui-kit-server.md) | The server app's optional parts: the security table, the route guard, sessions, email, one-time codes, uploads, a local D1 file; hosting costs |
 | [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
@@ -47,8 +48,9 @@ A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha, so exclud
 minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
 ```
 
-List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`.
-Peer dependencies are pinned exactly, at the versions above, where the kit depends on their internals (Solid's for client navigation's hydration reset); `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
+List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days (its check enforces it).
+
+Peer dependencies are pinned exactly, at the versions above, where the kit depends on their internals (Solid's for client navigation's hydration reset); `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
 
 The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables (the app's values in `src/theme.css`), no `style`. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
@@ -165,7 +167,7 @@ export const notesCommands: CommandHandlers<NotesCommand, NotesMsg> = {
     Save: (cmd, ctx) => ctx.mutate({ mutation: notesMutations.save, input: { text: cmd.text }, toMessage: (result) => ({ _tag: 'Saved', result }) }),
 }
 
-// src/islands/notes-island.tsx
+// src/islands/notes-island.tsx: reads state, sends Messages, decides nothing
 export default function NotesIsland(props: { readonly noteId: string }) {
     const [model, send] = createModel({ init: initNotes, update: updateNotes, commands: notesCommands })
     return (
@@ -205,19 +207,7 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
-**Security table (optional)** (`src/security.ts`): the app's CSP options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })` (`ui-kit check` fails if no `worker/` file imports it); `ui-kit prerender` imports the same file, so SSR and prerendered pages send one policy. Without the file, both use the kit defaults.
-
-```ts
-export const security = defineSecurity({
-    cspHosts: { img: ['https://images.example.com'] },
-    wasm: false,
-    blobWorkers: false,
-})
-```
-
-- `cspHosts` has six optional lists: `script`, `connect`, `img`, `style`, `font` and `frame` (`frame-src`; `frame-ancestors 'none'` stays). Each list is added to the kit defaults: `'self'` everywhere, Cloudflare Web Analytics in `script` and `connect`, and `data:` in `img` and `font`.
-- Each entry is an exact `https://` origin (`connect` also takes `wss://`). A wildcard, a bare scheme or a path fails `defineSecurity`. A new host needs the owner's approval.
-- `wasm: true` adds `'wasm-unsafe-eval'` to `script-src`; `blobWorkers: true` adds `blob:` to `worker-src`. Both default to `false`.
+**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, `defineSecurity({ cspHosts, wasm, blobWorkers })` from `/logic`, passed as `defineServerApp({ security })`; `ui-kit prerender` reads the same file. `cspHosts` adds exact `https://` origins to the kit defaults per list (`script`, `connect`, `img`, `style`, `font`, `frame`); `wasm` and `blobWorkers` allow WASM and `blob:` workers. In full: [ui-kit-server.md](docs/ui-kit-server.md#security-table).
 
 **8. Vite and Alchemy.**
 
@@ -258,7 +248,7 @@ With `schema: 'app'` the app owns `sessions` and the kit applies no migration. A
 - `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); `.ui-kit/` stays out of git.
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
 - `ui-kit preview [--port N]` runs the built Worker on local workerd.
-- `UI_KIT_D1_FILE_<binding>` (`UI_KIT_D1_FILE_DB`), only for `vite dev` and `ui-kit preview`: a sqlite file's absolute path (rooms too; app Durable Objects get workerd's D1). No migrations run; the sessions D1 needs a `sessions` table. Its owner sets `PRAGMA journal_mode = WAL`.
+- `UI_KIT_D1_FILE_<binding>` (`UI_KIT_D1_FILE_DB`), only for `vite dev` and `ui-kit preview`: a sqlite file's absolute path (Durable Objects too; never in a deploy). No migrations run; the sessions D1 needs a `sessions` table. Its owner sets `PRAGMA journal_mode = WAL`.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks.
 - `ui-kit feature <name>` lists a feature's files across the layers; `--add` scaffolds one and wires it in; `--remove` is a dry run of deleting it, `--remove --yes` does it ([ui-kit-structure.md](docs/ui-kit-structure.md)).
 

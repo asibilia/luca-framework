@@ -1,12 +1,20 @@
 import { PAGE_CACHE_CONTROL } from './request-prelude.ts'
 import { BASE_HEADERS } from './security.ts'
 
-import type { GuardAnswer, GuardRoute } from '../server/guard.ts'
+import type {
+    GuardAnswer,
+    GuardRedirectStatus,
+    GuardRoute,
+} from '../server/guard.ts'
 
 /** What the Worker does with a guard's answer. */
 export type GuardOutcome =
-    /** Send this instead of rendering (a redirect or sign-in). */
-    | { readonly _tag: 'Respond'; readonly response: Response }
+    /** Send this instead of rendering (a redirect or sign-in), with its status. */
+    | {
+          readonly _tag: 'Respond'
+          readonly response: Response
+          readonly status: GuardRedirectStatus
+      }
     /** Render the matched page or the NotFound page with this status. */
     | {
           readonly _tag: 'Render'
@@ -15,8 +23,14 @@ export type GuardOutcome =
       }
 
 /** An empty redirect, never kept by any cache. */
-function redirectResponse(location: string, status: number): Response {
-    return new Response(null, {
+function redirectOutcome({
+    location,
+    status,
+}: {
+    readonly location: string
+    readonly status: GuardRedirectStatus
+}): GuardOutcome {
+    const response = new Response(null, {
         status,
         headers: {
             ...BASE_HEADERS,
@@ -24,6 +38,7 @@ function redirectResponse(location: string, status: number): Response {
             'Cache-Control': PAGE_CACHE_CONTROL.PERSONAL,
         },
     })
+    return { _tag: 'Respond', response, status }
 }
 
 /**
@@ -61,17 +76,14 @@ export function guardOutcome({
         case 'NotFound':
             return { _tag: 'Render', page: 'NotFound', status: 404 }
         case 'Redirect':
-            return {
-                _tag: 'Respond',
-                response: redirectResponse(
-                    new URL(answer.to, url).href,
-                    answer.status
-                ),
-            }
+            return redirectOutcome({
+                location: new URL(answer.to, url).href,
+                status: answer.status,
+            })
         case 'SignIn':
-            return {
-                _tag: 'Respond',
-                response: redirectResponse(signInLocation(url), 303),
-            }
+            return redirectOutcome({
+                location: signInLocation(url),
+                status: 303,
+            })
     }
 }

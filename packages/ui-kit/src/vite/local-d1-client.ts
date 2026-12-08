@@ -1,18 +1,18 @@
-import type { D1Binding, D1Statement } from './resources.ts'
+import type { D1Binding, D1Statement } from '../logic/resources.ts'
 
 /**
- * Internal (not exported from `/logic`): a D1 binding over a given local
- * sqlite file (`UI_KIT_D1_FILE_<binding>`, local tooling only). workerd
- * can't open a file another process owns, so `vite dev` answers these
- * queries in its own process and `ui-kit preview` from a server on
- * 127.0.0.1, named to the Worker by the `UI_KIT_LOCAL_D1` var. The Worker,
- * the dev side Worker that runs the Durable Objects and the live room
- * Durable Object wrap their `env` with `withLocalD1`; an app's own Durable
- * Object class gets workerd's `env`. A deployed Worker never has that var,
- * so it never changes `env`. Here so `worker` and `live/server` share it.
+ * Local tooling only: a D1 client over a given local sqlite file
+ * (`UI_KIT_D1_FILE_<binding>`). workerd can't open a file another process
+ * owns, so `vite dev` answers these queries in its own process and `ui-kit
+ * preview` from a server on 127.0.0.1, named to workerd by the
+ * `UI_KIT_LOCAL_D1` var. The entries the tooling generates (the preview
+ * entry over the built Worker, the dev Durable Object Worker) wrap the
+ * Worker's and each Durable Object's `env` with `withLocalD1`; the kit's
+ * runtime (`createWorker`, `createLiveRooms`) never reads the var. Bundled
+ * into those entries by wrangler, so it imports no Node module.
  */
 
-/** The var `ui-kit preview` sets: JSON, `{ [binding]: url }`. */
+/** The var the tooling sets: JSON, `{ [binding]: url }`. */
 export const LOCAL_D1_VAR = 'UI_KIT_LOCAL_D1'
 
 /** One statement: its SQL, its bound values, and how it's read. */

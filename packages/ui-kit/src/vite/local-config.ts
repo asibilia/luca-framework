@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -8,7 +8,7 @@ import { openSqliteFile } from './local-d1-file.ts'
 import {
     assembleMigrations,
     GENERATED_DIR,
-    KIT_MIGRATIONS,
+    kitSessionsColumns,
     sessionsSchemaProblems,
 } from '../alchemy/migrations.ts'
 import { wranglerConfig } from '../alchemy/wrangler-config.ts'
@@ -23,6 +23,9 @@ import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 
 /** Where local workerd keeps its state (D1, R2, Durable Objects), under the app. */
 export const LOCAL_STATE_DIR = '.wrangler/state'
+
+/** The built Worker module, under the app (`vite build`'s output). */
+export const BUILT_WORKER = 'dist/server/server.js'
 
 /** The paths `writeLocalConfig` wrote. */
 export interface LocalConfig {
@@ -65,7 +68,7 @@ export function writeLocalConfig({
     const config = wranglerConfig({
         resources,
         name: `${resources.name}-local`,
-        main: rel(resolve(appDir, 'dist/server/server.js')),
+        main: rel(resolve(appDir, BUILT_WORKER)),
         assets: rel(resolve(appDir, 'dist/client')),
         migrations: Object.fromEntries(
             Object.entries(migrations).map(([b, dir]) => [b, rel(dir)])
@@ -141,23 +144,10 @@ export function localD1Files({
     return filesFor({ bindings: Object.keys(resources.d1 ?? {}), env })
 }
 
-/** The kit's `sessions` columns, from its `0001-sessions.sql`. */
-function kitSessionColumns(): string[] {
-    const file = join(KIT_MIGRATIONS, '0001-sessions.sql')
-    const sql = readFileSync(file, 'utf8')
-        .replace(/--[^\n]*/g, '')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-    const table =
-        /create\s+table\s+(?:if\s+not\s+exists\s+)?sessions\s*\(([\s\S]*?)\)\s*;/i
-    const body = table.exec(sql)?.[1]
-    const constraint = /^(primary|unique|foreign|check|constraint)$/i
-    return (body ?? '')
-        .split(',')
-        .map((part) => part.trim().split(/\s+/)[0] ?? '')
-        .filter((name) => name !== '' && !constraint.test(name))
-}
-
-/** The columns of a sqlite file's `sessions` table (`PRAGMA table_info`). */
+/**
+ * The columns of a sqlite file's `sessions` table (`PRAGMA table_info`),
+ * lowercase: sqlite column names are case-insensitive.
+ */
 async function sessionColumnsOf(file: string): Promise<string[]> {
     const names = (rows: readonly unknown[]): string[] =>
         rows.flatMap((row) => {
@@ -165,7 +155,7 @@ async function sessionColumnsOf(file: string): Promise<string[]> {
                 typeof row === 'object' && row !== null
                     ? Reflect.get(row, 'name')
                     : undefined
-            return typeof name === 'string' ? [name] : []
+            return typeof name === 'string' ? [name.toLowerCase()] : []
         })
     const db = await openSqliteFile(file)
     try {
@@ -180,7 +170,7 @@ async function sessionColumnsOf(file: string): Promise<string[]> {
  * preview` serve those D1 bindings from, by binding, checked at start: the
  * sessions database's file must have the kit's `sessions` columns. workerd
  * can't share a file with another process, so the tooling answers these
- * bindings itself (`src/worker/local-d1.ts`).
+ * bindings itself (`./local-d1-client.ts`).
  */
 export async function useLocalD1Files(
     config: LocalConfig
@@ -198,7 +188,7 @@ export async function useLocalD1Files(
                 `${key}: ${sessionsFile} has no sessions table, and the kit applies no migrations to a given file.`
             )
         }
-        const lacks = kitSessionColumns().filter((c) => !have.includes(c))
+        const lacks = kitSessionsColumns().filter((c) => !have.includes(c))
         if (lacks.length > 0) {
             throw new Error(
                 `${key}: ${sessionsFile}'s sessions table lacks the kit's columns ${lacks.join(', ')}.`

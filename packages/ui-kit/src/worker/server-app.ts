@@ -1,4 +1,4 @@
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 
 import { guardOutcome } from './guard.ts'
 import {
@@ -23,9 +23,9 @@ import type { SecurityTable } from '../logic/security.ts'
 import { bindingsOf } from '../server/bindings.ts'
 import {
     Guard,
+    GuardAnswerSchema,
     type GuardAnswer,
     type GuardInput,
-    type GuardRedirectStatus,
     type GuardRoute,
     type ServerGuard,
 } from '../server/guard.ts'
@@ -98,33 +98,19 @@ function reachesGuard(kind: PathKind): boolean {
     return kind._tag === 'Page' && kind.route.mode !== RenderMode.Prerender
 }
 
-const RENDER_STATUSES: ReadonlySet<unknown> = new Set([200, 410])
-const REDIRECT_STATUSES: ReadonlySet<unknown> = new Set([
-    301, 302, 303, 307, 308,
-])
+const isGuardAnswer = Schema.is(GuardAnswerSchema)
 
-/** A guard's answer, checked: anything that isn't a `GuardAnswer` throws. */
+/**
+ * A guard's answer, checked with `GuardAnswerSchema`: anything else throws.
+ * A redirect's target goes through `Guard.redirect`'s check too.
+ */
 function checkedAnswer(value: unknown): GuardAnswer {
-    const tag: unknown =
-        typeof value === 'object' && value !== null
-            ? Reflect.get(value, '_tag')
-            : undefined
-    const field = (name: string): unknown => Reflect.get(value as object, name)
-    if (tag === 'Render' && RENDER_STATUSES.has(field('status')))
-        return Guard.render({ status: field('status') as 200 | 410 })
-    if (tag === 'NotFound') return Guard.notFound()
-    if (tag === 'SignIn') return Guard.signIn()
-    if (
-        tag === 'Redirect' &&
-        typeof field('to') === 'string' &&
-        REDIRECT_STATUSES.has(field('status'))
-    ) {
-        return Guard.redirect({
-            to: field('to') as string,
-            status: field('status') as GuardRedirectStatus,
-        })
+    if (!isGuardAnswer(value)) {
+        throw new Error(
+            'the guard answered something that is not a GuardAnswer'
+        )
     }
-    throw new Error('the guard answered something that is not a GuardAnswer')
+    return value._tag === 'Redirect' ? Guard.redirect(value) : value
 }
 
 /** What the guard sees of the matched route. */
@@ -139,11 +125,17 @@ function guardRouteOf({
 }): GuardRoute {
     if (kind._tag !== 'Page') return { _tag: 'NoRoute' }
     const match = routeEntryFor({ table: routes, url })
-    const params =
-        'params' in match.route
-            ? (match.route.params as Readonly<Record<string, string>>)
-            : {}
+    const raw: unknown = 'params' in match.route ? match.route.params : {}
+    const record = typeof raw === 'object' && raw !== null ? raw : {}
+    const params = Object.fromEntries(
+        Object.entries(record).filter(isStringEntry)
+    )
     return { _tag: 'Page', tag: kind.route.tag, params }
+}
+
+/** A `[key, value]` entry whose value is a string. */
+function isStringEntry(entry: [string, unknown]): entry is [string, string] {
+    return typeof entry[1] === 'string'
 }
 
 /**
@@ -269,8 +261,8 @@ export async function prepareAppRequest<R>({
         if (outcome._tag === 'Respond') {
             return {
                 kind,
-                prelude: outcome,
-                status: outcome.response.status as PreparedRequest['status'],
+                prelude: { _tag: 'Respond', response: outcome.response },
+                status: outcome.status,
                 page,
                 guarded,
             }

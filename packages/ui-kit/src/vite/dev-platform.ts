@@ -5,13 +5,12 @@ import {
     useLocalD1Files,
     type LocalConfig,
 } from './local-config.ts'
+import { localD1Binding } from './local-d1-client.ts'
 import {
     answerLocalD1,
     openSqliteFile,
     type SqliteFile,
 } from './local-d1-file.ts'
-
-import { localD1Binding } from '../logic/local-d1.ts'
 
 /**
  * Dev only: the local platform `vite dev` gives each request (wrangler's
@@ -40,7 +39,7 @@ async function startPlatform(config: LocalConfig): Promise<Proxy> {
     })
     if (Object.keys(files).length === 0) return proxy
     // A given sqlite file is answered here, in this process (see
-    // `src/worker/local-d1.ts`), in place of Miniflare's D1.
+    // `./local-d1-client.ts`), in place of Miniflare's D1.
     const env: Record<string, unknown> = { ...proxy.env }
     const opened: SqliteFile[] = []
     try {

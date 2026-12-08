@@ -142,6 +142,18 @@ function sessionsColumnsOf({
 }
 
 /**
+ * The kit's `sessions` columns (lowercase, in file order), read from its
+ * `0001-sessions.sql` (`file` defaults to it). The one reader of that
+ * contract: the deploy check and the given local file check both use it.
+ */
+export function kitSessionsColumns({
+    file = KIT_SESSIONS_FILE,
+}: { file?: string } = {}): string[] {
+    const sql = readFileSync(file, 'utf8')
+    return [...(sessionsColumnsOf({ sources: [sql] }) ?? [])]
+}
+
+/**
  * Checks an app-owned `sessions` table (`sessions.schema: 'app'`): the
  * sessions database's `migrations` folder must exist, some `.sql` file in
  * it must create `sessions`, and the table (with any `ALTER TABLE sessions
@@ -179,9 +191,8 @@ export function sessionsSchemaProblems({
             `sessions.schema is "app" but no migration in ${folder} creates the sessions table. Copy ${EXPORTED_SESSIONS}.`,
         ]
     }
-    const kitSql = readFileSync(kitSessionsFile, 'utf8')
-    const kit = sessionsColumnsOf({ sources: [kitSql] }) ?? new Set<string>()
-    const missing = [...kit].filter((column) => !app.has(column))
+    const kit = kitSessionsColumns({ file: kitSessionsFile })
+    const missing = kit.filter((column) => !app.has(column))
     if (missing.length === 0) return []
     const one = missing.length === 1
     const noun = one ? 'column' : 'columns'

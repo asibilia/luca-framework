@@ -1,18 +1,58 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { fileURLToPath } from 'node:url'
 
 import {
     decodeLocalD1Request,
     type LocalD1Query,
     type LocalD1Request,
-} from '../logic/local-d1.ts'
+} from './local-d1-client.ts'
+
+import { durableObjectsOf } from '../alchemy/wrangler-config.ts'
+import type { ResourcesDecl } from '../logic/resources.ts'
 
 /**
  * The local side of a given sqlite file (`UI_KIT_D1_FILE_<binding>`): one
  * connection (`bun:sqlite` under Bun, `node:sqlite` under Node) answering
  * the D1 client's requests. It never changes the file's journal mode; it
- * waits up to 5 s for the other process's write lock.
+ * waits up to 5 s for the other process's write lock. Also the lines the
+ * tooling's generated entries use to give workerd the file.
  */
+
+/** The `withLocalD1` module, which a generated entry imports (wrangler bundles it). */
+export const LOCAL_D1_MODULE = fileURLToPath(
+    new URL(
+        `./local-d1-client${import.meta.url.endsWith('.ts') ? '.ts' : '.js'}`,
+        import.meta.url
+    )
+)
+
+/**
+ * Generated entry lines that give each declared Durable Object class the
+ * given files: a subclass of the same name, exported from the entry (so it
+ * shadows the class `export *` re-exports), whose `env` goes through
+ * `withLocalD1`. `from` is the module that exports the classes; the entry
+ * imports `withLocalD1` itself.
+ */
+export function localD1ObjectLines({
+    resources,
+    from,
+}: {
+    readonly resources: ResourcesDecl
+    readonly from: string
+}): string[] {
+    const classes = [
+        ...new Set(durableObjectsOf(resources).map(([, name]) => name)),
+    ]
+    if (classes.length === 0) return []
+    return [
+        `import * as localD1Objects from ${JSON.stringify(from)}`,
+        ...classes.map(
+            (name) =>
+                `export class ${name} extends localD1Objects.${name} { constructor(ctx, env) { super(ctx, withLocalD1(env)) } }`
+        ),
+    ]
+}
 
 type SqlValue = string | number | bigint | null | Uint8Array
 

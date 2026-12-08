@@ -1,4 +1,4 @@
-import type { Effect } from 'effect'
+import { Schema, type Effect } from 'effect'
 
 import type { CallServices } from './run.ts'
 import type { SessionState } from './session.ts'
@@ -36,19 +36,32 @@ export interface GuardInput {
     readonly session: Effect.Effect<SessionState>
 }
 
+const GuardRenderStatusSchema = Schema.Literals([200, 410])
+
+const GuardRedirectStatusSchema = Schema.Literals([301, 302, 303, 307, 308])
+
+/** A status a guard's `Render` answer may carry. */
+export type GuardRenderStatus = typeof GuardRenderStatusSchema.Type
+
 /** A redirect status a guard may answer. */
-export type GuardRedirectStatus = 301 | 302 | 303 | 307 | 308
+export type GuardRedirectStatus = typeof GuardRedirectStatusSchema.Type
+
+/**
+ * A guard's answer as a schema, the one source of `GuardAnswer`: the
+ * Worker checks what a guard returns with it (anything else is a defect).
+ */
+export const GuardAnswerSchema = Schema.Union([
+    Schema.TaggedStruct('Render', { status: GuardRenderStatusSchema }),
+    Schema.TaggedStruct('NotFound', {}),
+    Schema.TaggedStruct('Redirect', {
+        to: Schema.String,
+        status: GuardRedirectStatusSchema,
+    }),
+    Schema.TaggedStruct('SignIn', {}),
+])
 
 /** A guard's answer (build one with `Guard`). */
-export type GuardAnswer =
-    | { readonly _tag: 'Render'; readonly status: 200 | 410 }
-    | { readonly _tag: 'NotFound' }
-    | {
-          readonly _tag: 'Redirect'
-          readonly to: string
-          readonly status: GuardRedirectStatus
-      }
-    | { readonly _tag: 'SignIn' }
+export type GuardAnswer = typeof GuardAnswerSchema.Type
 
 /**
  * The app's route guard: decides a page request before render. It never
@@ -114,7 +127,7 @@ export const Guard = {
     /** Render the matched page with `status` (default 200). With no route, the NotFound page. */
     render: ({
         status = 200,
-    }: { readonly status?: 200 | 410 } = {}): GuardAnswer => ({
+    }: { readonly status?: GuardRenderStatus } = {}): GuardAnswer => ({
         _tag: 'Render',
         status,
     }),

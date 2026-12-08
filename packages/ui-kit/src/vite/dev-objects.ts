@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import {
     createLogger,
@@ -11,11 +10,15 @@ import {
 import { unstable_dev } from 'wrangler'
 
 import { localD1Files, type LocalConfig } from './local-config.ts'
-import { serveLocalD1 } from './local-d1-file.ts'
+import { LOCAL_D1_VAR } from './local-d1-client.ts'
+import {
+    LOCAL_D1_MODULE,
+    localD1ObjectLines,
+    serveLocalD1,
+} from './local-d1-file.ts'
 
 import { GENERATED_DIR } from '../alchemy/migrations.ts'
 import { wranglerConfig } from '../alchemy/wrangler-config.ts'
-import { LOCAL_D1_VAR } from '../logic/local-d1.ts'
 import type { ResourcesDecl } from '../logic/resources.ts'
 
 /**
@@ -61,15 +64,11 @@ export function devProxyLogger(): Logger {
     return logger
 }
 
-/** The kit's `withLocalD1` module, which the side Worker's entry imports. */
-const LOCAL_D1_MODULE = fileURLToPath(
-    new URL(
-        `../logic/local-d1${import.meta.url.endsWith('.ts') ? '.ts' : '.js'}`,
-        import.meta.url
-    )
-)
-
-/** The generated side Worker: entry source and config, written under `.ui-kit/dev-objects/`. */
+/**
+ * The generated side Worker: entry source and config, written under
+ * `.ui-kit/dev-objects/`. With given local D1 files, the live router and
+ * each Durable Object class get them (`withLocalD1`).
+ */
 function writeDevObjects({
     appDir,
     resources,
@@ -77,6 +76,7 @@ function writeDevObjects({
     objects,
     live,
     origins,
+    localD1,
 }: {
     appDir: string
     resources: ResourcesDecl
@@ -84,6 +84,7 @@ function writeDevObjects({
     objects: string
     live: string
     origins: readonly string[]
+    localD1: boolean
 }): { readonly entry: string; readonly config: string } {
     const dir = resolve(appDir, GENERATED_DIR, 'dev-objects')
     mkdirSync(dir, { recursive: true })
@@ -99,6 +100,9 @@ function writeDevObjects({
             `export * from '${rel(objects)}'`,
             `import { routeLive } from '${rel(live)}'`,
             `import { withLocalD1 } from ${JSON.stringify(LOCAL_D1_MODULE)}`,
+            ...(localD1
+                ? localD1ObjectLines({ resources, from: rel(objects) })
+                : []),
             `const ORIGINS = ${JSON.stringify(origins)}`,
             'export default {',
             '    fetch(request: Request, env: unknown): Promise<Response> {',
@@ -185,6 +189,7 @@ export function devObjects({
                 objects,
                 live,
                 origins,
+                localD1: served.urls !== undefined,
             })
             const worker = await unstable_dev(files.entry, {
                 config: files.config,

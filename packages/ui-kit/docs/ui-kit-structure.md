@@ -20,7 +20,7 @@ Where the kit's files go, how an app built on it is laid out, which folder may i
 Each subpath is one folder, `packages/ui-kit/src/<subpath>/index.ts(x)`. There is no bare root import, so every import says which layer it uses and lint can judge it from the specifier alone. The subpath table is in the [kit README](../README.md#subpaths).
 
 - `src/runtime/` is internal and has no subpath: the Solid-free page scope and query cache, the subscription runner, the room hub, island wake.
-- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a module exporting only `GET`, which `"use server"` stubs need). Browser-only subpaths (`/client`, `/tasks`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both.
+- **Conditions guard the wrong side.** Server-only subpaths (`/render`, `/server`, `/live/server`, `/worker`) map the `browser` condition to a guard module that throws "imported into a browser bundle" (`/server` maps it to a module exporting only `GET`, which `"use server"` stubs need). Browser-only subpaths (`/client`, `/tasks`, `/live/cursors`, `/live/collab`, `/ui/code-editor`, `/ui/collab-text`) map `workerd` to the mirror guard. Node-only subpaths (`/vite`, `/build`, `/alchemy`, `/test`, `/test/solid-preload`) guard both. The guards are in `packages/ui-kit/guards/`.
 - **Source in the repo, `dist/` when published.** In this repo every `exports` target points at `src/`, so `bun test`, Vite and `tsc` read the source. `bun scripts/build.ts --pack` (`prepack`) builds `dist/` with TypeScript 7 (Solid JSX kept as `.jsx` for the app's compiler) and points `exports` at it; `postpack` restores the source manifest. Plain Bun can't run the `.jsx`; `/test/solid-preload` compiles it on load. Publishing: [ui-kit-publishing.md](ui-kit-publishing.md).
 - Also exported: `/ui/jsx-runtime` and `/ui/jsx-dev-runtime` (the closed JSX), `/ui/html` and its runtimes (app components' JSX), `/ui/styles.css`, `/server/form-actions-setup` (the no-JS form protocol, installed by the Vite plugin) and `/migrations/*` (the kit's SQL).
 - **Peer dependencies** and their exact pins: the [kit README](../README.md#install).
@@ -78,7 +78,7 @@ src/
   entry-client.tsx  entry-server.tsx  env.d.ts             the entries
   lib/  schemas/  models/  commands/  page-models/  queries/  mutations/
   components/  views/  islands/  pages/  browser-tasks/
-    card.component.tsx  card.component.css                 a component, its classes
+    card.component.tsx  card.component.css
   server/
     functions/  programs/  services/
     layer.ts        AppLayer + createRunner
@@ -195,8 +195,7 @@ Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and 
 3. migrations use `snake_case` table and column names;
 4. an absolute-URL `Image` `src` literal is on an `img` host in `src/security.ts` (CSP covers the rest);
 5. `src/security.ts` is reached from `worker/` (`defineServerApp({ security })`) for SSR pages;
-6. `src/theme.css` holds only token values, `@font-face` and `@import`;
-7. a `.component.css` uses only `var()` for colors, radii and fonts.
+6. `src/theme.css` and each `.component.css` pass the [theme checks](ui-kit-theme.md).
 
 The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 
