@@ -140,6 +140,8 @@ Tests:
 - `packages/ui-kit/src/server/one-time.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts` (an app-owned `sessions` table: `sessions.schema: 'app'` and `sessionsSchemaProblems`)
 - `packages/ui-kit/scripts/sessions-schema-guides.test.ts` (the README, guides and `0001-sessions.sql` header on an app-owned `sessions` table)
+- `packages/ui-kit/src/server/mailer.test.ts` (`Mailer`: sends through the `send_email` binding on `prod`, logs each email where the binding is absent, `EmailNotSent`; and `fakeMailer`)
+- `packages/ui-kit/scripts/email-guides.test.ts` (the architecture guide's Email section, and the README, rules and testing guides naming `Mailer`, `EmailNotSent` and `fakeMailer`)
 
 ## The Worker
 

@@ -288,6 +288,7 @@ export {
     type SecurityTable,
 } from './security.ts'
 export type {
+    EmailNotSentError,
     FieldErrorShape,
     RateLimitedError,
     UnauthorizedError,

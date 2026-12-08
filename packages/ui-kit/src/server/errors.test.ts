@@ -2,9 +2,11 @@ import { describe, expect, it } from 'bun:test'
 import { Effect, Layer } from 'effect'
 
 import { RateLimited, Unauthorized, ValidationFailed } from './errors.ts'
+import type { EmailNotSent } from './errors.ts'
 import { runEffectResult, type PlainTaggedError } from './run-effect.ts'
 
 import type {
+    EmailNotSentError,
     RateLimitedError,
     UnauthorizedError,
     ValidationFailedError,
@@ -24,7 +26,9 @@ const inStep: [
     Same<PlainTaggedError<RateLimited>, RateLimitedError>,
 ] = [true, true, true]
 
-const wire = async (error: ValidationFailed | Unauthorized | RateLimited) => {
+const wire = async (
+    error: ValidationFailed | Unauthorized | RateLimited | EmailNotSent
+) => {
     const result = await runEffectResult({
         effect: Effect.fail(error),
         layer: Layer.empty,
@@ -66,5 +70,26 @@ describe('kit errors', () => {
                 new RateLimited({ message: 'slow down', retry_after_sec: 60 })
             )
         ).toEqual(limited)
+    })
+
+    it('EmailNotSent crosses the wire as exactly EmailNotSentError', async () => {
+        const emailInStep: Same<
+            PlainTaggedError<EmailNotSent>,
+            EmailNotSentError
+        > = true
+        expect(emailInStep).toBe(true)
+        // Imported here, so this file's other tests run before it exists.
+        const { EmailNotSent: NotSent } = await import('./errors.ts')
+        const notSent: EmailNotSentError = {
+            _tag: 'EmailNotSent',
+            message: 'email to "a@example.com" was not sent.',
+        }
+        expect(
+            await wire(
+                new NotSent({
+                    message: 'email to "a@example.com" was not sent.',
+                })
+            )
+        ).toEqual(notSent)
     })
 })

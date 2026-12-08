@@ -37,6 +37,15 @@ export class Unauthorized extends Schema.TaggedError<Unauthorized>()(
     { message: Schema.String }
 ) {}
 
+/**
+ * An email was not sent (`Mailer.send`): its `to` is not one bare address,
+ * or the `send_email` binding rejected it (the reason is logged, never sent).
+ */
+export class EmailNotSent extends Schema.TaggedError<EmailNotSent>()(
+    'EmailNotSent',
+    { message: Schema.String }
+) {}
+
 /** Over a Workers Rate Limiting binding's limit (`rateLimit`); try again after `retry_after_sec`. */
 export class RateLimited extends Schema.TaggedError<RateLimited>()(
     'RateLimited',

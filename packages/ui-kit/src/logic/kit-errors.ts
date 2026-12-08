@@ -1,7 +1,7 @@
 /**
  * The plain (wire) shapes of the kit's tagged errors, for browser code and
  * view cases. The server classes are in `@alecsibilia/ui-kit/server`
- * (`ValidationFailed`, `Unauthorized`, `RateLimited`); a test keeps the two
+ * (`ValidationFailed`, `Unauthorized`, `RateLimited`, `EmailNotSent`); a test keeps the two
  * in step.
  */
 
@@ -19,6 +19,11 @@ export interface ValidationFailedError {
 
 export interface UnauthorizedError {
     readonly _tag: 'Unauthorized'
+    readonly message: string
+}
+
+export interface EmailNotSentError {
+    readonly _tag: 'EmailNotSent'
     readonly message: string
 }
 

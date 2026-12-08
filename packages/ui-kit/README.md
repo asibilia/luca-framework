@@ -13,7 +13,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
 | [ui-kit-theme.md](docs/ui-kit-theme.md) | Theme tokens, light and dark |
 | [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
-| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
+| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm |
 
 The guides ship in the package, at `node_modules/@alecsibilia/ui-kit/docs/`.
 
@@ -67,8 +67,8 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
-| `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
-| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
+| `/render` | server only | `createPageRenderer` (strips scripts from a page with no island) |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `Mailer`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, errors `ValidationFailed` / `Unauthorized` / `RateLimited` / `EmailNotSent` |
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |
@@ -77,8 +77,8 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
 | `/build` | Bun | The `ui-kit` command |
 | `/alchemy` | Node | `uiKitWorker`, `uiKitMigrations`, `uiKitApp`, stage naming (`prod`, `pr-<n>`) |
-| `/test` | `bun test` | `story()`, `renderHtml`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
-| `/test/view`, `/test/dom-preload` | a view probe (`bun --conditions=browser`) | `renderView`, and the preload that compiles Solid's browser output and installs `happy-dom` |
+| `/test` | `bun test` | `story()`, `renderHtml`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit` / `fakeMailer`, `fakeRoom` and friends |
+| `/test/view`, `/test/dom-preload` | a view probe (`bun --conditions=browser`) | `renderView`, and the preload (compiles Solid's browser output, installs `happy-dom`) |
 
 Also exported: `/server/form-actions-setup` (the Vite plugin installs it) and `/migrations/*` (the `sessions` table).
 

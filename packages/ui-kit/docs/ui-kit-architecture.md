@@ -119,20 +119,24 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 
 Full page loads by default: links are plain `<a href>`, the `navigate` Command is `location.assign`. Every page gets cross-document view transitions and speculation rules from the route table. Routes in the same named section (`navigation: { client: "app" }`) swap in place, keeping `persist` islands, `persist: true` page models and room sockets; crossing sections is a full load. Details: [ui-kit-page-transitions.md](ui-kit-page-transitions.md).
 
+## Email
+
+Declare a sender in `email` and build `Mailer.layer({ resources, binding })` once in `AppLayer`. Only `prod` sends: previews, `vite dev` and `ui-kit preview` log each email instead. Onboarding the sending domain is the owner's, in the Cloudflare dashboard.
+
 ## Hosting and costs
 
-Measured in the spike on local workerd, not the edge: estimates, not bills. Re-measure with `ui-kit measure-cpu`.
+Measured in the spike on local workerd: estimates, not bills. Re-measure with `ui-kit measure-cpu`.
 
 | Cost | Driven by | Spike numbers |
 | --- | --- | --- |
 | CPU, warm `/` | Solid SSR, seroval, Effect per server call | ~3.5 to 6 ms |
-| CPU, first request after isolate start | V8 compiling hundreds of functions on first call (not module evaluation) | ~20 ms |
+| CPU, first request after isolate start | V8 compiling functions on first call | ~20 ms |
 | Worker requests | 1 per SSR page, 1 per browser read (edge hits too), 1 per WebSocket connect, 1 per hover prefetch | |
 | Session lookup | 1 D1 read + SHA-256, only when the request needs the session | |
 | JS on load (gzip) | Solid runtime + island chunks | `/` ~92 kB with 9+ islands, presence and client navigation; a page with no island 0 |
 | Server bundle | `server.js` | ~670 kB raw, ~210 kB gzip |
 
-**Why Workers Paid (owner, 2026-12-04).** Free allows 10 ms CPU per request; the cold first request is ~20 ms. A module-scope warm-up render (~11 ms, still over) was rejected. Paid gives 30 s CPU by default, 10 M requests and 30 M CPU-ms a month included (about 6 M SSR renders).
+**Why Workers Paid (owner, 2026-12-04).** Free allows 10 ms CPU per request; the cold first request is ~20 ms. Paid gives 30 s CPU by default, 10 M requests and 30 M CPU-ms a month included (about 6 M SSR renders).
 
 ## What an experienced developer will find surprising
 
@@ -144,7 +148,7 @@ Measured in the spike on local workerd, not the edge: estimates, not bills. Re-m
 6. **`lazyPage(() => import(...))`** exists to break a TypeScript inference cycle.
 7. **Registry ids are repeated as strings** in `refetch<typeof q>('planCollab')` and `listen` (type-checked).
 8. **Static HTML around an island never updates**, and island props are JSON only. A `persist` page model shows `init` during the next page's hydration pass, then its live state (one visible update).
-9. **Auth reaches the shell from query outcomes:** the kit's route model hears the viewer query and any read failing `Unauthorized`, a client-side echo of what the Worker already knew.
+9. **Auth reaches the shell from query outcomes:** the kit's route model hears the viewer query and any read failing `Unauthorized`, echoing the Worker.
 10. **Five files for one read** (route, server function with `decodeInput` and a cache policy, registry entry, page with `<Query>`, head), where Remix needs one. In exchange it is cached, typed, decoded, and a lint error when done wrong.
 
 ## Compared with known patterns
