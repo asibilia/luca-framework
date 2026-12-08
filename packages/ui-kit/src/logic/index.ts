@@ -262,12 +262,16 @@ export {
     type D1Statement,
     type DurableObjectDecl,
     type DurableObjectNamespaceBinding,
+    type EmailDecl,
     type EnvOf,
     type R2Binding,
     type RateLimitBinding,
     type RateLimitDecl,
     type ResourcesDecl,
+    type SendEmailBinding,
+    type SendEmailMessage,
 } from './resources.ts'
+export { isEmailAddress, senderAddress, senderName } from './email-address.ts'
 export {
     DEFAULT_SECURITY,
     defineSecurity,

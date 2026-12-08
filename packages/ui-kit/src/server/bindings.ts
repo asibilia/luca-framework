@@ -72,6 +72,8 @@ export function bindingsOf<const R extends ResourcesDecl>(
         }
         const value: unknown = Reflect.get(env, name)
         const spec = specs[name]
+        // A send email binding is the one optional kind: only `prod` has it.
+        if (spec?.kind === 'send email' && value === undefined) return value
         if (spec && !hasMethod(value, spec.method)) {
             throw new Error(
                 `Worker env missing the ${spec.kind} binding \`${name}\``

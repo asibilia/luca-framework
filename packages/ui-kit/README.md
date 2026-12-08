@@ -14,14 +14,14 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
 | [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
 
-The guides ship in the package, so an app reads its installed copy at `node_modules/@alecsibilia/ui-kit/docs/`.
+The guides ship in the package, at `node_modules/@alecsibilia/ui-kit/docs/`.
 
 ## Stack
 
 | Layer | Choice |
 | --- | --- |
 | Hosting | Cloudflare Workers (Paid), Workers Static Assets |
-| Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache |
+| Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache, Email Sending |
 | Infra as code | Alchemy 2 |
 | UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`) |
 | Server logic | Effect 4 (server and browser tasks, never in first-load chunks) |

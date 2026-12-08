@@ -190,11 +190,13 @@ export function uiKit(options: UiKitOptions): Plugin[] {
                 return `export default ${JSON.stringify({
                     local: localConfig(),
                     // The platform proxy has every binding but the Durable Objects
-                    // (the dev side Worker runs those).
+                    // (the dev side Worker runs those) and the email senders
+                    // (absent off `prod`: the mailer logs instead).
                     names: Object.entries(bindingSpecsOf(resources))
                         .filter(
                             ([, spec]) =>
-                                spec.kind !== 'Durable Object namespace'
+                                spec.kind !== 'Durable Object namespace' &&
+                                spec.kind !== 'send email'
                         )
                         .map(([name]) => name),
                 })}`

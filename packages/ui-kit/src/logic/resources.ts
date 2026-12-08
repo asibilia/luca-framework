@@ -1,3 +1,5 @@
+import { parseSender } from './email-address.ts'
+
 import type { AnyLiveRoomsDecl } from '../live/declaration.ts'
 
 /**
@@ -69,6 +71,27 @@ export interface DurableObjectNamespaceBinding {
     get(id: unknown): { fetch(request: Request): Promise<Response> }
 }
 
+/** One message a `send_email` binding sends. */
+export interface SendEmailMessage {
+    /** A bare address, or a display name and address. */
+    readonly from: string | { readonly name: string; readonly email: string }
+    /** One bare address. */
+    readonly to: string
+    readonly subject: string
+    readonly text: string
+    readonly html?: string
+}
+
+/** The slice of Cloudflare's `SendEmail` binding the kit uses. */
+export interface SendEmailBinding {
+    send(message: SendEmailMessage): Promise<{ readonly messageId: string }>
+}
+
+/** An email sender. `from`: a bare address or `Name <address>`. */
+export interface EmailDecl {
+    readonly from: string
+}
+
 /** A D1 database. `migrations`: the app's SQL folder (relative to the app). */
 export interface D1Decl {
     readonly migrations?: string
@@ -102,6 +125,11 @@ export interface ResourcesDecl {
     readonly r2?: { readonly [binding: string]: Readonly<Record<never, never>> }
     readonly rateLimits?: { readonly [binding: string]: RateLimitDecl }
     readonly durableObjects?: { readonly [binding: string]: DurableObjectDecl }
+    /**
+     * Email senders: a `send_email` binding each, bound on `prod` only
+     * (elsewhere the binding is absent and mail is logged, not sent).
+     */
+    readonly email?: { readonly [binding: string]: EmailDecl }
     /** The app's own cron triggers (the sessions cleanup adds its own). */
     readonly crons?: readonly string[]
     /** Kit sessions: the D1 binding that holds the kit's `sessions` table. */
@@ -118,7 +146,13 @@ export interface ResourcesDecl {
 /** What the sessions cleanup cron defaults to. */
 export const DEFAULT_SESSIONS_CRON = '17 * * * *'
 
-type KeysOf<T> = T extends Readonly<Record<string, unknown>> ? keyof T : never
+/** The binding names a group declares (none for a group typed only by its index signature). */
+type KeysOf<T> =
+    T extends Readonly<Record<string, unknown>>
+        ? string extends keyof T
+            ? never
+            : keyof T
+        : never
 
 type LiveRoomBindings<L> = L extends {
     readonly durableObject: { readonly binding: infer B extends string }
@@ -137,11 +171,18 @@ export type EnvOf<R extends ResourcesDecl> = {
     readonly [K in KeysOf<R['rateLimits']>]: RateLimitBinding
 } & {
     readonly [K in KeysOf<R['durableObjects']>]: DurableObjectNamespaceBinding
+} & {
+    readonly [K in KeysOf<R['email']>]: SendEmailBinding | undefined
 } & LiveRoomBindings<R['liveRooms']>
 
 /** One binding's kind, and a method that proves a value is one. */
 export interface BindingSpec {
-    readonly kind: 'D1' | 'R2' | 'rate limit' | 'Durable Object namespace'
+    readonly kind:
+        | 'D1'
+        | 'R2'
+        | 'rate limit'
+        | 'Durable Object namespace'
+        | 'send email'
     readonly method: string
 }
 
@@ -158,6 +199,8 @@ export function bindingSpecsOf(
         specs[name] = { kind: 'rate limit', method: 'limit' }
     for (const name of Object.keys(resources.durableObjects ?? {}))
         specs[name] = { kind: 'Durable Object namespace', method: 'idFromName' }
+    for (const name of Object.keys(resources.email ?? {}))
+        specs[name] = { kind: 'send email', method: 'send' }
     const rooms = resources.liveRooms
     if (rooms) {
         specs[rooms.durableObject.binding] = {
@@ -186,6 +229,7 @@ export function resourceProblems(resources: ResourcesDecl): string[] {
         ['r2', resources.r2],
         ['rateLimits', resources.rateLimits],
         ['durableObjects', resources.durableObjects],
+        ['email', resources.email],
     ]
     for (const [group, entries] of groups) {
         for (const name of Object.keys(entries ?? {})) {
@@ -196,6 +240,12 @@ export function resourceProblems(resources: ResourcesDecl): string[] {
                 )
             seen.set(name, group)
         }
+    }
+    for (const [name, decl] of Object.entries(resources.email ?? {})) {
+        if (parseSender(decl.from) === undefined)
+            problems.push(
+                `email.${name}.from "${decl.from}" is not an email address`
+            )
     }
     const db = resources.sessions?.database
     if (db !== undefined && !(db in (resources.d1 ?? {}))) {
