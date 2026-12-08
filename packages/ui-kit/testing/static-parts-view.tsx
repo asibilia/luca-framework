@@ -37,6 +37,32 @@ export function StaticPartsView(_props: {
     )
 }
 
+/** Three images: plain, pixelated, and eager, for `static-parts.test.ts`. */
+export function ImageVariantsView(_props: {
+    readonly state: null
+    readonly send: (msg: never) => void
+}) {
+    return (
+        <section>
+            <Image src="/plain.png" alt="Plain" width={16} height={16} />
+            <Image
+                src="/pixel.png"
+                alt="Pixel"
+                width={16}
+                height={16}
+                pixelated
+            />
+            <Image
+                src="/eager.png"
+                alt="Eager"
+                width={16}
+                height={16}
+                loading="eager"
+            />
+        </section>
+    )
+}
+
 export function AllIconsView(_props: {
     readonly state: null
     readonly send: (msg: never) => void

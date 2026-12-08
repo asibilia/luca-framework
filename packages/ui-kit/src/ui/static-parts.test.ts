@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 
 import { renderHtml } from '../test/index.ts'
 
 // Plain `bun test` has no Solid preload, so compile the views with the kit's
 // own preload before importing them.
 await import('../test/solid-preload.ts')
-const { StaticPartsView, AllIconsView, ICON_NAMES } =
+const { StaticPartsView, AllIconsView, ImageVariantsView, ICON_NAMES } =
     await import('../../testing/static-parts-view.tsx')
 const ui = await import('./index.ts')
 
@@ -75,5 +76,56 @@ describe('static parts: Icon names', () => {
         expect(html.match(/<svg\b/g)).toHaveLength(12)
         expect(html).toContain('currentColor')
         expect(html).not.toMatch(/<img\b/)
+    })
+})
+
+describe('Image: pixel art and loading', () => {
+    const html = renderHtml({
+        view: ImageVariantsView,
+        state: null,
+        send: noop,
+    }).html
+    const tagOf = (alt: string) =>
+        (html.match(/<img\b[^>]*>/g) ?? []).find((t) =>
+            t.includes(`alt="${alt}"`)
+        ) ?? ''
+
+    test('Image with pixelated adds ui-image--pixelated; without it the class is ui-image', () => {
+        expect(tagOf('Pixel')).toContain(
+            'class="ui-image ui-image--pixelated"'
+        )
+        expect(tagOf('Plain')).toContain('class="ui-image"')
+    })
+
+    test('Image loads lazily by default and eagerly when asked', () => {
+        expect(tagOf('Plain')).toContain('loading="lazy"')
+        expect(tagOf('Eager')).toContain('loading="eager"')
+        expect(tagOf('Plain')).toContain('decoding="async"')
+        expect(tagOf('Plain')).not.toContain('style=')
+    })
+
+    test('components.css has the .ui-image--pixelated rule', () => {
+        const css = readFileSync(
+            new URL('./styles/components.css', import.meta.url),
+            'utf8'
+        )
+        expect(css).toMatch(
+            /\.ui-image--pixelated\s*\{[^}]*image-rendering:\s*pixelated;/
+        )
+    })
+
+    test("Image's JSDoc names the lazy default and eager for the first screen", () => {
+        const src = readFileSync(
+            new URL('./components/static.tsx', import.meta.url),
+            'utf8'
+        )
+        const doc = /\/\*\*((?:(?!\*\/)[^])*)\*\/\s*export function Image\b/.exec(
+            src
+        )?.[1]
+        expect(doc).toBeDefined()
+        expect(doc).toMatch(/loading/)
+        expect(doc).toMatch(/'lazy'/)
+        expect(doc).toMatch(/'eager'/)
+        expect(doc).toMatch(/first screen/)
     })
 })
