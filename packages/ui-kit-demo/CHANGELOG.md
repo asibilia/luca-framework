@@ -1,5 +1,16 @@
 # @luca/ui-kit-demo
 
+## 0.0.1-alpha.4
+
+### Patch Changes
+
+- ade4feb: Spec: UI kit gaps for the armory move ([#852](https://github.com/asibilia/luca-framework/issues/852))
+- 876ad16: Fix the final review's nits from spec [#852](https://github.com/asibilia/luca-framework/issues/852): `ui-kit prerender` rejects an app `_headers` that detaches the CSP (`! Content-Security-Policy`) and finds worker scripts only in `src/browser-tasks/`; the `_headers` checks move out of `/worker` into the build step; `Disclosure` takes a `focusId`; `happy-dom` moves to 20.0.11; `interactive-only-in-islands` gives `<Dialog>` its own message; plus small dedupes and doc fixes.
+- Updated dependencies [aff045d]
+- Updated dependencies [ade4feb]
+- Updated dependencies [876ad16]
+  - @alecsibilia/ui-kit@0.1.0-alpha.4
+
 ## 0.0.1-alpha.3
 
 ### Patch Changes
