@@ -47,7 +47,7 @@ A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha, so exclud
 minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
 ```
 
-List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days (its check enforces it).
+List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days.
 
 Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (for client navigation's hydration reset), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
 
@@ -68,7 +68,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
-| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |
@@ -266,11 +266,11 @@ A file dropped before the page is ready (before hydration) opens in the browser,
 
 ## The UI kit advocate
 
-The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each saying what to do instead. Each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the installed kit.
+The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers, then questions, each with a fix. Each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the installed kit.
 
 ```bash
-bunx ui-kit advocate install          # copies it to .claude/agents/ui-kit-advocate.md
-bunx ui-kit advocate install --force  # replaces a copy that differs (after a kit upgrade)
+bunx ui-kit advocate install # copies it to .claude/agents/ui-kit-advocate.md
+bunx ui-kit advocate install --force # replaces a copy that differs (after a kit upgrade)
 ```
 
 Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.

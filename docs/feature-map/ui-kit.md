@@ -151,6 +151,8 @@ Tests:
 - `packages/ui-kit/src/worker/server-app.test.ts`
 - `packages/ui-kit/src/worker/request-prelude.test.ts`
 - `packages/ui-kit/src/worker/security.test.ts`
+- `packages/ui-kit/src/worker/guard.test.ts` (`guardOutcome`, the pure decision from a guard answer and the route)
+- `packages/ui-kit/src/server/guard.test.ts` (the `Guard` answers, the redirect target check, the `GuardInput` type and the README row)
 
 ## Local tooling, build and Alchemy
 
