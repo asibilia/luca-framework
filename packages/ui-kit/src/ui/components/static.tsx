@@ -43,20 +43,30 @@ export function Progress(props: {
  * An image with a required size and description, so it never shifts layout
  * or lacks one. `src` is same-origin unless its host is in the app's `img`
  * hosts (`src/security.ts`); `ui-kit check` checks string literals.
+ *
+ * `pixelated` scales pixel art crisply. `loading` defaults to `'lazy'`; pass
+ * `'eager'` for an image in the first screen, such as a page's first picture.
  */
 export function Image(props: {
     readonly src: string
     readonly alt: string
     readonly width: number
     readonly height: number
+    readonly pixelated?: boolean
+    readonly loading?: 'lazy' | 'eager'
 }): SolidElement {
     return (
         <img
-            class="ui-image"
+            class={
+                props.pixelated === true
+                    ? 'ui-image ui-image--pixelated'
+                    : 'ui-image'
+            }
             src={props.src}
             alt={props.alt}
             width={props.width}
             height={props.height}
+            loading={props.loading ?? 'lazy'}
             decoding="async"
         />
     )
