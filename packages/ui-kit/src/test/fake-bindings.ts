@@ -32,10 +32,15 @@ function migrationFiles(dirs: readonly string[]): string[] {
  * A D1 binding over in-memory SQLite with the kit's migrations and then the
  * app's (`migrations`: folders, each applied in name order). `writes`
  * counts statements that change rows; `statements` counts every statement
- * run (reads too), and `sessionLookups` the kit's session lookups.
+ * run (reads too), and `sessionLookups` the kit's session lookups. With
+ * `sessionsSchema: 'app'` the app's migrations create `sessions` and the
+ * kit's are not run (as `sessions.schema: 'app'` in the resources).
  */
 export function fakeD1(
-    options: { readonly migrations?: readonly string[] } = {}
+    options: {
+        readonly migrations?: readonly string[]
+        readonly sessionsSchema?: 'kit' | 'app'
+    } = {}
 ): D1Binding & {
     readonly writes: () => number
     readonly statements: () => number
@@ -43,8 +48,9 @@ export function fakeD1(
     readonly db: Database
 } {
     const db = new Database(':memory:')
+    const kit = options.sessionsSchema === 'app' ? [] : [KIT_MIGRATIONS_DIR]
     for (const file of migrationFiles([
-        KIT_MIGRATIONS_DIR,
+        ...kit,
         ...(options.migrations ?? []),
     ])) {
         db.exec(readFileSync(file, 'utf8'))

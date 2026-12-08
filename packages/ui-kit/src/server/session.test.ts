@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'bun:test'
 import { Effect } from 'effect'
 
@@ -19,6 +23,8 @@ import {
     sessionCookieSpec,
     SIGNED_OUT,
 } from './session.ts'
+
+import { fakeD1 } from '../test/fake-bindings.ts'
 
 const count = (env: ReturnType<typeof fixtureEnv>, table: string) =>
     (
@@ -230,5 +236,24 @@ describe('createSessions: require, sign out and cleanup', () => {
         // onEnded is not called for an empty batch.
         expect(ended).toHaveLength(2)
         expect(count(env, 'sessions')).toBe(1)
+    })
+})
+
+describe('fakeD1 with an app-owned sessions table', () => {
+    it("fakeD1 with sessionsSchema 'app' runs only the app's migrations, so the app's sessions table stands", () => {
+        const dir = mkdtempSync(join(tmpdir(), 'ui-kit-fake-d1-'))
+        try {
+            writeFileSync(
+                join(dir, '0001_sessions.sql'),
+                'CREATE TABLE sessions (session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, device TEXT)'
+            )
+            const DB = fakeD1({ migrations: [dir], sessionsSchema: 'app' })
+            const columns = DB.db
+                .query('PRAGMA table_info(sessions)')
+                .all() as { name: string }[]
+            expect(columns.map((column) => column.name)).toContain('device')
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
     })
 })

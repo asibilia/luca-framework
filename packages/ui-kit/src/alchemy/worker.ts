@@ -6,7 +6,11 @@ import { Stage } from 'alchemy'
 import * as Effect from 'effect/Effect'
 
 import { liveRoomsBindings } from './live-rooms.ts'
-import { assembleMigrations, GENERATED_DIR } from './migrations.ts'
+import {
+    assembleMigrations,
+    GENERATED_DIR,
+    sessionsSchemaProblems,
+} from './migrations.ts'
 import { PRODUCTION_STAGE, stageResourceNames } from './stage.ts'
 import { cronsOf, durableObjectsOf, rateLimitsOf } from './wrangler-config.ts'
 
@@ -112,7 +116,9 @@ function optionProblem({
         return `uiKitWorker: env.${clash} clashes with a kit binding.`
     }
     const sessions = resources.sessions?.database
-    if (sessions !== undefined && sessions in use) {
+    // An app-owned sessions table needs no kit migration on a used database.
+    const kitOwned = resources.sessions?.schema !== 'app'
+    if (sessions !== undefined && kitOwned && sessions in use) {
         const props: object | undefined = use[sessions]?.Props
         const given = migrationsDirOf(
             props && 'migrations' in props ? props.migrations : undefined
@@ -179,6 +185,9 @@ export function uiKitWorker({
 }) {
     return Effect.gen(function* () {
         const problems = resourceProblems(resources)
+        if (problems.length === 0) {
+            problems.push(...sessionsSchemaProblems({ appDir, resources }))
+        }
         if (problems.length > 0) {
             throw new Error(`uiKitWorker: ${problems.join('; ')}`)
         }

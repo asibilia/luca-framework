@@ -4,19 +4,19 @@ The rules every app built on the UI kit (`packages/ui-kit`, `@alecsibilia/ui-kit
 
 **Scope.** The kit is a framework for future apps, not features for one app. Decisions are kit capabilities and hooks; app policy (who may edit a room, what a user is) stays in apps. The demo (`packages/ui-kit-demo`) exists only to prove the kit.
 
-**Where it comes from.** The armory planner moved to the CAFE stack (Cloudflare, Alchemy, Foldkit, Effect 4). The kit replaces Foldkit with Solid 2 while keeping Foldkit's structure. It was built in a private spike repo and moved here.
+**Where it comes from.** The armory planner moved to the CAFE stack (Cloudflare, Alchemy, Foldkit, Effect 4). The kit swaps Foldkit for Solid 2 but keeps its structure.
 
-Related guides: [architecture](ui-kit-architecture.md), [structure](ui-kit-structure.md), [live rooms](ui-kit-live-rooms.md), [page transitions](ui-kit-page-transitions.md). Package docs: [kit README](../README.md), [lint plugin README](../../oxlint-plugin-ui-kit/README.md).
+Guides: [architecture](ui-kit-architecture.md), [structure](ui-kit-structure.md), [live rooms](ui-kit-live-rooms.md), [page transitions](ui-kit-page-transitions.md). Package docs: [kit README](../README.md), [lint plugin README](../../oxlint-plugin-ui-kit/README.md).
 
 ## Stack and hosting
 
-Every decision must work on Cloudflare Workers, not only on Bun locally.
+Every decision must work on Cloudflare Workers, not only on Bun.
 
 | Layer | Choice | What it means |
 | --- | --- | --- |
 | Hosting | Cloudflare Workers, Workers Static Assets for built files | Server code runs in workerd: no filesystem, no long-lived process, no per-request state at module level. Node APIs only through `nodejs_compat`. |
 | Plan | Workers Paid (owner, 2026-12-04) | CPU per request is still measured (`ui-kit measure-cpu`) and kept low. No module-scope warm-up render. Prerender what doesn't change per request. Keep the server bundle small. |
-| Infra as code | Alchemy 2 (`2.0.0-beta.87`, pinned exactly) through the kit's `uiKitWorker` inside an app-owned stack (or `uiKitApp`, which deploys PR previews only) | Every resource and binding comes from one declaration, `src/resources.ts` (`defineResources`). Stages: `prod` and `pr-<n>` previews (destroyed on close). Only the deploy workflow deploys; no deploy script in `package.json`. The Alchemy CLI runs under Node (`bunx alchemy`, never `bunx --bun`). |
+| Infra as code | Alchemy 2 (`2.0.0-beta.87`, pinned exactly) through the kit's `uiKitWorker` inside an app-owned stack (or `uiKitApp`, which deploys PR previews only) | Every resource and binding comes from one declaration, `src/resources.ts` (`defineResources`). Stages: `prod` and `pr-<n>` previews (destroyed on close). A looked-up D1 in `use` is never created or migrated. Only the deploy workflow deploys; no deploy script in `package.json`. The Alchemy CLI runs under Node (`bunx alchemy`, never `bunx --bun`). |
 | Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache, Email Sending | Email Sending is a `send_email` binding per sender in `email`, bound on `prod` only; elsewhere it is absent and mail is logged, not sent. Server code reaches them through bindings provided per call as Effect services, so tests swap in fakes. |
 | Server logic | Effect 4 (`4.2.0`), server and browser tasks | No Effect runtime in first-load client chunks; Effect is allowed only in `browser-tasks/` modules. Errors cross the wire as plain tagged JSON. |
 | UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin` 3.0.1) + the kit | Pinned exactly: the kit's hydration reset depends on Solid's internals. |
@@ -61,26 +61,26 @@ Custom domains: on `prod`, an app-owned `Alchemy.Stack` calls `uiKitWorker` with
 - **Errors.** Server functions return `Result` values (`ok` or a tagged error) mapped from Effect's typed failures. Only `_tag`, `message` and schema fields cross the wire. `error` on `<Query>` is optional (omitted: the kit's notice; given: one case per tag, including `Unexpected`). Errors are named after the thing that failed. The kit's own errors are `ValidationFailed` (with `field_errors`), `Unauthorized` and `RateLimited`.
 - **Subscriptions** are data from a model's state (`every`, `channel`, `presence`, `roomSaved`); the kit starts and stops them. Views never start polling or listeners.
 - **Browser tasks.** Heavy, app-specific, browser-only work (a WASM sim, a third-party script) is a browser task: `src/browser-tasks/<name>.task.lazy.ts`, default-exporting `defineBrowserTask` (`/tasks`), listed in `src/browser-tasks.ts` (`defineBrowserTasks`). A worker the table declares (`workers: { armorySim: { wasm: true } }`) is the script `src/browser-tasks/armory-sim.worker.ts`; the build writes its CSP in `_headers`, and an app's own `_headers` never sets one. A model runs it with the `runTask` kit Command; the `Result` (the task's tagged error, `Unexpected`, or `TaskUnavailable` when its chunk is gone) comes back as a Message, and a reused `key` aborts the older run. A long run with progress is the `task` subscription, built from model state: removing it or changing its `key` aborts the run (the task terminates its workers on the signal), and a stopped run delivers nothing. Task files never call the app's server (`ui-kit/browser-task-no-server`).
-- **Cross-panel reactions.** Prefer two islands reading the same query (deduped per page). Use `listen` (a query outcome becomes a Message for another model) for reactions.
+- **Cross-panel reactions.** Prefer two islands reading the same query (deduped per page). For reactions, use `listen` (a query outcome becomes another model's Message).
 - **Every `"use server"` export is a public endpoint.** It decodes its input with Effect Schema first (`decodeInput`, `NoInput`, `IdInput`), failing with `ValidationFailed` (`ui-kit/use-server-decodes-input`).
 - **Wire keys are `snake_case`** (`field_errors`, `plan_id`); model fields, props and the app's own variables stay camelCase. See [structure](ui-kit-structure.md#snake_case-on-the-wire).
 
 ## Server and Workers runtime
 
 - **One Worker entry** (`createWorker`) owns the request: it puts `env`/`ctx` and the session on Solid's request event (`locals`), sets security headers and makes the CSP nonce.
-- **Service Layers are built once at module level** and read the kit's `Bindings` when a method runs. Each call provides only its per-call services (`createRunner`). Rebuilding Layers per call cost ~1.2 ms of a 7 ms request on workerd. No module-level value holds a binding, and no module-level mutable state (`ui-kit/no-module-level-mutable-state`).
+- **Service Layers are built once at module level** and read the kit's `Bindings` when a method runs. Each call provides only its per-call services (`createRunner`). Per-call Layers cost ~1.2 ms of a 7 ms workerd request. No module-level value holds a binding, and no module-level mutable state (`ui-kit/no-module-level-mutable-state`).
 - **No `new Date()` or `Math.random()` at module scope** (workerd freezes time there; `ui-kit/no-module-scope-impure-call`).
 - **Reads never write.** A GET-shaped read (page render, query, poll) doesn't write to D1 or R2. Writes happen only in mutations. That is also what makes speculative prefetch safe.
 - **Unknown paths.** A page path missing from the table gets the table's `NotFound` page, status 404, no data queries. Asset-shaped paths and unknown `/_server/*` ids get a short static 404 with no render. Worker and `vite dev` share one classifier.
 - **Hashed build assets** are served `Cache-Control: public, max-age=31536000, immutable`.
 - **CSP.** Per-request pages use a nonce; prerendered pages use script hashes written into `_headers` at build. No `'unsafe-inline'` for scripts. Both build their policy from the app's `src/security.ts` (`defineSecurity({ cspHosts, wasm, blobWorkers })`), or the kit defaults without it. The kit writes every CSP: each worker in `src/browser-tasks.ts` gets its script's own rule (`script-src 'self'`, the `connect` hosts, `'wasm-unsafe-eval'` for `wasm: true`); the app's `public/_headers` rules follow the kit's and may not set a CSP; the build fails over Cloudflare's limits (2,000 characters a line, 100 rules).
-- **Prerender** pages that don't change per request (`render: "prerender"`). Per-request SSR is for pages that need it.
+- **Prerender** pages that don't change per request (`render: "prerender"`); per-request SSR only where needed.
 - **Live updates** use a Durable Object channel or a live room, not polling.
 - **Client-only code** (lazy islands, CodeMirror, `?raw` sources) never lands in the server bundle or the shared client entry.
 
 ## Owner decisions
 
-Dated decisions from the spike. Each states the decision and why.
+Dated spike decisions, each with its why.
 
 - **Workers Paid** (2026-12-04): cold first requests (~20 ms CPU) are ordinary on Paid; the module-scope warm-up render was a hack and is not shipped. See [architecture](ui-kit-architecture.md#hosting-and-costs).
 - **Read caching** (2026-12-04): cache where it makes sense. Public, non-personal GET reads may be edge-cached with an explicit policy, purged by the mutations that change them. Anything that depends on the session is never shared-cached.
@@ -99,7 +99,7 @@ Dated decisions from the spike. Each states the decision and why.
 - **Page transitions** (2026-12-05): two layers, the second by named section. See [page transitions](ui-kit-page-transitions.md).
 - **Structure and standards** (2026-12-05): app code is layer-first; tests sit next to the code; generic plumbing lives in the kit. Luca adopts the kit's stack (TypeScript 7, Effect Schema, Effect `Context.Service` classes, oxlint) while keeping luca's formatting options and lint rules and `snake_case` wire and database keys. Luca's own code keeps Zod (decided 2026-12-06): agent SDKs such as the Claude Agent SDK's `tool()` take Zod, so Effect Schema stays inside the kit and its apps, and a schema that crosses between them meets at Standard Schema, unconverted.
 - **Browser tasks** (2026-12-07): heavy browser-only work is a browser task, loaded only when first asked for, kept out of the server build (a stub that throws `browser task loaded on the server`) and the first load. Effect is allowed in task files (`src/browser-tasks/**`), which are their own chunks, and nowhere else in the browser.
-- **Final structure calls** (2026-12-05): the kit owns only the `sessions` table (apps own users and pass `lookupUser`); the formatter is oxfmt with luca's options and its import sorting; the cross-feature import check (`ui-kit/feature-name`) is a warning until the armory moves.
+- **Final structure calls** (2026-12-05): the kit owns only the `sessions` table (apps own users and pass `lookupUser`) (2026-12-08: with `sessions.schema: 'app'` the app owns it; the kit checks it has every column of `0001-sessions.sql`); the formatter is oxfmt with luca's options and its import sorting; the cross-feature import check (`ui-kit/feature-name`) is a warning until the armory moves.
 - **App components** (2026-12-07): an app keeps its own styled view parts, app components, in `src/components/<name>.component.tsx`, on the kit's second JSX source, `/ui/html` (plain HTML and SVG tags, no `style`). Pages, islands and views stay on the closed kit, so a part the kit lacks (a gear slot, character art) has a sanctioned home without opening every layer. `feature-name` skips `components/`, as it skips `lib/`.
 - **Native open state** (2026-12-07): a `<details>` element (the kit's disclosure) and an element with the `popover` attribute (the kit's `Popover` and `Tooltip`) keep their open state in the browser, not in the model: a documented exception to "the model holds all state". The browser opens, closes and handles Escape for them, and they show only the app's own content. `Popover` works with JS off (`popovertarget`); `Tooltip` opens on hover and focus, so it is island code (`ui-kit/interactive-only-in-islands`).
 

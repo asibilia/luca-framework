@@ -3,7 +3,7 @@
 How an app built on `@alecsibilia/ui-kit` tests its models, programs, live rooms and views. Back to the [kit README](../README.md).
 
 - **Models:** `story(update, init).send(msg).expectModel(...).expectCommands([...])` from `/test`: pure, no DOM, milliseconds. Tests sit next to the code (`src/models/planner.model.test.ts`).
-- **Programs:** run with fake Layers; `fakeD1` (real SQLite, the kit's migrations applied), `fakeR2` and `fakeRateLimit` from `/test` stand in for bindings.
+- **Programs:** run with fake Layers; `fakeD1` (real SQLite, the kit's migrations applied; with `sessionsSchema: 'app'` only the app's), `fakeR2` and `fakeRateLimit` from `/test` stand in for bindings.
 - **Live rooms:** `fakeRoom`, `fakeSocket`, `connect` and `yClient` from `/test` drive a room with real SQLite and real Yjs.
 - **Kit runtime behavior** (reactivity, hydration ids, fine-grained updates) is tested with probes: a `<name>.probe.ts` that its `<name>.test.ts` runs under `bun --conditions=browser`, since plain `bun test` loads Solid's server build.
 - **Views under plain Bun:** the published kit keeps its views as Solid JSX (`.jsx`) for the app's Vite build to compile. Where Bun imports `/view`, `/ui` or a browser-only subpath without Vite (`bun test`, a script), preload the kit's compile step in `bunfig.toml`: `[test]` `preload = ["@alecsibilia/ui-kit/test/solid-preload"]`. It needs `@solidjs/compiler` 2.0.3 and compiles server-side (`ssr`) output, for `.jsx` and `.tsx`.

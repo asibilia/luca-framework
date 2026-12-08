@@ -241,6 +241,52 @@ describe('uiKitWorker and uiKitMigrations', () => {
         )
     })
 
+    it("with sessions.schema 'app', a looked-up sessions database from use is bound as-is and no D1 is made", async () => {
+        const appOwned = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            d1: { DB: { migrations: 'migrations' } },
+            sessions: { database: 'DB', schema: 'app' },
+        })
+        const appDir = fixtureAppDir()
+        writeFileSync(
+            join(appDir, 'migrations/0000-sessions.sql'),
+            'CREATE TABLE sessions (session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);'
+        )
+        const lookup = Cloudflare.D1.Database.lookup({
+            name: 'heartgold-family',
+        })
+        const run = await runOn('prod', {
+            resources: appOwned,
+            appDir,
+            domain: 'app.example.com',
+            use: { DB: lookup } as unknown as Options['use'],
+        })
+        const env = workerOf(run).env as Record<string, unknown>
+        expect(env.DB).toBe(lookup)
+        expect(Object.keys(run.registered).some((k) => k.includes('DB'))).toBe(
+            false
+        )
+        expect(
+            Object.values(run.registered).some((r) => /D1/.test(r.Type))
+        ).toBe(false)
+    })
+
+    it("with sessions.schema 'app', a migrations folder that never creates sessions fails", async () => {
+        const appOwned = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            d1: { DB: { migrations: 'migrations' } },
+            sessions: { database: 'DB', schema: 'app' },
+        })
+        const message = await failureOf('pr-1', { resources: appOwned })
+        expect(
+            message.startsWith(
+                'uiKitWorker: sessions.schema is "app" but no migration in migrations creates the sessions table.'
+            )
+        ).toBe(true)
+    })
+
     it('the rules guide no longer says uiKitApp turns on workers.dev on every stage', () => {
         const guide = readFileSync(
             resolve(import.meta.dirname, '../../docs/ui-kit-rules.md'),

@@ -136,8 +136,10 @@ Tests:
 - `packages/ui-kit/src/server/read-cache.test.ts`
 - `packages/ui-kit/src/server/rate-limit.test.ts`
 - `packages/ui-kit/src/server/errors.test.ts`
-- `packages/ui-kit/src/server/session.test.ts`
+- `packages/ui-kit/src/server/session.test.ts` (also `fakeD1`'s `sessionsSchema: 'app'`)
 - `packages/ui-kit/src/server/one-time.test.ts`
+- `packages/ui-kit/src/alchemy/migrations.test.ts` (an app-owned `sessions` table: `sessions.schema: 'app'` and `sessionsSchemaProblems`)
+- `packages/ui-kit/scripts/sessions-schema-guides.test.ts` (the README, guides and `0001-sessions.sql` header on an app-owned `sessions` table)
 
 ## The Worker
 

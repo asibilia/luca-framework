@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'bun:test'
 
@@ -82,6 +82,32 @@ describe('resources', () => {
             'binding "DB" is declared in both d1 and r2',
             'sessions.database "MISSING" is not a D1 binding declared in d1',
         ])
+    })
+
+    it("resourceProblems: sessions.schema 'app' needs a migrations folder on the sessions database", () => {
+        expect(
+            resourceProblems({
+                ...base,
+                d1: { DB: {} },
+                sessions: { database: 'DB', schema: 'app' },
+            })
+        ).toContain(
+            'sessions.schema is "app" but d1.DB has no migrations folder'
+        )
+    })
+
+    it("ResourcesDecl['sessions'] declares schema?: 'kit' | 'app', documented as the app's migrations creating sessions", () => {
+        const source = readFileSync(
+            join(import.meta.dir, 'resources.ts'),
+            'utf8'
+        )
+        const field = source.indexOf("readonly schema?: 'kit' | 'app'")
+        expect(field).toBeGreaterThan(source.indexOf('readonly sessions?: {'))
+        const doc = source.slice(source.lastIndexOf('/**', field), field)
+        expect(doc).toContain("'app'")
+        expect(doc).toMatch(/migrations/)
+        expect(doc).toMatch(/sessions/)
+        expect(doc).toMatch(/kit applies (none|no)/)
     })
 })
 

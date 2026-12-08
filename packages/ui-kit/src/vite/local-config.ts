@@ -3,7 +3,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
-import { assembleMigrations, GENERATED_DIR } from '../alchemy/migrations.ts'
+import {
+    assembleMigrations,
+    GENERATED_DIR,
+    sessionsSchemaProblems,
+} from '../alchemy/migrations.ts'
 import { wranglerConfig } from '../alchemy/wrangler-config.ts'
 import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 
@@ -43,6 +47,9 @@ export function writeLocalConfig({
     resources: ResourcesDecl
 }): LocalConfig {
     const problems = resourceProblems(resources)
+    if (problems.length === 0) {
+        problems.push(...sessionsSchemaProblems({ appDir, resources }))
+    }
     if (problems.length > 0) {
         throw new Error(`ui-kit resources: ${problems.join('; ')}`)
     }

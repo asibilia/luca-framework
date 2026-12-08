@@ -3,6 +3,7 @@ import * as Alchemy from 'alchemy'
 import { Stage } from 'alchemy'
 import * as Effect from 'effect/Effect'
 
+import { sessionsSchemaProblems } from './migrations.ts'
 import { PRODUCTION_STAGE } from './stage.ts'
 import { uiKitWorker } from './worker.ts'
 
@@ -47,6 +48,9 @@ export function uiKitApp({
     readonly assets?: string
 }) {
     const problems = resourceProblems(resources)
+    if (problems.length === 0) {
+        problems.push(...sessionsSchemaProblems({ appDir, resources }))
+    }
     if (problems.length > 0) {
         throw new Error(`uiKitApp: ${problems.join('; ')}`)
     }

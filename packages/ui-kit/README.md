@@ -49,7 +49,7 @@ minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-
 
 List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days.
 
-Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (for client navigation's hydration reset), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
+Peer dependencies are pinned exactly, at the versions above, where the kit depends on their internals (Solid's for client navigation's hydration reset); `vite` is `^8.4.1`. Tooling peers are optional. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
 
 The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
@@ -236,6 +236,15 @@ export default Alchemy.Stack('my-app', { providers, state }, Effect.gen(function
 
 Set `domain` on `prod` only (`workers.dev` is off there). `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrations: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is for PR previews only.
 
+Another Worker's D1 is a `prod`-only lookup the kit never migrates; other stages get a stage D1:
+
+```ts
+d1: { DB: { migrations: '../api/migrations' } }, sessions: { database: 'DB', schema: 'app' }, // resources
+use: prod ? { DB: Cloudflare.D1.Database.lookup({ name: 'shared' }) } : {}, // uiKitWorker
+```
+
+With `schema: 'app'` the app owns `sessions` and the kit applies no migration. A column check fails until the app's migrations have every column of `@alecsibilia/ui-kit/migrations/0001-sessions.sql` (test your copy against it), new kit ones too.
+
 **9. Scripts** (`package.json`):
 
 ```json
@@ -251,8 +260,8 @@ Set `domain` on `prod` only (`workers.dev` is off there). `uiKitWorker` also tak
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
 - `ui-kit preview [--port N]` runs the built Worker on local workerd.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
-- `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx` with a `renderHtml` test and a view probe run by `runViewProbe` (needs `happy-dom`), `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make.
-- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (not those of a longer feature such as `<name>-detail`), the island and route entries and feature-list change it would make, and every file that would still import a removed file. `--remove --yes` does it; you fix those importers.
+- `ui-kit feature <name> --add` scaffolds a kebab-case feature (model and its `story()` test, a view with a `renderHtml` test and a view probe, an island, a page) and wires it into `src/islands.ts`, `src/routes.ts` (a `noindex` route at `/<name>`) and the lint feature list, never overwriting a file or a table key.
+- `ui-kit feature <name> --remove` is a dry run of deleting a feature's files and entries, listing the files that would still import them; `--remove --yes` does it, and you fix those importers. Details: [ui-kit-structure.md](docs/ui-kit-structure.md).
 
 ## Files the player brings
 
@@ -277,11 +286,11 @@ Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagen
 
 ## Testing
 
-Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live rooms with `fakeRoom`, all from `/test`. Bun needs the preload `@alecsibilia/ui-kit/test/solid-preload` to import kit views. Views: `renderHtml` (server markup, plain `bun test`) and a `<name>.view.probe.tsx` that calls `renderView` from `@alecsibilia/ui-kit/test/view`, run by `runViewProbe` under `@alecsibilia/ui-kit/test/dom-preload` (needs `happy-dom`). Tests find elements by role and accessible name only. Details: [ui-kit-testing.md](docs/ui-kit-testing.md).
+Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live rooms with `fakeRoom`, all from `/test`. Bun needs the preload `@alecsibilia/ui-kit/test/solid-preload` to import kit views. Views: `renderHtml` (server markup) and a view probe calling `renderView` from `@alecsibilia/ui-kit/test/view`, run by `runViewProbe` under `@alecsibilia/ui-kit/test/dom-preload` (needs `happy-dom`), finding elements by role and accessible name. Details: [ui-kit-testing.md](docs/ui-kit-testing.md).
 
 ## Lint
 
-Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Rules that need the whole import graph run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (in `bun run lint`) and its package contents by `scripts/check-pack.ts`.
+Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Whole-graph rules run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (in `bun run lint`), its package by `scripts/check-pack.ts`.
 
 ## Develop
 

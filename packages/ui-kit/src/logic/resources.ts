@@ -11,7 +11,8 @@ import type { AnyLiveRoomsDecl } from '../live/declaration.ts'
  *
  * Kit features turn their resources on here:
  * - `sessions`: the kit's `sessions` table (its migration is applied to the
- *   named D1 database next to the app's own) and the hourly cleanup cron.
+ *   named D1 database next to the app's own, unless `schema: 'app'`) and
+ *   the hourly cleanup cron.
  * - `liveRooms`: the room Durable Object namespace and its connect limit,
  *   from the live rooms declaration (`declareLiveRooms`).
  * - `readCache`: Workers Cache in front of the Worker (shared GET reads).
@@ -135,6 +136,14 @@ export interface ResourcesDecl {
     /** Kit sessions: the D1 binding that holds the kit's `sessions` table. */
     readonly sessions?: {
         readonly database: string
+        /**
+         * Who owns the `sessions` table (default `'kit'`). `'kit'`: the kit's
+         * migration is applied before the app's. `'app'`: the app's own
+         * migrations create `sessions` (the database may be another
+         * Worker's, looked up through `use`), and the kit applies none of
+         * its own; it checks the app's table has every kit column.
+         */
+        readonly schema?: 'kit' | 'app'
         /** The expired-session cleanup's cron (default hourly at :17). */
         readonly cron?: string
     }
@@ -251,6 +260,14 @@ export function resourceProblems(resources: ResourcesDecl): string[] {
     if (db !== undefined && !(db in (resources.d1 ?? {}))) {
         problems.push(
             `sessions.database "${db}" is not a D1 binding declared in d1`
+        )
+    } else if (
+        db !== undefined &&
+        resources.sessions?.schema === 'app' &&
+        resources.d1?.[db]?.migrations === undefined
+    ) {
+        problems.push(
+            `sessions.schema is "app" but d1.${db} has no migrations folder`
         )
     }
     return problems
