@@ -180,6 +180,7 @@ Tests:
 - `packages/ui-kit/src/ui/form-controls.test.ts` (the native form controls `Select`, `SegmentedControl`, `Slider` and `NumberField`: `renderHtml` roles and names, JS-off form values, and a view probe for change Messages and slider arrow keys)
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
+- `packages/ui-kit/scripts/custom-domain-guides.test.ts` (the rules guide, README step 8 and the architecture guide on custom domains)
 
 ## App components
 
