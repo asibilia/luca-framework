@@ -61,3 +61,50 @@ describe('Guard answers', () => {
         expect(row).toContain('`ServerGuard`')
     })
 })
+
+const isAuthRow = (line: string) => line.includes('`auth: "required"`')
+
+const isServerRow = (line: string) => line.startsWith('| `/server`')
+
+const guide = (name: string) =>
+    readFileSync(join(import.meta.dir, '..', '..', 'docs', name), 'utf8')
+
+/** The text of the `## ` section titled `title` (up to the next `## `). */
+const sectionOf = (text: string, title: string) => {
+    const start = text.indexOf(`\n## ${title}\n`)
+    if (start === -1) return ''
+    const rest = text.slice(start + 1)
+    const end = rest.indexOf('\n## ', 1)
+    return end === -1 ? rest : rest.slice(0, end)
+}
+
+describe('the guard in the guides', () => {
+    it('the architecture guide has "Before render: auth, guard, status", the auth row names the guard, the rules guide gives the app the decision', () => {
+        const architecture = guide('ui-kit-architecture.md')
+        const section = sectionOf(
+            architecture,
+            'Before render: auth, guard, status'
+        )
+        for (const words of [
+            "speculate: 'none'",
+            "robots: 'noindex'",
+            '/handoff',
+            '/_server',
+            'prerender',
+            'form',
+            'never writes',
+        ]) {
+            expect(section).toContain(words)
+        }
+        const table = sectionOf(architecture, 'One obvious way, task by task')
+        const rows = table.split('\n')
+        expect(rows.find(isAuthRow) ?? '').toContain('guard')
+
+        const rules = guide('ui-kit-rules.md').replace(/\s+/g, ' ')
+        expect(rules.toLowerCase()).toContain('the app owns the decision')
+        expect(rules).toContain('guard')
+
+        const readmeRows = guide('../README.md').split('\n')
+        expect(readmeRows.find(isServerRow) ?? '').toContain('guard')
+    })
+})

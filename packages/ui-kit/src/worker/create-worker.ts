@@ -3,7 +3,11 @@ import {
     RenderMode,
     renderModeFor,
 } from './page-routes.ts'
-import { ensureCacheControl, finishPage } from './request-prelude.ts'
+import {
+    ensureCacheControl,
+    finishGuardedPage,
+    finishPage,
+} from './request-prelude.ts'
 import {
     BASE_HEADERS,
     contentSecurityPolicy,
@@ -12,7 +16,6 @@ import {
     scriptHashes,
     stripDevHeaders,
     withHeaders,
-    withStatus,
 } from './security.ts'
 import {
     prepareAppRequest,
@@ -20,6 +23,7 @@ import {
     type ServerApp,
 } from './server-app.ts'
 
+import { NOT_FOUND_PAGE_LOCAL } from '../logic/path.ts'
 import { SERVER_BODY_CEILING } from '../logic/upload-file.ts'
 
 /** The slice of the Workers `ExecutionContext` the kit passes along. */
@@ -81,8 +85,11 @@ export type LiveRouter = (
  *    POST whose `Content-Length` is over 10,551,296 bytes is a 413 first;
  * 3. a page in the route table: rendered (whole by default, streamed when
  *    the route opts in); `auth: "required"` without a session redirects to
- *    sign-in first; a page whose primary record is missing is a 404;
- * 4. an unknown page path (GET/HEAD): the table's `NotFound` page, 404;
+ *    sign-in first, then the app's guard decides (render, 404, 410, a
+ *    redirect or sign-in; a defect is a fixed 500); a page whose primary
+ *    record is missing is a 404;
+ * 4. an unknown page path (GET/HEAD): the guard, then the table's
+ *    `NotFound` page, 404 (or 410);
  * 5. anything else: a short static 404.
  *
  * `scheduled` runs the sessions cleanup and the app's jobs on their crons.
@@ -141,11 +148,8 @@ export function createWorker<R>({
             if (routed) return routed
             if (isOversizedServerPost(request)) return bodyTooLargeResponse()
 
-            const { kind, prelude, status } = await prepareAppRequest({
-                app,
-                request,
-                env,
-            })
+            const { kind, prelude, status, page, guarded } =
+                await prepareAppRequest({ app, request, env })
             if (kind._tag === 'NotFoundStatic') return notFoundResponse()
             if (
                 kind._tag === 'Page' &&
@@ -159,6 +163,9 @@ export function createWorker<R>({
                 ctx,
                 session: prelude.session,
                 formFlash: prelude.formFlash,
+                ...(kind._tag === 'Page' && page === 'NotFound'
+                    ? { [NOT_FOUND_PAGE_LOCAL]: true }
+                    : {}),
             }
             const nonce = makeNonce()
             const response = await render(request, {
@@ -180,10 +187,11 @@ export function createWorker<R>({
             )
             if (kind._tag === 'ServerFunction')
                 return ensureCacheControl(answered)
-            const page = finishPage({ response: answered, prelude })
-            return kind._tag === 'NotFoundPage' || status === 404
-                ? withStatus({ response: page, status: 404 })
-                : page
+            return finishGuardedPage({
+                response: finishPage({ response: answered, prelude }),
+                status,
+                guarded,
+            })
         },
 
         async scheduled(

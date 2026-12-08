@@ -159,6 +159,7 @@ Tests:
 - `packages/ui-kit/src/worker/security.test.ts`
 - `packages/ui-kit/src/worker/guard.test.ts` (`guardOutcome`, the pure decision from a guard answer and the route)
 - `packages/ui-kit/src/server/guard.test.ts` (the `Guard` answers, the redirect target check, the `GuardInput` type and the README row)
+- `packages/ui-kit/src/view/router.test.ts` (a guard's NotFound answer for a matched path: `currentUrl` resolves the NotFound route, `DocumentShell` writes `data-ui-not-found`, `PageNavigation` emits no section data, a `Form`'s `_return` keeps the asked path)
 
 ## Local tooling, build and Alchemy
 

@@ -119,7 +119,7 @@ Tests:
 
 ## Hosting and the Worker
 
-The resource declaration (`src/resources.ts`) as the one source for the local workerd config, Alchemy and the app's bindings; the Alchemy pin and no deploy scripts; no module-level state in server code; and the server app: `/plans/<unknown>` is a 404, `/account` redirects to sign-in, and how the demo's paths are classified.
+The resource declaration (`src/resources.ts`) as the one source for the local workerd config, Alchemy and the app's bindings; the Alchemy pin and no deploy scripts; no module-level state in server code; and the server app: `/plans/<unknown>` is a 404, `/account` redirects to sign-in, the route guard moves the old `/plan/<id>` to `/plans/<id>` with a 301 (and never sees a no-JS form submit), and how the demo's paths are classified.
 
 Reached by: `bun run dev`, `bun run build` and `bun run preview` in `packages/ui-kit-demo`, and `alchemy.run.ts`.
 

@@ -1,10 +1,13 @@
 import {
     classifyPath,
+    createWorker,
+    defineServerApp,
     finishPage,
     prepareAppRequest,
     renderModeFor,
 } from '@alecsibilia/ui-kit/worker'
 import { describe, expect, it } from 'bun:test'
+import { Effect } from 'effect'
 
 import { serverApp } from './server-app.ts'
 
@@ -79,6 +82,54 @@ describe("the demo's server app: page status, the sign-in guard and its pages", 
                 prelude: page.prelude,
             }).headers.get('Cache-Control')
         ).toBe('private, no-store')
+    })
+
+    it("the demo's guard moves the old /plan/<id> path to /plans/<id> with a 301", async () => {
+        const rendered: string[] = []
+        const worker = createWorker({
+            app: serverApp,
+            render: async (request) => {
+                rendered.push(request.url)
+                return new Response('<html></html>', {
+                    headers: { 'Content-Type': 'text/html' },
+                })
+            },
+        })
+        const response = await worker.fetch(
+            new Request(at('/plan/voltar-main')),
+            fakeAppEnv(),
+            { waitUntil: () => {} }
+        )
+        expect(response.status).toBe(301)
+        expect(response.headers.get('Location')).toBe(at('/plans/voltar-main'))
+        expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+        expect(rendered).toEqual([])
+    })
+
+    it('a no-JS kit Form submit posts to its server function and never calls the guard', async () => {
+        let guardCalls = 0
+        const app = defineServerApp({
+            ...serverApp,
+            guard: () =>
+                Effect.sync(() => {
+                    guardCalls += 1
+                    return { _tag: 'Render', status: 200 } as const
+                }),
+        })
+        const env = fakeAppEnv()
+        const submit = new Request(at('/_server?id=account-sign-in'), {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                display_name: 'Voltar',
+                next: '/account',
+            }).toString(),
+        })
+        const prepared = await prepareAppRequest({ app, request: submit, env })
+        expect(prepared.kind._tag).toBe('ServerFunction')
+        expect(guardCalls).toBe(0)
+        await prepareAppRequest({ app, request: new Request(at('/')), env })
+        expect(guardCalls).toBe(1)
     })
 
     it("classifies the demo's paths: its pages, the NotFound page, static 404s", () => {

@@ -67,8 +67,8 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
-| `/render` | server only | `createPageRenderer` (strips scripts from a page with no island) |
-| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `Mailer`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `decodeUpload`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, the kit errors (`ValidationFailed`, `EmailNotSent`, ...) |
+| `/render` | server only | `createPageRenderer` (drops scripts on a page with no island) |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `Mailer`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `decodeUpload`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, the guard's `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, kit errors (`ValidationFailed`, `EmailNotSent`...) |
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |

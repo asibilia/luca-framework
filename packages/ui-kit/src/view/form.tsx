@@ -9,7 +9,7 @@ import {
     type Element as SolidElement,
 } from 'solid-js'
 
-import { currentUrl } from './router.ts'
+import { requestUrl } from './router.ts'
 
 import {
     fieldErrorOf,
@@ -141,8 +141,9 @@ export function Form<Input, T, E extends Tagged>(
     }
     const message = () => formMessageOf(status())
     // Where the server's form handler sends a no-JS post back to (pages send
-    // no Referer: `Referrer-Policy: no-referrer`).
-    const returnTo = currentUrl()
+    // no Referer: `Referrer-Policy: no-referrer`). The URL asked for, even
+    // when a route guard answered the NotFound page for it.
+    const returnTo = requestUrl()
 
     return (
         <FormContext value={context}>

@@ -11,6 +11,7 @@ import {
     type Element as SolidElement,
 } from 'solid-js'
 
+import { requestNotFoundPage } from '../../runtime/not-found-page.ts'
 import { requestTheme } from '../../runtime/request-theme.ts'
 
 export type Tone =
@@ -27,6 +28,9 @@ export type Tone =
  * `useHead`, spliced in before `</head>`), so the shell has none of its own.
  * The visitor's `ui_theme` cookie becomes `data-theme` on `html`; with no
  * choice (or no request: a prerendered page) the system setting decides.
+ * A route guard's NotFound answer for a matched path becomes
+ * `data-ui-not-found`, so the browser's `currentUrl()` sees the NotFound
+ * route like the server did.
  */
 export function DocumentShell(props: {
     /** `<html lang>` (the site's `lang`). */
@@ -38,10 +42,12 @@ export function DocumentShell(props: {
     readonly head?: SolidElement
     readonly children: SolidElement
 }): SolidElement {
+    const event = getRequestEvent()
     return (
         <html
             lang={props.lang}
-            data-theme={requestTheme({ event: getRequestEvent() })}
+            data-theme={requestTheme({ event })}
+            data-ui-not-found={requestNotFoundPage({ event })}
         >
             <head>
                 <meta charset="utf-8" />

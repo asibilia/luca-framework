@@ -3,6 +3,8 @@
 import { getRequestEvent } from '@solidjs/web'
 import type { Element as SolidElement } from 'solid-js'
 
+import { currentUrl } from './router.ts'
+
 import {
     CLIENT_NAV_DATA_TYPE,
     clientNavigationFor,
@@ -41,12 +43,10 @@ export function PageNavigation(props: {
         | { readonly nonce?: string; readonly request: Request }
         | undefined
     const rules = speculationRulesFor(props.routes)
-    const url = event ? new URL(event.request.url) : undefined
-    const client = url
-        ? clientNavigationFor({
-              table: props.routes,
-              url: `${url.pathname}${url.search}`,
-          })
+    // `currentUrl()`, so a guard's NotFound answer for a matched path gets
+    // a plain 404's head (no section data that would tell the two apart).
+    const client = event
+        ? clientNavigationFor({ table: props.routes, url: currentUrl() })
         : undefined
     return (
         <>

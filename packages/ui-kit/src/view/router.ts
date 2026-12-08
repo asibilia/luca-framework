@@ -1,5 +1,8 @@
 import { getRequestEvent, isServer } from '@solidjs/web'
 
+import { NOT_FOUND_PAGE_LOCAL, NOT_FOUND_PATH } from '../logic/path.ts'
+import { NOT_FOUND_PAGE_ATTRIBUTE } from '../runtime/not-found-page.ts'
+
 export { normalizePathname, resolveRoute } from '../logic/path.ts'
 
 /**
@@ -42,6 +45,27 @@ const NAVIGATED_EVENT = 'kit:navigated'
  * ```
  */
 export function currentUrl(): string {
+    // A route guard answered the NotFound page for this matched path: the
+    // server reads the request's marker, the browser the `html` attribute
+    // `DocumentShell` wrote from it.
+    if (isServer) {
+        if (getRequestEvent()?.locals?.[NOT_FOUND_PAGE_LOCAL] === true) {
+            return NOT_FOUND_PATH
+        }
+    } else if (
+        typeof document !== 'undefined' &&
+        document.documentElement.hasAttribute(NOT_FOUND_PAGE_ATTRIBUTE)
+    ) {
+        return NOT_FOUND_PATH
+    }
+    return requestUrl()
+}
+
+/**
+ * Kit-internal: the path + query the visitor asked for, even when a route
+ * guard answered the NotFound page for it (a no-JS `Form` returns there).
+ */
+export function requestUrl(): string {
     if (isServer) {
         const event = getRequestEvent()
         if (!event) return '/'
