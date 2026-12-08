@@ -187,12 +187,13 @@ Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and 
 
 **Per file (oxlint).** The plugin's `recommended.json` scopes every rule by folder, so an app's `.oxlintrc.json` extends luca's root config and the preset. Structure rules: `layer-placement` (known folder, suffix matches, kebab-case, flat), `layer-imports` (the matrix), `table-targets` (route thunks point into `pages/`, island thunks match their `wake`), `html-jsx-only-in-components`, `schema-snake-case`, `feature-name` and `feature-wiring` (warnings). All rules are in the [plugin README](../../oxlint-plugin-ui-kit/README.md); the feature map page is `docs/feature-map/ui-kit-lint.md`.
 
-**Whole graph (`ui-kit check`, run in an app).** Lint sees one file; `packages/ui-kit/src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
+**Whole graph (`ui-kit check`, run in an app).** Lint sees one file; the kit's `src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
 
 1. no Effect and no server-only kit subpath is reachable from a browser folder or file;
-2. a model reaches nothing impure (no Solid, Effect or `.tsx`; only `/logic` and `/live` of the kit);
+2. a model reaches nothing impure (no Solid, Effect or `.tsx`; only `/logic` and `/live`);
 3. migrations use `snake_case` table and column names;
-4. an absolute-URL `Image` `src` literal is on an `img` host in `src/security.ts` (CSP covers the rest).
+4. an absolute-URL `Image` `src` literal is on an `img` host in `src/security.ts` (CSP covers the rest);
+5. `src/security.ts` is reached from `worker/` (`defineServerApp({ security })`) for SSR pages.
 
 The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 

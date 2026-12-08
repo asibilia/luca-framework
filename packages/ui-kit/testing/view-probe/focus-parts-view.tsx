@@ -1,12 +1,17 @@
 /**
  * A view for the `focusId` tests: each kit control and each `Heading`
- * level, every one named for the `focus({ id })` Command.
+ * level, every one named for the `focus({ id })` Command. The second
+ * `SegmentedControl` has no checked radio and the second `Tabs` no active
+ * tab, so the tests see where `focusId` lands then.
  */
 import {
     Button,
     Field,
     Heading,
+    Link,
+    SegmentedControl,
     SubmitButton,
+    Tabs,
     TextArea,
     TextInput,
 } from '../../src/ui/index.ts'
@@ -18,6 +23,32 @@ export interface FocusPartsState {
 export type FocusPartsMsg =
     | { readonly _tag: 'Saved' }
     | { readonly _tag: 'NoteTyped'; readonly value: string }
+
+const SIZES = [
+    { value: 's', label: 'Small' },
+    { value: 'm', label: 'Medium' },
+    { value: 'l', label: 'Large' },
+]
+
+const SHAPES = [
+    { value: 'round', label: 'Round' },
+    { value: 'square', label: 'Square' },
+]
+
+const SECTIONS = [
+    {
+        id: 'overview',
+        href: '?tab=overview',
+        label: 'Overview',
+        active: 'Inactive',
+    },
+    { id: 'details', href: '?tab=details', label: 'Details', active: 'Active' },
+] as const
+
+const LAYOUTS = [
+    { id: 'list', href: '?layout=list', label: 'List', active: 'Inactive' },
+    { id: 'grid', href: '?layout=grid', label: 'Grid', active: 'Inactive' },
+] as const
 
 export function FocusPartsView(props: {
     readonly state: FocusPartsState
@@ -50,6 +81,25 @@ export function FocusPartsView(props: {
                 <TextInput id="name-input" name="name" focusId="name-field" />
             </Field>
             <SubmitButton focusId="send-button">Send</SubmitButton>
+            <SegmentedControl
+                label="Size"
+                name="size"
+                value="m"
+                options={SIZES}
+                focusId="size-choice"
+            />
+            <SegmentedControl
+                label="Shape"
+                name="shape"
+                value=""
+                options={SHAPES}
+                focusId="shape-choice"
+            />
+            <Link href="/help" focusId="help-link">
+                Help
+            </Link>
+            <Tabs label="Sections" items={SECTIONS} focusId="section-tabs" />
+            <Tabs label="Layouts" items={LAYOUTS} focusId="layout-tabs" />
         </section>
     )
 }

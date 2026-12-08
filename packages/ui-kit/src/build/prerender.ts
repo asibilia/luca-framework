@@ -41,8 +41,21 @@ import {
 
 type Manifest = Record<
     string,
-    { readonly file?: string; readonly css?: readonly string[] }
+    {
+        readonly file?: string
+        readonly css?: readonly string[]
+        readonly src?: string
+    }
 >
+
+/**
+ * The source module a manifest entry was built from: its `src`, or its key.
+ * Vite lists a worker script a task starts (`new Worker(new URL(...))`)
+ * under a `_worker_<built file>` key, with its source only in `src`.
+ */
+function sourceOf(key: string, entry: Manifest[string]): string {
+    return typeof entry.src === 'string' ? entry.src : key
+}
 
 async function readManifest(clientDir: string): Promise<Manifest> {
     return JSON.parse(
@@ -98,16 +111,16 @@ function kebab(name: string): string {
 }
 
 /**
- * A declared worker's built script (`assets/armory-sim-<hash>.js`): the one
- * manifest entry whose source file is `<kebab-name>.worker.ts`, kept in
- * `src/browser-tasks/` (`armorySim` → `armory-sim.worker.ts`). Only worker
- * sources match, so a task chunk with the same base name never takes the
- * rule.
+ * A declared worker's built script (`assets/armory-sim.worker-<hash>.js`):
+ * the one manifest entry whose source file ({@link sourceOf}) is
+ * `<kebab-name>.worker.ts`, kept in `src/browser-tasks/` (`armorySim` →
+ * `armory-sim.worker.ts`). Only worker sources match, so a task chunk with
+ * the same base name never takes the rule.
  */
 function workerScript(manifest: Manifest, name: string): string {
     const source = `${kebab(name)}.worker`
     const matches = Object.entries(manifest).filter(([key, entry]) => {
-        const file = key.split('/').pop() ?? ''
+        const file = sourceOf(key, entry).split('/').pop() ?? ''
         return (
             entry.file !== undefined &&
             file.replace(/\.[cm]?[jt]s$/, '') === source
@@ -123,7 +136,7 @@ function workerScript(manifest: Manifest, name: string): string {
     )
 }
 
-/** A worker script's manifest key in `src/browser-tasks/`; group 1 is its base name. */
+/** A worker script's source in `src/browser-tasks/`; group 1 is its base name. */
 const TASK_WORKER = /^src\/browser-tasks\/([^/]+)\.worker\.[cm]?[jt]s$/
 
 /** `armory-sim` → `armorySim`. */
@@ -144,11 +157,12 @@ function checkUndeclaredWorkers({
     declared: Iterable<string>
 }): void {
     const names = new Set([...declared].map(kebab))
-    for (const key of Object.keys(manifest)) {
-        const base = TASK_WORKER.exec(key)?.[1]
+    for (const [key, entry] of Object.entries(manifest)) {
+        const source = sourceOf(key, entry)
+        const base = TASK_WORKER.exec(source)?.[1]
         if (base !== undefined && !names.has(base)) {
             throw new Error(
-                `prerender: ${key} is a worker script that no entry in src/browser-tasks.ts declares, so it would ship with no CSP. Add it to its task's workers: { ${camel(base)}: { wasm: false } }.`
+                `prerender: ${source} is a worker script that no entry in src/browser-tasks.ts declares, so it would ship with no CSP. Add it to its task's workers: { ${camel(base)}: { wasm: false } }.`
             )
         }
     }

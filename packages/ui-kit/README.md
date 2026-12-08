@@ -14,7 +14,7 @@ The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most part
 | [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
 | [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
 
-The guides ship in the package: in an app, read them at `node_modules/@alecsibilia/ui-kit/docs/`, matching the installed kit version.
+The guides ship in the package, so an app reads its installed copy at `node_modules/@alecsibilia/ui-kit/docs/`.
 
 ## Stack
 
@@ -50,7 +50,7 @@ List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Nothing 
 
 Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (client navigation's hydration reset depends on them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reachable only through browser-only subpaths.
 
-The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags typed against the real elements, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
+The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
 ## Subpaths
 
@@ -62,7 +62,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
-| `/ui/chart` | server and browser | SVG chart parts (`ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine`, `ChartRule`; `ChartHandle`, a draggable point that is an ARIA slider, island code only, in a `ChartFrame` with `interactive`), keyed by `id`, series tokens `--ui-chart-1` to `--ui-chart-12` |
+| `/ui/chart` | server and browser | SVG chart parts (`ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine`, `ChartRule`; `ChartHandle`, a draggable ARIA slider for islands, in a `ChartFrame` with `interactive`), keyed by `id`, series tokens `--ui-chart-1` to `--ui-chart-12` |
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
@@ -205,7 +205,7 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
-**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })`; `ui-kit prerender` imports the same file, so SSR and prerendered pages send the same policy. Without the file, both use the kit defaults.
+**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })` (`ui-kit check` fails if no `worker/` file imports it); `ui-kit prerender` imports the same file, so SSR and prerendered pages send one policy. Without the file, both use the kit defaults.
 
 ```ts
 export const security = defineSecurity({
@@ -225,11 +225,14 @@ export const security = defineSecurity({
 // vite.config.ts
 export default defineConfig({ plugins: [uiKit({ resources })] })
 
-// alchemy.run.ts: in the app's Alchemy.Stack, deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
-const { worker } = yield* uiKitWorker({ resources, appDir: import.meta.dirname, domain })
+// alchemy.run.ts, deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
+export default Alchemy.Stack('my-app', { providers, state }, Effect.gen(function* () {
+    const { worker } = yield* uiKitWorker({ resources, appDir: import.meta.dirname, domain })
+    return { url: worker.url }
+}))
 ```
 
-`workers.dev` is on for `pr-<n>` previews and off on `prod`, so `prod` needs a `domain` (or `workersDev: true`); set it on `prod` only. `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrationsDir: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is that stack without `domain`: PR previews only.
+`workers.dev` is on for `pr-<n>` previews and off on `prod`, so `prod` needs a `domain` (or `workersDev: true`); set it on `prod` only. `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrations: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is that stack without `domain`: PR previews only.
 
 **9. Scripts** (`package.json`):
 
@@ -257,11 +260,11 @@ A player's file is read in the browser and never uploaded. Models hold only a pl
 - `fileDrop({ accept, toMessage })` is a subscription: a file dropped anywhere on the page whose name matches `accept` (`.json`, or a MIME type) becomes a Message; any other file delivers nothing. The page keeps one window listener however many models subscribe, and removes it when the last one stops.
 - `readFile({ file, as: 'text', maxBytes, toMessage })` reads the file and sends `Ok` with its text, or `Err` `FileTooLarge` when it's larger than `maxBytes`.
 
-A file dropped before the page is ready (before hydration) opens in the browser, as on any page without a drop listener. This is an accepted limit.
+A file dropped before the page is ready (before hydration) opens in the browser, as on any page with no drop listener: an accepted limit.
 
 ## The UI kit advocate
 
-The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each saying what to do instead. It knows nothing about the kit by heart: each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the kit version the app has installed.
+The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each saying what to do instead. Each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the installed kit.
 
 ```bash
 bunx ui-kit advocate install          # copies it to .claude/agents/ui-kit-advocate.md
@@ -276,7 +279,7 @@ Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live
 
 ## Lint
 
-Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Rules that need the whole import graph run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (part of the repo's `bun run lint`) and its package contents by `scripts/check-pack.ts`.
+Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Rules that need the whole import graph run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (in `bun run lint`) and its package contents by `scripts/check-pack.ts`.
 
 ## Develop
 

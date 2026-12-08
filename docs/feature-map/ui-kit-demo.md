@@ -128,4 +128,4 @@ Tests:
 - `packages/ui-kit-demo/tests/closed-kit.e2e.test.ts`
 - `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
 - `packages/ui-kit-demo/tests/client-bundle.e2e.test.ts`
-- `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts`
+- `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts` (also: the built `_headers` has a CSP rule, with `script-src 'self'`, for each browser-task worker script the demo builds)

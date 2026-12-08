@@ -56,7 +56,8 @@ export function Select(props: {
 /**
  * A radio/segmented control for a draft choice: native radios in a
  * `<fieldset>` named by its `<legend>`. A choice that changes what the page
- * shows is a URL search param shown with `Tabs` instead.
+ * shows is a URL search param shown with `Tabs` instead. `focusId` names the
+ * checked radio (the first one when none is checked), the one Tab reaches.
  */
 export function SegmentedControl(props: {
     readonly label: string
@@ -65,8 +66,14 @@ export function SegmentedControl(props: {
     readonly options: readonly ChoiceOption[]
     readonly disabled?: boolean
     readonly testId?: string
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
     readonly onChange?: (value: string) => void
 }): SolidElement {
+    const focusValue = () =>
+        props.options.some((option) => option.value === props.value)
+            ? props.value
+            : props.options[0]?.value
     return (
         <fieldset
             class="ui-segmented"
@@ -82,6 +89,11 @@ export function SegmentedControl(props: {
                             name={props.name}
                             value={option().value}
                             checked={option().value === props.value}
+                            data-focus-id={
+                                option().value === focusValue()
+                                    ? props.focusId
+                                    : undefined
+                            }
                             onChange={(e) =>
                                 props.onChange?.(e.currentTarget.value)
                             }

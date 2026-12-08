@@ -29,7 +29,7 @@ A page is **static server HTML with islands**. The route table (`src/routes.ts`)
 | Live rooms: typed room refs, `presence` / `roomSaved`, `<LiveCursors>`, `<CollabText>` | `live-rooms.ts`, models, islands | Liveblocks, PartyKit, Phoenix Presence |
 | Agent actions (draft): `agentActions(...)` + `<AgentActions>` | models, islands | WebMCP `registerTool` |
 | The closed UI kit, lint rules, tsc probes | everywhere | design-system-only codebases, `eslint-plugin-solid` |
-| App components: an app's own styled view parts on plain HTML and SVG (`/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`, `class` over token variables, no `style`) | `components/`, used by views, islands and pages | a design system's local components |
+| App components: an app's own styled view parts on plain HTML and SVG (`/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`, `class` over token variables, no `style`) | `components/` (for views, islands, pages) | a design system's local components |
 
 Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worker/index.ts` (`createWorker`), `worker/server-app.ts` (`defineServerApp`), `vite.config.ts` (`uiKit`), `alchemy.run.ts` (`uiKitWorker`). See the [kit README](../README.md).
 
@@ -49,8 +49,8 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
-| Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts` (its `workers` are `browser-tasks/<name>.worker.ts` scripts, each given its own CSP), and `runTask({ task, input, key, toMessage })` from `update`. A long run with progress (a sim) is the `task({ task, input, key, onProgress, toMessage })` subscription, keyed by a run id: leaving the running state aborts it, and progress is coalesced (newest value, at most one Message per frame and ten a second). |
-| Third-party widget | An island whose script loads in a browser task with `once: 'document'` (its config set in the task module, never an inline script), plus an owner-approved host in `src/security.ts` (`defineSecurity({ cspHosts })`: `script`, `connect`, `img`, `style`, `font`, `frame`, each added to the kit defaults). |
+| Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts` (its `workers` are `browser-tasks/<name>.worker.ts` scripts, each given its own CSP), and `runTask({ task, input, key, toMessage })` from `update`. A long run with progress is the `task({ task, input, key, onProgress, toMessage })` subscription, keyed by a run id: leaving the running state aborts it; progress is coalesced (newest value, at most one Message a frame, ten a second). |
+| Third-party widget | An island whose script loads in a browser task with `once: 'document'`. The module sets the script's config (never an inline script) and registers its page hook on `window`'s `kit:page-load` event: later runs return the first result, so only that hook sees a client-navigated page. Plus an owner-approved `cspHosts` entry in `src/security.ts`. |
 
 ## Data flow
 
@@ -119,7 +119,7 @@ Full page loads by default: links are plain `<a href>`, the `navigate` Command i
 
 ## Hosting and costs
 
-Measured in the spike on local workerd (not the edge: read them as estimates against the budget, not billed figures). Re-measure with `ui-kit measure-cpu`.
+Measured in the spike on local workerd (not the edge: estimates against the budget, not bills). Re-measure with `ui-kit measure-cpu`.
 
 | Cost | Driven by | Spike numbers |
 | --- | --- | --- |

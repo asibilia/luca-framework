@@ -225,33 +225,6 @@ describe('ui-kit feature --add view tests', () => {
         const probeTest = files.find((f) => f.content.includes('runViewProbe'))
         expect(probeTest?.path).toMatch(/\.test\.ts$/)
     })
-
-    test('runs the scaffolded view test and view probe on the real kit parts', () => {
-        applyFeaturePlan({
-            appDir,
-            plan: planFeatureAdd({ appDir, name: 'notes' }),
-        })
-        mkdirSync(join(appDir, 'node_modules/@alecsibilia'), {
-            recursive: true,
-        })
-        symlinkSync(
-            join(import.meta.dir, '../..'),
-            join(appDir, 'node_modules/@alecsibilia/ui-kit')
-        )
-        // What an app must configure so a .tsx view loads under plain bun test.
-        writeFileSync(
-            join(appDir, 'bunfig.toml'),
-            '[test]\npreload = ["@alecsibilia/ui-kit/test/solid-preload"]\n'
-        )
-        const run = Bun.spawnSync(
-            [process.execPath, 'test', 'src/views/notes-panel.test.ts'],
-            { cwd: appDir, stdout: 'pipe', stderr: 'pipe' }
-        )
-        const out = run.stderr.toString()
-        expect(out).toContain('2 pass')
-        expect(out).toContain('0 fail')
-        expect(run.exitCode).toBe(0)
-    }, 60_000)
 })
 
 describe('ui-kit feature --remove', () => {

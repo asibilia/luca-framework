@@ -75,10 +75,10 @@ const WORKER_MANIFEST = JSON.stringify({
         file: 'assets/armory-sim-fff00000.js',
         isDynamicEntry: true,
     },
-    'src/workers/armory-sim.worker.ts': {
+    'src/browser-tasks/armory-sim.worker.ts': {
         file: 'assets/armory-sim-abc12345.js',
     },
-    'src/workers/plain-job.worker.ts': {
+    'src/browser-tasks/plain-job.worker.ts': {
         file: 'assets/plain-job-def67890.js',
     },
 })

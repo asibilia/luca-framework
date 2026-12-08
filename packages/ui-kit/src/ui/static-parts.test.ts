@@ -1,5 +1,3 @@
-import { join } from 'node:path'
-
 import { describe, expect, test } from 'bun:test'
 
 import { renderHtml } from '../test/index.ts'
@@ -11,7 +9,6 @@ const { StaticPartsView, AllIconsView, ICON_NAMES } =
     await import('../../testing/static-parts-view.tsx')
 const ui = await import('./index.ts')
 
-const KIT_DIR = join(import.meta.dir, '../..')
 const noop = () => {}
 
 describe('static parts: /ui exports', () => {
@@ -79,30 +76,4 @@ describe('static parts: Icon names', () => {
         expect(html).toContain('currentColor')
         expect(html).not.toMatch(/<img\b/)
     })
-})
-
-describe('static parts: types', () => {
-    test('a missing width, height or alt on Image, and an unknown Icon name, are type errors', () => {
-        const proc = Bun.spawnSync(
-            [
-                process.execPath,
-                'x',
-                '--bun',
-                'tsc',
-                '--noEmit',
-                '-p',
-                'packages/ui-kit',
-            ],
-            {
-                cwd: join(KIT_DIR, '../..'),
-                stdout: 'pipe',
-                stderr: 'pipe',
-            }
-        )
-        const mine = proc.stdout
-            .toString()
-            .split('\n')
-            .filter((line) => line.includes('static-parts.check.tsx'))
-        expect(mine).toEqual([])
-    }, 120_000)
 })

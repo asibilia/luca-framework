@@ -56,7 +56,12 @@ export interface BrowserTaskSpec<
 > {
     readonly load: () => Promise<BrowserTaskModule<I, R, P>>
     readonly workers?: Readonly<Record<string, BrowserTaskWorker>>
-    /** `'document'`: the task runs at most once per document; later runs get its result. */
+    /**
+     * `'document'`: the task runs at most once per document; later runs get
+     * its result, even after a client navigation swaps the page. A task that
+     * loads a third-party script registers its page hook on `window`'s
+     * `kit:page-load` event, so the script reaches each new page.
+     */
     readonly once?: 'document'
 }
 

@@ -59,6 +59,55 @@ describe('checkApp: the security table', () => {
             rmSync(appDir, { recursive: true, force: true })
         }
     })
+
+    /** The wiring problems of a scratch app made of `files` (path → source). */
+    function wiringProblems(files: Record<string, string>): string[] {
+        const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-check-wiring-'))
+        try {
+            for (const [path, source] of Object.entries(files)) {
+                mkdirSync(join(appDir, path, '..'), { recursive: true })
+                writeFileSync(join(appDir, path), source)
+            }
+            return checkApp(appDir).filter((p) =>
+                p.startsWith('src/security.ts is not imported')
+            )
+        } finally {
+            rmSync(appDir, { recursive: true, force: true })
+        }
+    }
+
+    const securityTable =
+        "import { defineSecurity } from '@alecsibilia/ui-kit/logic'\nexport const security = defineSecurity({ cspHosts: { img: ['https://wow.zamimg.com'] } })\n"
+
+    it('reports a src/security.ts that no file under worker/ imports, since SSR pages would keep the kit defaults', () => {
+        expect(
+            wiringProblems({
+                'src/security.ts': securityTable,
+                'worker/index.ts':
+                    "import { defineServerApp } from '@alecsibilia/ui-kit/server'\nexport default defineServerApp({})\n",
+            })
+        ).toEqual([
+            'src/security.ts is not imported by the Worker: pass it as defineServerApp({ security }) in worker/, or SSR pages keep the kit default CSP while prerendered pages use src/security.ts.',
+        ])
+    })
+
+    it('does not report a src/security.ts the Worker reaches through another worker/ file, or an app with no src/security.ts', () => {
+        expect(
+            wiringProblems({
+                'src/security.ts': securityTable,
+                'worker/index.ts':
+                    "import { app } from './server-app.ts'\nexport default app\n",
+                'worker/server-app.ts':
+                    "import { defineServerApp } from '@alecsibilia/ui-kit/server'\nimport { security } from '../src/security.ts'\nexport const app = defineServerApp({ security })\n",
+            })
+        ).toEqual([])
+        expect(
+            wiringProblems({
+                'worker/index.ts':
+                    "import { defineServerApp } from '@alecsibilia/ui-kit/server'\nexport default defineServerApp({})\n",
+            })
+        ).toEqual([])
+    })
 })
 
 describe('checkApp: Image hosts', () => {

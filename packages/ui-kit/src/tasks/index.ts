@@ -16,6 +16,12 @@ import type { Result, Tagged } from '../logic/result.ts'
  * `err(taggedError)`, or a promise of one. A throw reaches the model as
  * `Unexpected`.
  *
+ * A task that loads a third-party script is a `once: 'document'` table
+ * entry: it sets the script's config here (never an inline script) and
+ * registers its page hook with `window.addEventListener('kit:page-load',
+ * ...)`, since later runs, after a client navigation too, return the first
+ * run's result without calling `run`.
+ *
  * @example
  * ```ts
  * export default defineBrowserTask({

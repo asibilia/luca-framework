@@ -19,6 +19,9 @@ import { loadSecuritySync } from './app-modules.ts'
  * 3. Migrations use `snake_case` table and column names.
  * 4. An `Image` `src` string literal on another origin is in the app's
  *    `img` hosts (`src/security.ts`).
+ * 5. A `src/security.ts` is reached from `worker/` (passed to
+ *    `defineServerApp({ security })`), so SSR pages send the same policy
+ *    as the prerendered pages `ui-kit prerender` gives it to.
  *
  * The built-bundle check (an app's `client-bundle` e2e test) stays as the
  * final guard.
@@ -219,6 +222,36 @@ function imageHostProblems({
         )
 }
 
+/** A pattern no package specifier matches. */
+const NO_PACKAGE = /(?!)/
+
+const SECURITY_NOT_WIRED =
+    'src/security.ts is not imported by the Worker: pass it as defineServerApp({ security }) in worker/, or SSR pages keep the kit default CSP while prerendered pages use src/security.ts.'
+
+/**
+ * A `src/security.ts` that no file under `worker/` reaches: `ui-kit
+ * prerender` reads it by its place, but the Worker gets it only through
+ * `defineServerApp({ security })`, so SSR pages would keep the kit
+ * defaults while prerendered pages send the app's policy.
+ */
+function securityWiringProblems({
+    appDir,
+    graph,
+}: {
+    readonly appDir: string
+    readonly graph: ReadonlyMap<string, Edge[]>
+}): string[] {
+    const table = resolve(appDir, 'src/security.ts')
+    if (!existsSync(table)) return []
+    const workerFiles = sourceFiles(resolve(appDir, 'worker'))
+    const all = new Map([...graph, ...importGraph(workerFiles)])
+    const isTable = (file: string) => file === table
+    const wired = workerFiles.some((file) =>
+        reach(all, file, NO_PACKAGE, () => false, isTable)
+    )
+    return wired ? [] : [SECURITY_NOT_WIRED]
+}
+
 /** Every problem in the app at `appDir` (empty when it passes). */
 export function checkApp(appDir: string): string[] {
     const src = resolve(appDir, 'src')
@@ -262,6 +295,7 @@ export function checkApp(appDir: string): string[] {
             )
     }
     problems.push(...imageHostProblems({ appDir, files }))
+    problems.push(...securityWiringProblems({ appDir, graph }))
     const migrations = resolve(appDir, 'migrations')
     if (existsSync(migrations)) {
         for (const file of readdirSync(migrations).filter((f) =>

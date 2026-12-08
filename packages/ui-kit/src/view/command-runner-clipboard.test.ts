@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'bun:test'
 
-import { renderHtml } from '../test/index.ts'
+import { renderHtml, runViewProbe } from '../test/index.ts'
 
 // Plain `bun test` has no Solid preload, so compile the view with the kit's
 // own preload before importing it.
@@ -38,6 +38,28 @@ describe('clipboard and focus Commands: public surface', () => {
             expect(heading.attributes.tabindex).toBe('-1')
         }
     })
+
+    it('SegmentedControl puts its focusId on the checked radio only, or on the first radio when none is checked', () => {
+        const page = renderHtml({ view: FocusPartsView, state: { note: '' } })
+        const focusIdOf = (name: string) =>
+            page.getByRole('radio', name).attributes['data-focus-id']
+        expect(focusIdOf('Medium')).toBe('size-choice')
+        expect(focusIdOf('Small')).toBeUndefined()
+        expect(focusIdOf('Large')).toBeUndefined()
+        expect(focusIdOf('Round')).toBe('shape-choice')
+        expect(focusIdOf('Square')).toBeUndefined()
+    })
+
+    it('Link takes a focusId, and Tabs put theirs on the active tab only, or on the first tab when none is active', () => {
+        const page = renderHtml({ view: FocusPartsView, state: { note: '' } })
+        const focusIdOf = (name: string) =>
+            page.getByRole('link', name).attributes['data-focus-id']
+        expect(focusIdOf('Help')).toBe('help-link')
+        expect(focusIdOf('Details')).toBe('section-tabs')
+        expect(focusIdOf('Overview')).toBeUndefined()
+        expect(focusIdOf('List')).toBe('layout-tabs')
+        expect(focusIdOf('Grid')).toBeUndefined()
+    })
 })
 
 describe('clipboard and focus Commands (Solid client build)', () => {
@@ -45,13 +67,7 @@ describe('clipboard and focus Commands (Solid client build)', () => {
         [
             'bun',
             '--conditions=browser',
-            join(
-                import.meta.dir,
-                '..',
-                '..',
-                'testing',
-                'clipboard-focus.probe.ts'
-            ),
+            join(import.meta.dir, '..', '..', 'testing', 'clipboard.probe.ts'),
         ],
         {
             cwd: join(import.meta.dir, '..', '..'),
@@ -65,7 +81,22 @@ describe('clipboard and focus Commands (Solid client build)', () => {
             _tag: string
             error?: { _tag: string }
         }>
-        focused: string[]
+    }
+
+    // The focus Command, run by a real model on happy-dom: the probe prints
+    // the `data-focus-id` of `document.activeElement` after each click.
+    const focusOut = runViewProbe({
+        probe: join(
+            import.meta.dir,
+            '../../testing/view-probe/focus.view.probe.tsx'
+        ),
+    }) as {
+        afterName: string
+        afterTop: string
+        afterLate: string
+        afterMissing: string
+        afterSize: string
+        sizeRadio: { type: string; value: string; checked: boolean } | null
         warnings: string[]
     }
 
@@ -79,16 +110,31 @@ describe('clipboard and focus Commands (Solid client build)', () => {
     })
 
     it('focus({ id }) moves focus to the part with that focusId', () => {
-        expect(out.focused).toContain('name-field')
+        expect(focusOut.afterName).toBe('name-field')
+        // A named Heading takes tabindex="-1", so it takes focus too.
+        expect(focusOut.afterTop).toBe('top-heading')
     })
 
     it('focus({ id }) finds a part the same update reveals', () => {
-        expect(out.focused).toEqual(['name-field', 'late-field'])
-        expect(out.warnings.some((w) => w.includes('late-field'))).toBe(false)
+        expect(focusOut.afterLate).toBe('late-field')
+        expect(focusOut.warnings.some((w) => w.includes('late-field'))).toBe(
+            false
+        )
     })
 
     it('focus({ id }) with no matching part does nothing and warns with the id', () => {
-        expect(out.focused).not.toContain('missing-part')
-        expect(out.warnings.some((w) => w.includes('missing-part'))).toBe(true)
+        expect(focusOut.afterMissing).toBe('late-field')
+        expect(focusOut.warnings).toEqual([
+            '[Focus] no part has focusId "missing-part".',
+        ])
+    })
+
+    it('focus({ id }) moves focus to the checked radio of the SegmentedControl with that focusId', () => {
+        expect(focusOut.afterSize).toBe('size-choice')
+        expect(focusOut.sizeRadio).toEqual({
+            type: 'radio',
+            value: 'm',
+            checked: true,
+        })
     })
 })

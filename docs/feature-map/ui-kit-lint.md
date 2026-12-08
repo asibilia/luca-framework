@@ -56,7 +56,7 @@ Tests:
 
 ## Islands, hydration and navigation
 
-`interactive-only-in-islands`, `island-props-json`, `island-persist`, `island-state-via-page-model`, `no-late-hydration`, `client-only-dynamic-import` and `persist-in-client-section` (a warning) keep interactivity in islands, island props JSON, shared state in page models, hydration in the kit, and client-only modules behind `import()`. The route table rules (`route-table-literal-paths`, `route-head-required`, `route-navigation`, `no-hardcoded-route-strings`) keep paths, heads and navigation sections in `routes.ts`.
+`interactive-only-in-islands`, `island-props-json`, `island-persist`, `island-state-via-page-model`, `no-late-hydration`, `client-only-dynamic-import` and `persist-in-client-section` (a warning) keep interactivity in islands, island props JSON, shared state in page models, hydration in the kit, and client-only modules behind `import()`. `interactive-only-in-islands`'s fixtures mark the island-only kit parts (`Dialog`, `Tooltip`, `PointerDrag`, `ChartHandle`) in a static page and render them in island code. The route table rules (`route-table-literal-paths`, `route-head-required`, `route-navigation`, `no-hardcoded-route-strings`) keep paths, heads and navigation sections in `routes.ts`.
 
 Reached by: `oxlint` on an app's `src/`, and its `src/routes.ts`.
 
@@ -64,9 +64,6 @@ Tests:
 
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
 - `packages/oxlint-plugin-ui-kit/src/persist-in-client-section.test.ts`
-- `packages/oxlint-plugin-ui-kit/src/dialog-in-islands.test.ts` (`<Dialog>` is island-only)
-- `packages/oxlint-plugin-ui-kit/src/tooltip-static.test.ts` (`Tooltip` is reported in a static file)
-- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts` (`PointerDrag` and `ChartHandle` are island-only)
 
 ## Server, data and live rooms
 

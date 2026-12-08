@@ -11,7 +11,7 @@ Reached by: `@alecsibilia/ui-kit/logic` and `@alecsibilia/ui-kit/view` (`createM
 Tests:
 
 - `packages/ui-kit/src/view/command-runner.test.ts`
-- `packages/ui-kit/src/view/command-runner-clipboard.test.ts`
+- `packages/ui-kit/src/view/command-runner-clipboard.test.ts` (the `writeClipboard` and `focus` Commands, and the parts' `focusId`; `focus` runs from a real model on happy-dom in the view probe `packages/ui-kit/testing/view-probe/focus.view.probe.tsx`)
 - `packages/ui-kit/src/view/match.test.ts`
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`
@@ -19,7 +19,7 @@ Tests:
 
 ## Kit static parts
 
-The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` is checked by tsc from `static-parts.test.ts`.
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
 
 Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
 
@@ -153,7 +153,7 @@ Tests:
 
 ## Local tooling, build and Alchemy
 
-`ui-kit check` (`checkApp`: the import graph rules for browser folders and models, and snake_case migrations), feature folders, the local Vite config, the wrangler config and migrations an app deploys with, Alchemy stage names, and the kit's own pack and structure checks.
+`ui-kit check` (`checkApp`: the import graph rules for browser folders and models, snake_case migrations, and that a file under `worker/` imports the app's `src/security.ts` when it has one), feature folders, the local Vite config, the wrangler config and migrations an app deploys with, Alchemy stage names, and the kit's own pack and structure checks.
 
 Reached by: `ui-kit check`, `@alecsibilia/ui-kit/vite`, `/build` and `/alchemy`, and `bun packages/ui-kit/scripts/check-structure.ts`.
 
@@ -164,6 +164,7 @@ Tests:
 - `packages/ui-kit/src/build/feature.test.ts`
 - `packages/ui-kit/src/build/feature-registry.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
+- `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
 - `packages/ui-kit/src/vite/local-config.test.ts`
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
@@ -221,7 +222,7 @@ Reached by: `<PointerDrag>` in an island's view.
 Tests:
 
 - `packages/ui-kit/src/ui/pointer-drag.test.ts`
-- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts`
+- `packages/oxlint-plugin-ui-kit/src/rules.test.ts` (`PointerDrag` is island-only, by the `interactive-only-in-islands` fixtures)
 
 ## Chart handle
 
@@ -232,7 +233,7 @@ Reached by: `<ChartHandle>` in an island's chart.
 Tests:
 
 - `packages/ui-kit/src/ui/chart/chart-handle.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-handle.view.probe.tsx`)
-- `packages/oxlint-plugin-ui-kit/src/pointer-drag-rule.test.ts` (`ChartHandle` is island-only)
+- `packages/oxlint-plugin-ui-kit/src/rules.test.ts` (`ChartHandle` is island-only, by the `interactive-only-in-islands` fixtures)
 
 ## The UI kit advocate
 

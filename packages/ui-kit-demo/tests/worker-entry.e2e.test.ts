@@ -60,6 +60,19 @@ function taskMarkers(): string[] {
         .map((m) => m[1] ?? '')
 }
 
+/** `_headers` rules: each path line with the header lines under it. */
+function headerRules(
+    text: string
+): Array<{ readonly path: string; readonly headers: string[] }> {
+    const rules: Array<{ path: string; headers: string[] }> = []
+    for (const line of text.split('\n')) {
+        if (line.trim() === '') continue
+        if (!line.startsWith(' ')) rules.push({ path: line, headers: [] })
+        else rules.at(-1)?.headers.push(line.trim())
+    }
+    return rules
+}
+
 let results: Record<string, Probe> & { feedOpened: string[] }
 let failure = ''
 
@@ -194,6 +207,38 @@ describe('built Worker: not-found, headers, feed origin', () => {
         expect(markers.filter((m) => !inClient(m))).toEqual([])
         // ...and never in the Worker.
         expect(markers.filter(inServer)).toEqual([])
+    })
+
+    it("writes each browser-task worker script's own CSP rule, with script-src 'self', for the file the client loads", async () => {
+        const workerSources = readdirSync(
+            join(appDir, 'src', 'browser-tasks')
+        ).filter((f) => f.endsWith('.worker.ts'))
+        expect(workerSources.length).toBeGreaterThan(0)
+        const headers = await Bun.file(
+            join(appDir, 'dist/client/_headers')
+        ).text()
+        // A rule for one built script (not the `/assets/*` glob).
+        const scriptRules = headerRules(headers).filter((rule) =>
+            /^\/assets\/[^*\s]+\.js$/.test(rule.path)
+        )
+        expect(scriptRules).toHaveLength(workerSources.length)
+        const assets = join(appDir, 'dist/client/assets')
+        const chunkNames = readdirSync(assets).filter((f) => f.endsWith('.js'))
+        for (const rule of scriptRules) {
+            const file = rule.path.slice('/assets/'.length)
+            expect(chunkNames).toContain(file)
+            const csp = rule.headers.find((h) =>
+                h.startsWith('Content-Security-Policy: ')
+            )
+            expect(csp).toContain("script-src 'self'")
+            // It is the script a task starts: another client chunk names it.
+            const loaders = chunkNames
+                .filter((name) => name !== file)
+                .filter((name) =>
+                    readFileSync(join(assets, name), 'utf8').includes(file)
+                )
+            expect(loaders.length).toBeGreaterThan(0)
+        }
     })
 
     it("strips Solid's Server-Timing (server function ids) in production", () => {
