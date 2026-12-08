@@ -15,9 +15,10 @@ describe('custom domains in the docs', () => {
 
     it('the rules guide has a paragraph on setting domain on uiKitWorker', () => {
         const rules = read(join(KIT, 'docs', 'ui-kit-rules.md'))
+        const marker = 'domain: { name, aliases, redirects }'
         const paragraph = rules
             .split('\n\n')
-            .find((block) => block.includes('domain: { name, aliases, redirects }'))
+            .find((block) => block.includes(marker))
         expect(paragraph).toBeDefined()
         const text = paragraph ?? ''
         expect(text).toContain('uiKitWorker')
@@ -37,16 +38,15 @@ describe('custom domains in the docs', () => {
         const end = step.indexOf('**9.')
         const section = step.slice(0, end)
         expect(section).toContain('uiKitWorker(')
-        expect(section).toContain(
-            "domain: { name: 'example.com', aliases: ['www.example.com'], redirects: ['old.example.com'] }",
-        )
+        const domain =
+            "domain: { name: 'example.com', aliases: ['www.example.com'], redirects: ['old.example.com'] }"
+        expect(section).toContain(domain)
     })
 
     it('the architecture guide drops the Prod origin open question', () => {
         const architecture = read(join(KIT, 'docs', 'ui-kit-architecture.md'))
         expect(architecture).not.toContain('**Prod origin**')
-        expect(architecture).not.toContain(
-            'holds a placeholder until the custom domain exists',
-        )
+        const placeholder = 'holds a placeholder until the custom domain exists'
+        expect(architecture).not.toContain(placeholder)
     })
 })
