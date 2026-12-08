@@ -1,5 +1,11 @@
 # @alecsibilia/ui-kit
 
+## 0.1.0-alpha.5
+
+### Patch Changes
+
+- 154e0e6: Spec: UI kit gaps for the HeartGold website ([#873](https://github.com/asibilia/luca-framework/issues/873))
+
 ## 0.1.0-alpha.4
 
 ### Patch Changes
