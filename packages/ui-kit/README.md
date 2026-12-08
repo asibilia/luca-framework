@@ -227,12 +227,13 @@ export default defineConfig({ plugins: [uiKit({ resources })] })
 
 // alchemy.run.ts, deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
 export default Alchemy.Stack('my-app', { providers, state }, Effect.gen(function* () {
-    const { worker } = yield* uiKitWorker({ resources, appDir: import.meta.dirname, domain })
+    const { worker } = yield* uiKitWorker({ resources, appDir: import.meta.dirname,
+        domain: { name: 'example.com', aliases: ['www.example.com'], redirects: ['old.example.com'] } })
     return { url: worker.url }
 }))
 ```
 
-`workers.dev` is on for `pr-<n>` previews and off on `prod`, so `prod` needs a `domain` (or `workersDev: true`); set it on `prod` only. `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrations: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is that stack without `domain`: PR previews only.
+Set `domain` on `prod` only (`workers.dev` is off there). `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrations: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is for PR previews only.
 
 **9. Scripts** (`package.json`):
 

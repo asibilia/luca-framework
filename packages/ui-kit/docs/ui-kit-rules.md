@@ -24,7 +24,7 @@ Every decision must work on Cloudflare Workers, not only on Bun locally.
 | Delivery | Strict CSP and `Referrer-Policy: no-referrer`; Cloudflare Web Analytics is the only third party | No inline script the CSP can't allow. A new third-party host needs the owner, and goes in the app's security table, `src/security.ts` (`defineSecurity({ cspHosts })`, exact `https://` origins only). |
 | Visitors | Pages make sense with JS off (agents, fetchers) | Server HTML is the real content; islands always have semantic fallbacks. |
 
-Not wired yet: prod's custom domain (planned under `foreverturbo.com`). `workers.dev` is on for `pr-<n>` previews and off on `prod`, so a `prod` deploy needs an app-owned stack that calls `uiKitWorker` with a `domain` (or `workersDev: true`); `uiKitApp` takes neither. `site.ts` holds a placeholder origin.
+Custom domains: on `prod`, an app-owned `Alchemy.Stack` calls `uiKitWorker` with `domain: { name, aliases, redirects }`. `aliases` are more hostnames the Worker serves; `redirects` answer 301 to `name` before the Worker runs, keeping the path and query. `workersDev` is off on `prod` (on for `pr-<n>` previews), so a `prod` Worker needs a `domain`. `uiKitApp` takes no `domain`: it is for PR previews only. The app's `site.ts` origin must be `https://` followed by `domain.name`.
 
 ## Priority order
 

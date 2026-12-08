@@ -158,7 +158,6 @@ Measured in the spike on local workerd, not the edge: estimates, not bills. Re-m
 ## Open questions for the owner
 
 - **Agent actions** (draft, behind `site.ts`'s `agentSurface` flag): add a kit "ask the user" for write actions, or wait for WebMCP to settle confirmation? Ship the flag off until then.
-- **Prod origin** for canonical, Open Graph and sitemap URLs: `site.ts` holds a placeholder until the custom domain exists.
 - **`/architecture` loads its ~97 kB snippet chunk** while hydrating: a query whose execute is a lazy import should skip it while hydrating.
 - **Many small islands on one page** (9 hydrated roots on `/`): group islands per feature or let Vite merge tiny chunks, if it matters.
 - **Edge cache for frequently written reads:** keep them private (the demo's choice for `loadPlan`), or version the URL instead of purging?
