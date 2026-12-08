@@ -1,19 +1,27 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
+import { loadSecuritySync } from './app-modules.ts'
+
 /**
  * `ui-kit check`: the import-graph checks lint can't do one file at a
  * time, over a layer-first app's `src/`, plus its migrations' names.
  *
  * 1. No Effect is reachable from a browser folder: from every file in
  *    `lib/`, `models/`, `commands/`, `page-models/`, `queries/`,
- *    `mutations/`, `views/`, `islands/`, `pages/` and the root tables,
+ *    `mutations/`, `components/`, `views/`, `islands/`, `pages/` and the
+ *    root tables,
  *    following value imports (type-only imports are erased; `import()` is
  *    a lazy chunk, checked on its own; `server/functions/` are RPC stubs in
  *    the browser), nothing reaches `effect` or a server-only kit subpath.
  * 2. A model reaches nothing impure: from `models/`, no Solid, no Effect,
  *    no `.tsx`, and only the kit's `/logic` and `/live`.
  * 3. Migrations use `snake_case` table and column names.
+ * 4. An `Image` `src` string literal on another origin is in the app's
+ *    `img` hosts (`src/security.ts`).
+ * 5. A `src/security.ts` is reached from `worker/` (passed to
+ *    `defineServerApp({ security })`), so SSR pages send the same policy
+ *    as the prerendered pages `ui-kit prerender` gives it to.
  *
  * The built-bundle check (an app's `client-bundle` e2e test) stays as the
  * final guard.
@@ -26,6 +34,7 @@ const BROWSER_FOLDERS = [
     'page-models',
     'queries',
     'mutations',
+    'components',
     'views',
     'islands',
     'pages',
@@ -36,6 +45,8 @@ const ROOT_BROWSER_FILES = [
     'islands.ts',
     'live-rooms.ts',
     'site.ts',
+    'security.ts',
+    'browser-tasks.ts',
     'app.tsx',
     'document.tsx',
     'entry-client.tsx',
@@ -162,6 +173,85 @@ export function migrationNameProblems(sql: string): string[] {
     return problems
 }
 
+/** Every `<Image src="...">` string literal in a `.tsx` source. */
+function imageSrcLiterals(source: string): string[] {
+    return [
+        ...source.matchAll(
+            /<Image\b[^>]*?\ssrc=(?:"([^"]*)"|'([^']*)'|\{\s*(["'`])([^"'`$]*)\3\s*\})/g
+        ),
+    ].map((match) => match[1] ?? match[2] ?? match[4] ?? '')
+}
+
+/** The origin of an absolute (or protocol-relative) URL, or `undefined`. */
+function absoluteOrigin(src: string): string | undefined {
+    if (!/^([a-z][a-z0-9+.-]*:)?\/\//i.test(src)) return undefined
+    try {
+        return new URL(src, 'https://self.invalid').origin
+    } catch {
+        return undefined
+    }
+}
+
+/**
+ * An `Image` whose `src` literal is an absolute URL on a host outside the
+ * app's `img` hosts (the security table, loaded as `ui-kit prerender`
+ * loads it). A non-literal `src` is left to the browser's CSP.
+ */
+function imageHostProblems({
+    appDir,
+    files,
+}: {
+    readonly appDir: string
+    readonly files: readonly string[]
+}): string[] {
+    const outside = files
+        .filter((file) => file.endsWith('.tsx'))
+        .flatMap((file) => imageSrcLiterals(readFileSync(file, 'utf8')))
+        .filter((src) => absoluteOrigin(src) !== undefined)
+    if (outside.length === 0) return []
+    const allowed = new Set(
+        (loadSecuritySync(appDir).cspHosts.img ?? []).map(
+            (host) => absoluteOrigin(host) ?? host
+        )
+    )
+    return outside
+        .filter((src) => !allowed.has(absoluteOrigin(src) ?? ''))
+        .map(
+            (src) =>
+                `Image src "${src}" is on a host that isn't in the app's img hosts (src/security.ts).`
+        )
+}
+
+/** A pattern no package specifier matches. */
+const NO_PACKAGE = /(?!)/
+
+const SECURITY_NOT_WIRED =
+    'src/security.ts is not imported by the Worker: pass it as defineServerApp({ security }) in worker/, or SSR pages keep the kit default CSP while prerendered pages use src/security.ts.'
+
+/**
+ * A `src/security.ts` that no file under `worker/` reaches: `ui-kit
+ * prerender` reads it by its place, but the Worker gets it only through
+ * `defineServerApp({ security })`, so SSR pages would keep the kit
+ * defaults while prerendered pages send the app's policy.
+ */
+function securityWiringProblems({
+    appDir,
+    graph,
+}: {
+    readonly appDir: string
+    readonly graph: ReadonlyMap<string, Edge[]>
+}): string[] {
+    const table = resolve(appDir, 'src/security.ts')
+    if (!existsSync(table)) return []
+    const workerFiles = sourceFiles(resolve(appDir, 'worker'))
+    const all = new Map([...graph, ...importGraph(workerFiles)])
+    const isTable = (file: string) => file === table
+    const wired = workerFiles.some((file) =>
+        reach(all, file, NO_PACKAGE, () => false, isTable)
+    )
+    return wired ? [] : [SECURITY_NOT_WIRED]
+}
+
 /** Every problem in the app at `appDir` (empty when it passes). */
 export function checkApp(appDir: string): string[] {
     const src = resolve(appDir, 'src')
@@ -204,6 +294,8 @@ export function checkApp(appDir: string): string[] {
                 `model reaches impure ${show(path.at(-1) ?? '')}: ${path.map(show).join(' -> ')}`
             )
     }
+    problems.push(...imageHostProblems({ appDir, files }))
+    problems.push(...securityWiringProblems({ appDir, graph }))
     const migrations = resolve(appDir, 'migrations')
     if (existsSync(migrations)) {
         for (const file of readdirSync(migrations).filter((f) =>

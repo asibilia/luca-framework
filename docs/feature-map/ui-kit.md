@@ -11,8 +11,22 @@ Reached by: `@alecsibilia/ui-kit/logic` and `@alecsibilia/ui-kit/view` (`createM
 Tests:
 
 - `packages/ui-kit/src/view/command-runner.test.ts`
+- `packages/ui-kit/src/view/command-runner-clipboard.test.ts` (the `writeClipboard` and `focus` Commands, and the parts' `focusId`; `focus` runs from a real model on happy-dom in the view probe `packages/ui-kit/testing/view-probe/focus.view.probe.tsx`)
 - `packages/ui-kit/src/view/match.test.ts`
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
+- `packages/ui-kit/src/logic/chart-geometry.test.ts`
+- `packages/ui-kit/src/view/file-commands.test.ts` (the file Commands `readFile` and `openFilePicker`, and the page-wide `fileDrop` subscription, through `packages/ui-kit/testing/file-commands.probe.ts`)
+
+## Kit static parts
+
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
+
+Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
+
+Tests:
+
+- `packages/ui-kit/src/ui/static-parts.test.ts`
+- `packages/ui-kit/src/build/check.test.ts` (the Image host check)
 
 ## Queries and mutations
 
@@ -76,6 +90,18 @@ Tests:
 - `packages/ui-kit/src/server/inputs.test.ts`
 - `packages/ui-kit/src/server/form-actions.test.ts`
 
+## Browser tasks
+
+Heavy, app-specific browser work as browser tasks: files in `src/browser-tasks/<name>.task.lazy.ts` that default-export `defineBrowserTask`, listed in one `src/browser-tasks.ts` table (`defineBrowserTasks`: `load`, optional `workers` with `wasm`, optional `once: 'document'`). A one-shot task runs from `update` as the `runTask` kit Command; its `Result` (the task's tagged error, `Unexpected` or `TaskUnavailable`) comes back as a Message, and a reused key aborts the older run. The Worker build stubs task files out of the server bundle. The runner checks spawn `testing/browser-tasks.probe.ts` under `bun --conditions=browser`.
+
+Reached by: `@alecsibilia/ui-kit/logic` (`defineBrowserTasks`, `runTask`, `TaskUnavailable`) and `@alecsibilia/ui-kit/tasks` (`defineBrowserTask`, browser only).
+
+Tests:
+
+- `packages/ui-kit/src/logic/browser-tasks.test.ts`
+- `packages/ui-kit/src/runtime/subscription-runner.test.ts`
+- `packages/ui-kit/src/vite/worker-build.test.ts`
+
 ## Live rooms
 
 A live room declaration and its typed refs and wire protocol; the client room hub, the `presence` and `roomSaved` subscriptions, the collaborative doc provider and its status, and the LiveCursors engine; the server side: the Worker route, the room's presence and cursors, collaborative docs, and the startup checks.
@@ -127,24 +153,87 @@ Tests:
 
 ## Local tooling, build and Alchemy
 
-`ui-kit check` (`checkApp`: the import graph rules for browser folders and models, and snake_case migrations), feature folders, the local Vite config, the wrangler config and migrations an app deploys with, Alchemy stage names, and the kit's own pack and structure checks.
+`ui-kit check` (`checkApp`: the import graph rules for browser folders and models, snake_case migrations, and that a file under `worker/` imports the app's `src/security.ts` when it has one), feature folders, the local Vite config, the wrangler config and migrations an app deploys with, Alchemy stage names, and the kit's own pack and structure checks.
 
 Reached by: `ui-kit check`, `@alecsibilia/ui-kit/vite`, `/build` and `/alchemy`, and `bun packages/ui-kit/scripts/check-structure.ts`.
 
 Tests:
 
 - `packages/ui-kit/src/build/check.test.ts`
+- `packages/ui-kit/src/build/prerender.test.ts`
 - `packages/ui-kit/src/build/feature.test.ts`
 - `packages/ui-kit/src/build/feature-registry.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
+- `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
 - `packages/ui-kit/src/vite/local-config.test.ts`
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
 - `packages/ui-kit/src/alchemy/stage.test.ts`
+- `packages/ui-kit/src/alchemy/worker.test.ts`
 - `packages/ui-kit/scripts/check-install.test.ts`
 - `packages/ui-kit/src/test/solid-jsx.test.ts`
+- `packages/ui-kit/src/ui/dialog.test.ts` (`Dialog`'s native `showModal()`, focus trap, Escape and focus return, through `packages/ui-kit/testing/view-probe/dialog.view.probe.tsx`)
+- `packages/ui-kit/src/test/view-test.test.ts` (the view test helpers: `renderHtml`, `renderView`, `runViewProbe`, the DOM preload)
+- `packages/ui-kit/src/ui/file-input.test.ts` (the `FileInput` and `DropZone` parts)
+- `packages/ui-kit/src/ui/form-controls.test.ts` (the native form controls `Select`, `SegmentedControl`, `Slider` and `NumberField`: `renderHtml` roles and names, JS-off form values, and a view probe for change Messages and slider arrow keys)
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
+
+## App components
+
+The `/ui/html` JSX source (`@alecsibilia/ui-kit/ui/html` and its `jsx-runtime`): plain HTML and SVG tags with no `style` prop, for an app's own styled view parts in `src/components/`, while pages, islands and views stay on the closed kit. `ui-kit check` and `ui-kit feature` know the `components/` layer, the install check imports the subpath, and the README and guides define the term.
+
+Reached by: `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */` in an app's `src/components/<name>.component.tsx`.
+
+Tests:
+
+- `packages/ui-kit/scripts/app-components-guides.test.ts`
+- `packages/ui-kit/scripts/check-install.test.ts`
+- `packages/ui-kit/src/build/feature-scaffold.test.ts`
+- `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
+
+## Charts
+
+The `/ui/chart` subpath: `ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine` and `ChartRule`, SVG parts sized by `viewBox`, keyed by mark `id`, colored by the twelve `--ui-chart-N` series tokens, with the same numbers as a table in a `<details>`. The parts take `/logic`'s chart geometry types, so `stackMarks`, `niceTicks` and `linePath` output feeds them as-is. `BarChart` is drawn as SVG. The architecture guide states the rendering rule.
+
+Reached by: `@alecsibilia/ui-kit/ui/chart`.
+
+Tests:
+
+- `packages/ui-kit/src/ui/chart/chart.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-marks.view.probe.tsx`)
+- `packages/ui-kit/scripts/check-install.test.ts`
+
+## Popover and Tooltip
+
+`Popover` and `Tooltip` on the native `popover` attribute: a trigger linked by `popovertarget` or `aria-describedby`, showing only the app's own content. Their open state stays native (a documented exception to "the model holds all state"). The tooltip's hover, focus and Escape checks run in a view probe, `testing/view-probe/tooltip.view.probe.tsx`.
+
+Reached by: `@alecsibilia/ui-kit/ui` (`Popover`, `Tooltip`).
+
+Tests:
+
+- `packages/ui-kit/src/ui/popover.test.ts`
+
+## Pointer drag part
+
+The kit's `PointerDrag` (`/ui`): keeps pointer state itself, sends Messages only on drag start, drop, cancel and step, and offers an exact-value input.
+
+Reached by: `<PointerDrag>` in an island's view.
+
+Tests:
+
+- `packages/ui-kit/src/ui/pointer-drag.test.ts`
+- `packages/oxlint-plugin-ui-kit/src/rules.test.ts` (`PointerDrag` is island-only, by the `interactive-only-in-islands` fixtures)
+
+## Chart handle
+
+`ChartHandle` (`/ui/chart`): a draggable chart point that is an ARIA slider. Pointer positions stay inside the part; Messages go out on start, drop (in viewBox coordinates), cancel and arrow-key step. It is island-only, and sits in a `ChartFrame` set to `interactive`, whose SVG is then a `group` rather than an `img` (an `img` hides its children from the accessibility tree).
+
+Reached by: `<ChartHandle>` in an island's chart.
+
+Tests:
+
+- `packages/ui-kit/src/ui/chart/chart-handle.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-handle.view.probe.tsx`)
+- `packages/oxlint-plugin-ui-kit/src/rules.test.ts` (`ChartHandle` is island-only, by the `interactive-only-in-islands` fixtures)
 
 ## The UI kit advocate
 

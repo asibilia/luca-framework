@@ -28,9 +28,17 @@ const SERVER_ALL = {
  * Rows of the matrix, by the importing file's layer: `app` maps a target
  * (a layer, `table:<name>`, `shell` or `entry`) to its cell; `kit` lists the
  * kit subpaths it may import as values; `lazyKit` the extra subpaths a lazy
- * (`.lazy`) file of that layer may import.
+ * (`.lazy`) file of that layer may import; `kitNames` the subpaths it may
+ * import only some names from, as values (subpath to names).
  */
 export const MATRIX = {
+    // App components: styled view parts on plain HTML and SVG. Data comes
+    // in as props; `For` and `Match` keep lists keyed and branches typed.
+    components: {
+        app: { lib: VALUE, schemas: TYPE, components: VALUE },
+        kit: ['ui', 'ui/chart', 'logic', 'ui/html'],
+        kitNames: { view: ['For', 'Match'] },
+    },
     // `schemas/` type-only (a lib helper parses a wire shape it names).
     lib: { app: { lib: VALUE, schemas: TYPE }, kit: ['logic'] },
     schemas: { app: { lib: VALUE, schemas: VALUE }, kit: ['logic'] },
@@ -43,7 +51,7 @@ export const MATRIX = {
             schemas: TYPE,
             models: VALUE,
             ...REGISTRY_TYPES,
-            ...tables(VALUE, ['routes', 'live-rooms']),
+            ...tables(VALUE, ['routes', 'live-rooms', 'browser-tasks']),
         },
         kit: ['logic', 'live'],
     },
@@ -53,7 +61,7 @@ export const MATRIX = {
             schemas: TYPE,
             models: VALUE,
             ...REGISTRIES,
-            ...tables(VALUE, ['routes', 'live-rooms']),
+            ...tables(VALUE, ['routes', 'live-rooms', 'browser-tasks']),
         },
         kit: ['logic'],
     },
@@ -64,9 +72,15 @@ export const MATRIX = {
             models: VALUE,
             commands: VALUE,
             ...REGISTRIES,
-            ...tables(VALUE, ['routes', 'live-rooms']),
+            ...tables(VALUE, ['routes', 'live-rooms', 'browser-tasks']),
         },
         kit: ['logic', 'live'],
+    },
+    // Browser tasks: browser-only work in its own chunk. Effect is allowed
+    // here (`no-effect-value-import`); the app's server is not.
+    'browser-tasks': {
+        app: { lib: VALUE, schemas: VALUE, 'browser-tasks': VALUE },
+        kit: ['logic', 'tasks'],
     },
     queries: {
         app: {
@@ -85,9 +99,10 @@ export const MATRIX = {
             'page-models': VALUE,
             ...REGISTRIES,
             views: VALUE,
+            components: VALUE,
             ...tables(VALUE, ['islands']),
         },
-        kit: ['view', 'ui', 'logic', 'live'],
+        kit: ['view', 'ui', 'ui/chart', 'logic', 'live'],
     },
     islands: {
         app: {
@@ -98,9 +113,10 @@ export const MATRIX = {
             'page-models': VALUE,
             ...REGISTRIES,
             views: VALUE,
+            components: VALUE,
             islands: LAZY_THUNK,
         },
-        kit: ['view', 'ui', 'logic', 'live', 'live/cursors'],
+        kit: ['view', 'ui', 'ui/chart', 'logic', 'live', 'live/cursors'],
         lazyKit: ['live/collab', 'ui/code-editor', 'ui/collab-text'],
     },
     pages: {
@@ -111,10 +127,11 @@ export const MATRIX = {
             'page-models': VALUE,
             ...REGISTRIES,
             views: VALUE,
+            components: VALUE,
             ...tables(VALUE, ['islands']),
             ...tables(TYPE, ['routes']),
         },
-        kit: ['view', 'ui', 'logic'],
+        kit: ['view', 'ui', 'ui/chart', 'logic'],
     },
     'server/functions': {
         app: {
@@ -160,7 +177,13 @@ export const MATRIX = {
         kit: ['server', 'live/server'],
     },
     table: {
-        app: { lib: VALUE, islands: THUNK, pages: THUNK, ...tables(VALUE) },
+        app: {
+            lib: VALUE,
+            islands: THUNK,
+            pages: THUNK,
+            'browser-tasks': THUNK,
+            ...tables(VALUE),
+        },
         kit: ['logic', 'live'],
     },
     shell: {
@@ -218,5 +241,9 @@ export const describeRow = (row) => {
         return mode === VALUE ? shown : `${shown} (${mode})`
     })
     const kit = row.kit.map((k) => `\`/${k}\``)
-    return [...app, ...kit].join(', ') || 'nothing of the app'
+    const names = Object.entries(row.kitNames ?? {}).map(([k, list]) => {
+        const shown = list.map((n) => `\`${n}\``).join(' and ')
+        return `${shown} from \`/${k}\``
+    })
+    return [...app, ...kit, ...names].join(', ') || 'nothing of the app'
 }

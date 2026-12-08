@@ -154,12 +154,15 @@ export function Link(props: {
     /** Client-side handler for a plain click; omit it for a plain link (full page load). */
     readonly onNavigate?: () => void
     readonly testId?: string
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
     readonly children: SolidElement
 }): SolidElement {
     return (
         <a
             href={props.href}
             data-testid={props.testId}
+            data-focus-id={props.focusId}
             class="ui-link"
             onClick={
                 props.onNavigate
@@ -189,13 +192,20 @@ export interface TabItem {
  * Tabs that are URLs (`?tab=stats`): each is a real link, so tabs work
  * without JS and survive reload / Back. A plain left click calls
  * `onSelect(item)` (send a `Navigated` Message with the tab's route).
+ * `focusId` names the active tab (the first one when none is active).
  */
 export function Tabs<Item extends TabItem>(props: {
     readonly label: string
     readonly items: readonly Item[]
+    /** Names this part for the `focus({ id })` Command. */
+    readonly focusId?: string
     /** Client-side handler for a plain click; omit it for plain links (full page load). */
     readonly onSelect?: (item: Item) => void
 }): SolidElement {
+    const focusTab = () => {
+        const active = props.items.find((item) => item.active === 'Active')
+        return (active ?? props.items[0])?.id
+    }
     return (
         <nav class="ui-tabs" aria-label={props.label}>
             <For each={props.items} keyed={byId}>
@@ -203,6 +213,9 @@ export function Tabs<Item extends TabItem>(props: {
                     <a
                         href={item().href}
                         data-testid={item().testId}
+                        data-focus-id={
+                            item().id === focusTab() ? props.focusId : undefined
+                        }
                         aria-current={
                             item().active === 'Active' ? 'page' : undefined
                         }

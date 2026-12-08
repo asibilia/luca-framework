@@ -1,6 +1,10 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 
-import { prepareAppRequest, runScheduled } from './server-app.ts'
+import {
+    defineServerApp,
+    prepareAppRequest,
+    runScheduled,
+} from './server-app.ts'
 
 import {
     APP_CRON,
@@ -8,10 +12,19 @@ import {
     fixtureServerApp,
     requestWithSession,
 } from '../../testing/worker-fixture-app.ts'
+import * as logic from '../logic/index.ts'
 import { DEFAULT_SESSIONS_CRON } from '../logic/resources.ts'
 import { fakeD1 } from '../test/fake-bindings.ts'
 
 const at = (path: string) => new Request(`http://127.0.0.1:4849${path}`)
+
+describe('defineServerApp: the security table', () => {
+    it('takes the app security table as `security` and returns it on the app', () => {
+        const security = logic.defineSecurity({ wasm: true })
+        const app = defineServerApp({ ...fixtureServerApp(), security })
+        expect(app.security).toBe(security)
+    })
+})
 
 describe('prepareAppRequest: classify, prelude, page status', () => {
     it('a page whose primary record is missing is a 404; known records, pages without a probe and a failed probe are 200', async () => {

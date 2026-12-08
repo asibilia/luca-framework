@@ -40,6 +40,22 @@
             "types": "./src/ui/jsx-runtime.ts",
             "default": "./src/ui/jsx-runtime.ts"
         },
+        "./ui/html": {
+            "types": "./src/ui/html/index.ts",
+            "default": "./src/ui/html/index.ts"
+        },
+        "./ui/html/jsx-runtime": {
+            "types": "./src/ui/html/jsx-runtime.ts",
+            "default": "./src/ui/html/jsx-runtime.ts"
+        },
+        "./ui/html/jsx-dev-runtime": {
+            "types": "./src/ui/html/jsx-runtime.ts",
+            "default": "./src/ui/html/jsx-runtime.ts"
+        },
+        "./ui/chart": {
+            "types": "./src/ui/chart/index.ts",
+            "default": "./src/ui/chart/index.ts"
+        },
         "./ui/code-editor": {
             "types": "./src/ui/code-editor/index.tsx",
             "workerd": "./guards/browser-only.js",
@@ -49,6 +65,11 @@
             "types": "./src/ui/collab-text/index.tsx",
             "workerd": "./guards/browser-only.js",
             "default": "./src/ui/collab-text/index.tsx"
+        },
+        "./tasks": {
+            "types": "./src/tasks/index.ts",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/tasks/index.ts"
         },
         "./client": {
             "types": "./src/client/index.ts",
@@ -134,6 +155,16 @@
             "browser": "./guards/node-only.js",
             "default": "./src/test/solid-preload.ts"
         },
+        "./test/view": {
+            "types": "./src/test/view.ts",
+            "workerd": "./guards/browser-only.js",
+            "default": "./src/test/view.ts"
+        },
+        "./test/dom-preload": {
+            "types": "./src/test/dom-preload.ts",
+            "workerd": "./guards/node-only.js",
+            "default": "./src/test/dom-preload.ts"
+        },
         "./ui/styles.css": "./src/ui/styles.css",
         "./migrations/*": "./migrations/*",
         "./package.json": "./package.json"
@@ -181,6 +212,7 @@
         "@solidjs/web": "2.0.4",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
+        "happy-dom": "20.0.0",
         "solid-js": "2.0.4",
         "vite": "^8.4.1",
         "wrangler": "4.158.0"
@@ -201,6 +233,9 @@
         "alchemy": {
             "optional": true
         },
+        "happy-dom": {
+            "optional": true
+        },
         "vite": {
             "optional": true
         },
@@ -217,6 +252,7 @@
         "@types/bun": "latest",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
+        "happy-dom": "20.0.0",
         "solid-js": "2.0.4",
         "typescript": "catalog:",
         "vite": "8.4.1",

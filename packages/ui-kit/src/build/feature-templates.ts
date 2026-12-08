@@ -4,7 +4,10 @@
  *
  * - `models/<name>.model.ts`: the Foldkit shape (Model, Messages, Commands,
  *   `init`, a pure `update`, a selector), and its `story()` test beside it;
- * - `views/<name>-panel.tsx`: dumb JSX over the model's state;
+ * - `views/<name>-panel.tsx`: dumb JSX over the model's state, with its
+ *   view test beside it (`<name>-panel.test.ts`: a `renderHtml` check of
+ *   the server markup, and a `runViewProbe` run of its view probe,
+ *   `<name>-panel.view.probe.tsx`, which clicks it with `renderView`);
  * - `islands/<name>-island.tsx`: the island that owns the model;
  * - `pages/<name>-page.tsx`: static HTML around the island;
  *
@@ -173,6 +176,63 @@ export function ${pascal}Panel(props: {
 `
 }
 
+function viewTestFile({ kebab, pascal, title }: FeatureNames): string {
+    return `import { join } from 'node:path'
+
+import { renderHtml, runViewProbe } from '@alecsibilia/ui-kit/test'
+import { describe, expect, it } from 'bun:test'
+
+import { ${pascal}Panel } from './${kebab}-panel.tsx'
+
+import { initial${pascal}Model } from '../models/${kebab}.model.ts'
+
+describe('${kebab}-panel', () => {
+    it('renders the count and its buttons in the server markup', () => {
+${fit(
+    `        const page = renderHtml({ view: ${pascal}Panel, state: initial${pascal}Model })`,
+    `        const page = renderHtml({\n            view: ${pascal}Panel,\n            state: initial${pascal}Model,\n        })`
+)}
+        expect(page.html).toContain('${title}: 0')
+        expect(page.getByRole('button', 'Add one').textContent).toContain(
+            'Add one'
+        )
+    })
+
+    it('sends a Message for each button a user clicks (the view probe)', () => {
+        const out = runViewProbe({
+            probe: join(import.meta.dir, '${kebab}-panel.view.probe.tsx'),
+        })
+        expect(out).toEqual({
+            sent: [{ _tag: 'Incremented' }, { _tag: 'Reset' }],
+        })
+    })
+})
+`
+}
+
+function viewProbeFile({ kebab, pascal }: FeatureNames): string {
+    return `/**
+ * The ${kebab} panel's view probe: \`${kebab}-panel.test.ts\` runs it with
+ * \`runViewProbe\` (Solid's browser build, the kit's DOM preload). It drives
+ * the panel like a user and prints the Messages it sent as JSON.
+ */
+import { renderView } from '@alecsibilia/ui-kit/test/view'
+
+import { ${pascal}Panel } from './${kebab}-panel.tsx'
+
+import { initial${pascal}Model } from '../models/${kebab}.model.ts'
+
+${fit(
+    `const view = renderView({ view: ${pascal}Panel, state: initial${pascal}Model })`,
+    `const view = renderView({\n    view: ${pascal}Panel,\n    state: initial${pascal}Model,\n})`
+)}
+view.click('button', 'Add one')
+view.click('button', 'Reset')
+
+console.log(JSON.stringify({ sent: view.sent }))
+`
+}
+
 function islandFile({ kebab, pascal }: FeatureNames): string {
     return `import { createModel } from '@alecsibilia/ui-kit/view'
 
@@ -212,6 +272,14 @@ export function starterFiles(names: FeatureNames): StarterFile[] {
             content: modelTestFile(names),
         },
         { path: `src/views/${kebab}-panel.tsx`, content: viewFile(names) },
+        {
+            path: `src/views/${kebab}-panel.test.ts`,
+            content: viewTestFile(names),
+        },
+        {
+            path: `src/views/${kebab}-panel.view.probe.tsx`,
+            content: viewProbeFile(names),
+        },
         { path: `src/islands/${kebab}-island.tsx`, content: islandFile(names) },
         { path: `src/pages/${kebab}-page.tsx`, content: pageFile(names) },
     ]

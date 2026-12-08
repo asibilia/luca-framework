@@ -11,14 +11,16 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, test } from 'bun:test'
 
+import { checkApp } from './check.ts'
 import {
     applyFeaturePlan,
     describeFeaturePlan,
     planFeatureAdd,
     planFeatureRemove,
 } from './feature-scaffold.ts'
+import { featureNames, starterFiles } from './feature-templates.ts'
 import { featureFiles } from './feature.ts'
 
 /** A small layer-first app in a temp folder: tables, a lint config, one feature. */
@@ -66,6 +68,10 @@ export const routes = {
     'src/models/plan-detail.model.ts': 'export const detail = 1\n',
 }
 
+/** The view test and view probe that `--add` scaffolds beside the view. */
+const isViewTestFile = (f: string) =>
+    /-panel\.(test\.ts|view\.probe\.tsx)$/.test(f)
+
 let appDir = ''
 const write = (files: Record<string, string>) => {
     for (const [path, content] of Object.entries(files)) {
@@ -103,7 +109,11 @@ describe('ui-kit feature --add', () => {
         expect(plan.problems).toEqual([])
         expect(plan.manual).toEqual([])
         applyFeaturePlan({ appDir, plan })
-        expect(featureFiles({ appDir, name: 'reading-list' })).toEqual([
+        expect(
+            featureFiles({ appDir, name: 'reading-list' }).filter(
+                (f) => !isViewTestFile(f)
+            )
+        ).toEqual([
             'src/islands/reading-list-island.tsx',
             'src/models/reading-list.model.test.ts',
             'src/models/reading-list.model.ts',
@@ -201,6 +211,22 @@ describe('ui-kit feature --add', () => {
     })
 })
 
+describe('ui-kit feature --add view tests', () => {
+    test('scaffolds a renderHtml test and a view probe with its runViewProbe test beside the model test', () => {
+        const files = starterFiles(featureNames('notes'))
+        const paths = files.map((f) => f.path)
+        expect(paths).toContain('src/models/notes.model.test.ts')
+        const probe = files.find((f) => /\.view\.probe\.tsx$/.test(f.path))
+        expect(probe?.content).toContain('renderView')
+        const html = files.find(
+            (f) => f.path !== probe?.path && f.content.includes('renderHtml')
+        )
+        expect(html?.path).toMatch(/\.test\.ts$/)
+        const probeTest = files.find((f) => f.content.includes('runViewProbe'))
+        expect(probeTest?.path).toMatch(/\.test\.ts$/)
+    })
+})
+
 describe('ui-kit feature --remove', () => {
     it("plans the feature's files, its table entries and its name, and leaves a longer registered feature alone", () => {
         const plan = planFeatureRemove({ appDir, name: 'plan' })
@@ -226,7 +252,11 @@ describe('ui-kit feature --remove', () => {
             'remove "notes" from settings["ui-kit"].features',
         ])
         expect(plan.importers).toEqual([])
-        expect(featureFiles({ appDir, name: 'notes' })).toHaveLength(5)
+        expect(
+            featureFiles({ appDir, name: 'notes' }).filter(
+                (f) => !isViewTestFile(f)
+            )
+        ).toHaveLength(5)
         applyFeaturePlan({ appDir, plan })
         expect(featureFiles({ appDir, name: 'notes' })).toEqual([])
         expect(snapshot()).toEqual(before)
@@ -277,6 +307,31 @@ export const lazy = () => import('../models/plan.model')
         expect(text('src/models/plan-detail.model.ts')).toBe(
             'export const detail = 1\n'
         )
+    })
+
+    it("treats components/ as a layer: `ui-kit check` follows it as browser code, and --remove deletes a feature's app components and reports their importers", () => {
+        write({
+            'src/components/plan-slot.component.tsx':
+                'export const PlanSlot = () => null\n',
+            'src/components/shell-badge.component.tsx':
+                "import { Effect } from 'effect'\nexport const ShellBadge = () => Effect.void\n",
+            'src/views/shell-panel.tsx':
+                "import { PlanSlot } from '../components/plan-slot.component.tsx'\nexport const ShellPanel = () => PlanSlot\n",
+        })
+        expect(checkApp(appDir)).toContain(
+            'browser code reaches server-only effect: src/components/shell-badge.component.tsx -> effect'
+        )
+        const plan = planFeatureRemove({ appDir, name: 'plan' })
+        expect(plan.remove).toEqual([
+            'src/components/plan-slot.component.tsx',
+            'src/models/plan.model.ts',
+        ])
+        expect(plan.importers).toEqual([
+            {
+                file: 'src/views/shell-panel.tsx',
+                specifier: '../components/plan-slot.component.tsx',
+            },
+        ])
     })
 
     it('refuses a name with nothing to remove', () => {

@@ -11,6 +11,17 @@ Reached by: `oxlint` in an app whose `.oxlintrc.json` extends `recommended.json`
 Tests:
 
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
+- `packages/oxlint-plugin-ui-kit/src/app-layout.test.ts`
+
+## App components
+
+An app's own styled view parts in `src/components/<name>.component.tsx`: `layer-placement` and `layer-imports` know the folder (it imports `lib`, type-only `schemas`, other components, `/ui`, `/logic`, and `For` and `Match` from `/view`; only views, islands and pages import it), `html-jsx-only-in-components` keeps the `/ui/html` JSX source in that folder, `no-raw-style-props` allows `class` there but never `style`, `feature-name` skips it, and the preset turns on the JSX accessibility rules there.
+
+Reached by: `oxlint` on an app's `src/components/`, with or without the preset.
+
+Tests:
+
+- `packages/oxlint-plugin-ui-kit/src/app-components.test.ts`
 
 ## Features across the layers
 
@@ -45,7 +56,7 @@ Tests:
 
 ## Islands, hydration and navigation
 
-`interactive-only-in-islands`, `island-props-json`, `island-persist`, `island-state-via-page-model`, `no-late-hydration`, `client-only-dynamic-import` and `persist-in-client-section` (a warning) keep interactivity in islands, island props JSON, shared state in page models, hydration in the kit, and client-only modules behind `import()`. The route table rules (`route-table-literal-paths`, `route-head-required`, `route-navigation`, `no-hardcoded-route-strings`) keep paths, heads and navigation sections in `routes.ts`.
+`interactive-only-in-islands`, `island-props-json`, `island-persist`, `island-state-via-page-model`, `no-late-hydration`, `client-only-dynamic-import` and `persist-in-client-section` (a warning) keep interactivity in islands, island props JSON, shared state in page models, hydration in the kit, and client-only modules behind `import()`. `interactive-only-in-islands`'s fixtures mark the island-only kit parts (`Dialog`, `Tooltip`, `PointerDrag`, `ChartHandle`) in a static page and render them in island code. The route table rules (`route-table-literal-paths`, `route-head-required`, `route-navigation`, `no-hardcoded-route-strings`) keep paths, heads and navigation sections in `routes.ts`.
 
 Reached by: `oxlint` on an app's `src/`, and its `src/routes.ts`.
 
@@ -63,6 +74,16 @@ Reached by: `oxlint` on an app's `src/` and `worker/`.
 Tests:
 
 - `packages/oxlint-plugin-ui-kit/src/rules.test.ts`
+
+## Browser tasks
+
+`layer-placement` knows `src/browser-tasks/*.task.lazy.ts` and the root table `src/browser-tasks.ts`; `table-targets` checks the table's thunks point at task files; `feature-wiring` warns about a task file missing from the table; `layer-imports` lets models, commands and page models import the table and task files import only `lib`, `schemas`, `browser-tasks`, `/logic` and `/tasks`; `no-effect-value-import` exempts `src/browser-tasks/**`; and `browser-task-no-server` reports calls to the app's own server from a task file. Tested through the preset on a small app.
+
+Reached by: `oxlint` on an app's `src/browser-tasks.ts` and `src/browser-tasks/`.
+
+Tests:
+
+- `packages/oxlint-plugin-ui-kit/src/browser-tasks.test.ts`
 
 ## The preset and the package
 

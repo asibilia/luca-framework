@@ -7,6 +7,15 @@ export {
     TextInput,
     SubmitButton,
 } from './components/controls.tsx'
+export { FileInput, DropZone } from './components/files.tsx'
+export {
+    Select,
+    SegmentedControl,
+    Slider,
+    NumberField,
+    type ChoiceOption,
+} from './components/form-controls.tsx'
+export { PointerDrag } from './components/pointer-drag.tsx'
 export { Spinner, Notice, Toast, Dialog } from './components/feedback.tsx'
 export {
     DocumentShell,
@@ -34,6 +43,7 @@ export {
     type FeedbackListItem,
     type StepStripItem,
 } from './components/lists.tsx'
+export { Popover, Tooltip } from './components/popover.tsx'
 export {
     NavBar,
     FilterBar,
@@ -52,4 +62,11 @@ export {
     CodeBlock,
     type CodeLogEntry,
 } from './components/text.tsx'
+export {
+    Disclosure,
+    Progress,
+    Image,
+    Icon,
+    type IconName,
+} from './components/static.tsx'
 export { byId, liveView } from './list-keys.ts'

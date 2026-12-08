@@ -10,6 +10,7 @@ import {
     type Route,
 } from './shell.model.ts'
 
+import { dpsBarChart, type DpsBarChart } from '../lib/dps-bar-chart.ts'
 import {
     GEAR_SLOT_LABELS,
     GEAR_SLOTS,
@@ -120,6 +121,48 @@ export function planStatRows(plan: GearPlan): readonly SlotStatRow[] {
             dps: item ? `+${item.dps}` : '0',
         }
     })
+}
+
+/** A slot's row in the saved plan's DPS chart (its data table). */
+export interface SlotDpsRow {
+    readonly id: GearSlot
+    readonly slot: string
+    readonly item: string
+    readonly dps: number
+}
+
+/** The saved plan's DPS chart: one bar per gear slot, the DPS its item adds. */
+export interface PlanDpsChart {
+    readonly rows: readonly SlotDpsRow[]
+    readonly geometry: DpsBarChart
+}
+
+/**
+ * The saved plan as a `/ui/chart` bar chart (the Stats tab draws it inside
+ * the plan's `<Query ok>`, at zero JS). An empty slot is a zero bar.
+ */
+export function planDpsChart(plan: GearPlan): PlanDpsChart {
+    const rows = GEAR_SLOTS.map((slot): SlotDpsRow => {
+        const id = plan.slots[slot]
+        const item = id === null ? undefined : ITEM_BY_ID[id]
+        return {
+            id: slot,
+            slot: GEAR_SLOT_LABELS[slot],
+            item: item ? item.name : 'Empty',
+            dps: item ? item.dps : 0,
+        }
+    })
+    return {
+        rows,
+        geometry: dpsBarChart({
+            bars: rows.map((row) => ({
+                id: row.id,
+                label: row.slot,
+                dps: row.dps,
+            })),
+            series: 's1',
+        }),
+    }
 }
 
 export function planSavedLabel(plan: GearPlan): string {

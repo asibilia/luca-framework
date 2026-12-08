@@ -10,6 +10,7 @@ import {
     Tabs,
     Text,
 } from '@alecsibilia/ui-kit/ui'
+import { ChartAxis, ChartBars, ChartFrame } from '@alecsibilia/ui-kit/ui/chart'
 import {
     Head,
     Island,
@@ -20,6 +21,7 @@ import {
 
 import { islands } from '../islands.ts'
 import {
+    planDpsChart,
     planHead,
     planRoomOf,
     planSavedLabel,
@@ -28,13 +30,20 @@ import {
     planTabView,
     planTitle,
     type PlanDetailRoute,
+    type SlotDpsRow,
     type SlotStatRow,
 } from '../models/plan-detail.model.ts'
 import type { AppPaths, RouteMsg } from '../models/shell.model.ts'
 import { plannerQueries } from '../queries/planner.queries.ts'
 import type { GearPlan } from '../schemas/planner.schema.ts'
 
+/**
+ * The Stats tab: the saved plan, read-only. Its DPS chart is `/ui/chart`
+ * parts drawn from the plan's `<Query ok>` data, so it is in the server
+ * HTML and ships no island JS (saved data; `ui-kit-architecture.md`, Charts).
+ */
 function PlanStats(props: { readonly plan: GearPlan }) {
+    const chart = () => planDpsChart(props.plan)
     return (
         <Card title="Saved loadout" testId="plan-stats-card">
             <Grid columns={3}>
@@ -54,6 +63,31 @@ function PlanStats(props: { readonly plan: GearPlan }) {
                     hint={props.plan.plan_id}
                 />
             </Grid>
+            <ChartFrame<SlotDpsRow>
+                caption="DPS by slot"
+                description="Bars of the DPS each saved item adds, one per gear slot. An empty slot adds none."
+                width={chart().geometry.width}
+                height={chart().geometry.height}
+                columns={[
+                    { key: 'slot', label: 'Slot' },
+                    { key: 'item', label: 'Item' },
+                    { key: 'dps', label: 'DPS' },
+                ]}
+                rows={chart().rows}
+                rowKey={(row) => row.id}
+            >
+                <ChartAxis
+                    side="left"
+                    at={chart().geometry.valueAxisAt}
+                    ticks={chart().geometry.valueTicks}
+                />
+                <ChartAxis
+                    side="bottom"
+                    at={chart().geometry.barAxisAt}
+                    ticks={chart().geometry.barTicks}
+                />
+                <ChartBars marks={chart().geometry.bars} />
+            </ChartFrame>
             <DataTable<SlotStatRow>
                 rows={planStatRows(props.plan)}
                 rowKey={(row) => row.id}

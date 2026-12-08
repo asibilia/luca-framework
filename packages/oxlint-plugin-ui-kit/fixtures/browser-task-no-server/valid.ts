@@ -1,0 +1,6 @@
+export const tooltips = () => fetch('https://www.wowhead.com/tooltips.js')
+export const wasm = () => fetch(`https://cdn.example.com/sim.wasm`)
+export const other = () => fetch('//cdn.example.com/data.json')
+export const unknown = (url: string) => fetch(url)
+export const popup = () => window.open('/help')
+export const beacon = () => navigator.sendBeacon('https://stats.example.com/b')

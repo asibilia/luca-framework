@@ -33,7 +33,7 @@ Per type: `presence` (default on), `cursors` (default off), `docs` (names; defau
 
 The declaration goes into the app's resource declaration (`defineResources({ liveRooms: LIVE_ROOMS })`), so everything else derives from it:
 
-- **Alchemy:** `uiKitApp` adds the `LiveRoom` Durable Object namespace (SQLite storage, class migration) and the connect rate limit.
+- **Alchemy:** `uiKitWorker` (and `uiKitApp`, built on it) adds the `LiveRoom` Durable Object namespace (SQLite storage, class migration) and the connect rate limit.
 - **Local workerd:** the Vite plugin and `ui-kit preview` write the same bindings into `.ui-kit/wrangler.json`; under `vite dev` the room runs in the kit's dev side Worker, with `/live/*` proxied to it. There is no hand-written wrangler file to drift.
 - **Server:** the room bindings are reached through `liveRoomsEnv({ decl, env })`, which throws naming the missing binding. They are not in the app's Effect `Bindings` service: only the Worker route and the room use them, outside Effect.
 - **Startup:** `createLiveRooms` throws if the hooks miss a declared type or name an undeclared type or doc; the hooks object is typed from the declaration, so a missing type is also a type error.

@@ -4,21 +4,46 @@
  * them.
  */
 
-/**
- * Third-party hosts a page may load scripts from and connect to. The kit's
- * default is Cloudflare Web Analytics only (the beacon script and where it
- * reports). An app lists any other host in one place (its server app's
- * `cspHosts`), and only with the owner's approval.
- */
-export interface CspHosts {
-    readonly script: readonly string[]
-    readonly connect: readonly string[]
-}
+import {
+    CSP_HOST_LISTS,
+    DEFAULT_SECURITY,
+    type CspHostList,
+    type CspHosts,
+    type SecurityTable,
+} from '../logic/security.ts'
 
-/** Cloudflare Web Analytics: the only third party by default. */
-export const DEFAULT_CSP_HOSTS: CspHosts = {
+export type { CspHosts } from '../logic/security.ts'
+
+/** Every host list, filled in. */
+export type ResolvedCspHosts = Required<CspHosts>
+
+/**
+ * Cloudflare Web Analytics (the beacon script and where it reports): the
+ * only third party by default. An app's `src/security.ts` lists any other
+ * host, added to these, and only with the owner's approval.
+ */
+export const DEFAULT_CSP_HOSTS: ResolvedCspHosts = {
     script: ['https://static.cloudflareinsights.com'],
     connect: ['https://cloudflareinsights.com'],
+    img: [],
+    style: [],
+    font: [],
+    frame: [],
+}
+
+/** The security table's host lists added to the kit defaults. */
+export function cspHostsOf(security: SecurityTable): ResolvedCspHosts {
+    const merged = (list: CspHostList) => [
+        ...new Set([
+            ...DEFAULT_CSP_HOSTS[list],
+            ...(security.cspHosts[list] ?? []),
+        ]),
+    ]
+    const hosts: Record<CspHostList, readonly string[]> = {
+        ...DEFAULT_CSP_HOSTS,
+    }
+    for (const list of CSP_HOST_LISTS) hosts[list] = merged(list)
+    return hosts
 }
 
 /** The asset file a prerendered path is written to (`/docs` → `docs.html`). */
@@ -48,16 +73,22 @@ export type InlinePolicy =
 /**
  * The CSP for one page. Never `'unsafe-inline'` for scripts. On SSR pages
  * `style-src` takes the nonce and `style-src-attr 'unsafe-inline'` allows
- * the UI kit's `style` attributes (BarChart widths), which nonces and
+ * the UI kit's `style` attributes (live cursor positions), which nonces and
  * hashes can't cover.
+ *
+ * `security` is the app's table (`src/security.ts`; default: the kit's):
+ * its host lists are added to the kit defaults, `wasm` adds
+ * `'wasm-unsafe-eval'` to `script-src` and `blobWorkers` adds `blob:` to
+ * `worker-src`.
  */
 export function contentSecurityPolicy({
     policy,
-    hosts = DEFAULT_CSP_HOSTS,
+    security = DEFAULT_SECURITY,
 }: {
     readonly policy: InlinePolicy
-    readonly hosts?: CspHosts
+    readonly security?: SecurityTable
 }): string {
+    const hosts = cspHostsOf(security)
     const scriptSources =
         policy._tag === 'Nonce'
             ? [`'nonce-${policy.nonce}'`]
@@ -65,22 +96,107 @@ export function contentSecurityPolicy({
     const styleDirectives =
         policy._tag === 'Nonce'
             ? [
-                  `style-src 'self' 'nonce-${policy.nonce}'`,
+                  [
+                      "style-src 'self'",
+                      `'nonce-${policy.nonce}'`,
+                      ...hosts.style,
+                  ].join(' '),
                   "style-src-attr 'unsafe-inline'",
               ]
-            : ["style-src 'self' 'unsafe-inline'"]
+            : [["style-src 'self' 'unsafe-inline'", ...hosts.style].join(' ')]
     return [
         "default-src 'self'",
         "base-uri 'none'",
         "object-src 'none'",
         "frame-ancestors 'none'",
         "form-action 'self'",
-        ["script-src 'self'", ...scriptSources, ...hosts.script].join(' '),
+        [
+            "script-src 'self'",
+            ...scriptSources,
+            ...(security.wasm ? ["'wasm-unsafe-eval'"] : []),
+            ...hosts.script,
+        ].join(' '),
         ...styleDirectives,
-        "img-src 'self' data:",
-        "font-src 'self'",
+        ["img-src 'self' data:", ...hosts.img].join(' '),
+        ["font-src 'self' data:", ...hosts.font].join(' '),
         ["connect-src 'self'", ...hosts.connect].join(' '),
+        ...(hosts.frame.length > 0
+            ? [["frame-src 'self'", ...hosts.frame].join(' ')]
+            : []),
+        security.blobWorkers ? "worker-src 'self' blob:" : "worker-src 'self'",
     ].join('; ')
+}
+
+/**
+ * The CSP for a worker script the browser-task table declares (its own
+ * `_headers` rule): its own scripts only, `'wasm-unsafe-eval'` when the
+ * worker compiles WebAssembly, and the app's `connect` hosts.
+ */
+export function workerScriptPolicy({
+    security = DEFAULT_SECURITY,
+    wasm,
+}: {
+    readonly security?: SecurityTable
+    readonly wasm: boolean
+}): string {
+    return [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        ["script-src 'self'", ...(wasm ? ["'wasm-unsafe-eval'"] : [])].join(
+            ' '
+        ),
+        ["connect-src 'self'", ...cspHostsOf(security).connect].join(' '),
+    ].join('; ')
+}
+
+/** Cloudflare's `_headers` limits (over the whole written file). */
+export const HEADERS_LIMITS = { lineLength: 2000, rules: 100 } as const
+
+/** A `_headers` rule's URL line: not indented, not blank, not a comment. */
+function isRuleLine(line: string): boolean {
+    return line.trim() !== '' && !/^\s/.test(line) && !line.startsWith('#')
+}
+
+/**
+ * Fails when the app's own `_headers` (Vite's copy of `public/_headers`)
+ * sets a `Content-Security-Policy`: the kit writes every CSP.
+ */
+export function checkAppHeaders(text: string): void {
+    for (const line of text.split('\n')) {
+        if (/^\s+content-security-policy\s*:/i.test(line)) {
+            throw new Error(
+                "The app's _headers sets a Content-Security-Policy. The kit writes every CSP; remove it and use src/security.ts."
+            )
+        }
+    }
+}
+
+/**
+ * Fails when the written `_headers` (`file`, as the message names it) goes
+ * over Cloudflare's limits: 2,000 characters a line, 100 rules.
+ */
+export function checkHeadersLimits({
+    text,
+    file,
+}: {
+    readonly text: string
+    readonly file: string
+}): void {
+    const lines = text.split('\n')
+    lines.forEach((line, i) => {
+        if (line.length > HEADERS_LIMITS.lineLength) {
+            throw new Error(
+                `${file}: line ${i + 1} is ${line.length} characters; Cloudflare's _headers limit is 2,000 characters a line.`
+            )
+        }
+    })
+    const rules = lines.filter(isRuleLine).length
+    if (rules > HEADERS_LIMITS.rules) {
+        throw new Error(
+            `${file}: ${rules} rules; Cloudflare's _headers limit is 100 rules.`
+        )
+    }
 }
 
 /**

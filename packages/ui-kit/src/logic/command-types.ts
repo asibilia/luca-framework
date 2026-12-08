@@ -56,7 +56,8 @@ export interface CommandContext<Msg> {
 
 /**
  * One handler per app Command tag. Kit Commands (`Refetch`, `StorageRead`,
- * `StorageWrite`, `ScrollToTop`) are run by the kit and need no handler.
+ * `StorageWrite`, `ScrollToTop`, `WriteClipboard`, `Focus`, ...) are run by
+ * the kit and need no handler.
  */
 export type CommandHandlers<Cmd extends Tagged, Msg> = {
     readonly [K in Exclude<Cmd, KitCommand>['_tag']]: (

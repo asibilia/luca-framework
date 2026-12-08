@@ -19,6 +19,17 @@ Tests:
 - `packages/ui-kit-demo/src/server/programs/planner.programs.test.ts`
 - `packages/ui-kit-demo/src/server/functions/planner.server.test.ts`
 
+## Upgrade explorer
+
+The upgrade explorer on the live demo page: ranking the best upgrade by expected gain (DPS gain times drop chance) in the browser, as the demo's browser task (`src/browser-tasks/live-demo-upgrade-rank.task.lazy.ts`, run with `runTask`), the rank states and the rank line.
+
+Reached by: the upgrade explorer island on `/`.
+
+Tests:
+
+- `packages/ui-kit-demo/src/models/live-demo-upgrade-explorer.model.test.ts`
+- `packages/ui-kit-demo/src/browser-tasks/live-demo-upgrade-rank.task.lazy.test.ts`
+
 ## Telemetry
 
 The sim telemetry panel: its mode and refetch model, and the telemetry program (typed `SimOverloaded`, input decoding, what an error and a defect send over the wire).
@@ -115,5 +126,6 @@ Reached by: `bun test packages/ui-kit-demo/tests`.
 Tests:
 
 - `packages/ui-kit-demo/tests/closed-kit.e2e.test.ts`
+- `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
 - `packages/ui-kit-demo/tests/client-bundle.e2e.test.ts`
-- `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts`
+- `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts` (also: the built `_headers` has a CSP rule, with `script-src 'self'`, for each browser-task worker script the demo builds)

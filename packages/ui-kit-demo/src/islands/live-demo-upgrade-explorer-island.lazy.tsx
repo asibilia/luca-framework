@@ -16,9 +16,11 @@ import {
     filteredCandidates,
     initialExplorerModel,
     PRIORITY_FILTERS,
+    rankLabel,
     selectionView,
     updateExplorer,
 } from '../models/live-demo-upgrade-explorer.model.ts'
+import { UpgradeGainChart } from '../views/live-demo-upgrade-gain-chart.tsx'
 
 export interface UpgradeExplorerIslandProps {
     readonly candidates: readonly UpgradeCandidate[]
@@ -113,6 +115,25 @@ export default function UpgradeExplorerIsland(
                     hint={selection().slotHint}
                 />
             </Grid>
+
+            <Stack direction="row" gap="sm" align="center">
+                <Button
+                    size="sm"
+                    onClick={() =>
+                        send({
+                            _tag: 'RankRequested',
+                            candidates: props.candidates,
+                        })
+                    }
+                >
+                    Rank by expected gain
+                </Button>
+                <Text variant="muted">{rankLabel(state())}</Text>
+            </Stack>
+
+            <UpgradeGainChart
+                candidates={filteredCandidates(state(), props.candidates)}
+            />
 
             <BarChart
                 max={selection().projectedDps + 80}

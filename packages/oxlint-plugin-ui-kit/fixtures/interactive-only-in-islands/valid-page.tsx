@@ -1,5 +1,5 @@
 import { Form, FormField, FormSubmit, Island, usePageModel } from "@alecsibilia/ui-kit/view";
-import { Button, Card, Text } from "@alecsibilia/ui-kit/ui";
+import { Button, Card, Popover, Text } from "@alecsibilia/ui-kit/ui";
 import { accountMutations } from "./account.mutations.ts";
 import { islands } from "./islands.ts";
 import { cartLabel, cartModel, formIdle } from "./page.model.ts";
@@ -11,6 +11,7 @@ export default function ShopPage() {
   return (
     <Card title={cartLabel(cart())}>
       <Text>Static content</Text>
+      <Popover label="Details"><Text>Works with JS off</Text></Popover>
       <Form mutation={accountMutations.rename} status={formIdle}>
         <FormField name="displayName" label="Name" />
         <FormSubmit>Save</FormSubmit>

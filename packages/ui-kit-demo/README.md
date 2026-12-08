@@ -1,13 +1,13 @@
 # @luca/ui-kit-demo
 
-The demo app for [`@alecsibilia/ui-kit`](../ui-kit/README.md): a gear planner on Cloudflare Workers that exists only to prove the kit. Every kit feature is used here at least once. Private; never published. Not deployed yet.
+The demo app for [`@alecsibilia/ui-kit`](../ui-kit/README.md): a gear planner on Cloudflare Workers that exists only to prove the kit. It uses most of the kit, `/ui/chart` and a browser task (`runTask`) among them. It doesn't use the newer form, file, popover, tooltip and drag parts, the file, clipboard and focus Commands, the `task` and `fileDrop` subscriptions, app components or `src/security.ts` yet; the kit's own tests (`renderHtml`, view probes) cover those. Private; never published. Not deployed yet.
 
 ## What each page proves
 
 | Page | What it shows |
 | --- | --- |
-| `/` (live demo) | A whole SSR page of static HTML with many islands hydrated in one pass. The character badge, control and overview islands share one page model; the planner and trace islands share another (the planner autosaves a draft to D1 through a mutation, and a save that loses a race rebases the user's edits onto the newer version). Telemetry is a shared, edge-cached read; the live feed is a Durable Object channel; the DPS chart (`interaction`) and upgrade explorer (`visible`) are lazy, client-only islands over server fallbacks. Page presence (`presence: true`) and the plan's presence badge. In the `"app"` client-navigation section. |
-| `/plans/:planId?tab=gear\|stats` | Typed path and search params; a page status probe (an unknown plan renders with status 404); a head refined from data (`<Head>`). The plan's live room: presence, live cursors over `<CursorSurface>`, collaborative notes (Yjs, saved to D1 by the room, read back through `<Query>`), and members with an invite that changes access (`changesAccess`). In the `"app"` section with `/`: the presence badge, the planner draft and the trace survive the swap. |
+| `/` (live demo) | A whole SSR page of static HTML with many islands hydrated in one pass. The character badge, control and overview islands share one page model; the planner and trace islands share another (the planner autosaves a draft to D1 through a mutation, and a save that loses a race rebases the user's edits onto the newer version). Telemetry is a shared, edge-cached read; the live feed is a Durable Object channel; the DPS chart (`interaction`) and upgrade explorer (`visible`) are lazy, client-only islands over server fallbacks. The upgrade explorer's fallback draws its DPS gain chart (`/ui/chart`) at zero JS from the saved candidates, and the island draws the same chart from its filter once it wakes; it also ranks the candidates with a browser task (`runTask`). Page presence (`presence: true`) and the plan's presence badge. In the `"app"` client-navigation section. |
+| `/plans/:planId?tab=gear\|stats` | Typed path and search params; a page status probe (an unknown plan renders with status 404); a head refined from data (`<Head>`). The Stats tab draws the saved loadout's DPS by slot as a `/ui/chart` bar chart inside the plan's `<Query ok>`: server HTML, no island JS. The plan's live room: presence, live cursors over `<CursorSurface>`, collaborative notes (Yjs, saved to D1 by the room, read back through `<Query>`), and members with an invite that changes access (`changesAccess`). In the `"app"` section with `/`: the presence badge, the planner draft and the trace survive the swap. |
 | `/architecture` | A prerendered page (hash CSP in `_headers`, `speculate: "prerender"`) with one workbench island, a nested lazy CodeMirror island, and a feedback mutation that writes to R2. Always a full load. |
 | `/sign-in`, `/account` | Kit sessions (the demo owns its `users` table and passes `lookupUser` / `onEnded`), `auth: "required"` redirects before render, forms that work with JS off (POST, 303, flash) and with JS, a rate-limited sign-in (`RateLimited`). Both in the `"account"` section: signing in swaps to the account page in place. |
 | any other path | The route table's `NotFound`: 404, `noindex`, no JS. |
@@ -27,7 +27,7 @@ From this folder:
 
 Local state lives in `.wrangler/state`; the generated local config and assembled migrations in `.ui-kit/`. Both are gitignored. Under `vite dev`, rate limits key every request as `local` (there is no `CF-Connecting-IP`).
 
-Deploy is `alchemy.run.ts` (`uiKitApp`), run by a deploy workflow only, never from `package.json`.
+Deploy is `alchemy.run.ts` (`uiKitApp`, PR previews only), run by a deploy workflow only, never from `package.json`.
 
 ## Layout
 
@@ -50,5 +50,5 @@ Features (the base names every file starts with) are listed in `.oxlintrc.json` 
 ## Tests
 
 - **Next to the code** (`bun test packages/ui-kit-demo` from the repo root): model stories (`src/models/*.model.test.ts`), programs with fake bindings (`src/server/programs/*.programs.test.ts`), the read cache policies, the room hooks, the resource declaration (its page room keys match the routes with `presence: true`), the feed channel and the server app.
-- **Build checks** (`*.e2e.test.ts`, the repo's `slow_test`): `tests/client-bundle.e2e.test.ts` (no Effect or `node:*` in client chunks; no island code, `?raw` sources or agent surface in the client entry), `tests/closed-kit.e2e.test.ts` (raw tags and raw server functions are type errors; no direct Solid imports), `tests/worker-entry.e2e.test.ts` (the built Worker's and dev server's not-found answers, `Server-Timing` stripped, the feed's Origin check).
+- **Build checks** (`*.e2e.test.ts`, the repo's `slow_test`): `tests/client-bundle.e2e.test.ts` (no Effect in client chunks but browser task chunks, no `node:*` in client chunks; no island code, `?raw` sources, agent surface or `/ui/chart` parts in the client entry), `tests/closed-kit.e2e.test.ts` (raw tags and raw server functions are type errors; no direct Solid imports), `tests/worker-entry.e2e.test.ts` (the built Worker's and dev server's not-found answers, `Server-Timing` stripped, the feed's Origin check).
 - **Browser check** (Playwright, not part of `bun test`): `bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts` against `bun run dev`, or with `TARGET=preview` against `bun run preview`. It checks client navigation: hydration parity after a swap, persistence, head, Back / Forward, both sections, and JS-off full loads. See [packages/ui-kit/docs/ui-kit-page-transitions.md](../ui-kit/docs/ui-kit-page-transitions.md).

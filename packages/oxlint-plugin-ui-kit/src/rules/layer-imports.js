@@ -31,7 +31,8 @@ import {
  * - **Kit subpaths** by name: a value import of a subpath the row does not
  *   list is reported; type-only kit imports are erased and allowed. The bare
  *   `@alecsibilia/ui-kit` has no entry and is always reported, as is a
- *   subpath the kit does not export.
+ *   subpath the kit does not export. A row may allow only some names of
+ *   a subpath (`components/` imports just `For` and `Match` from `/view`).
  *
  * Rows exist for every layer folder, the tables, the shell (`app.tsx`,
  * `document.tsx`), the entries, `src/server/` root files, `worker/` and
@@ -61,6 +62,21 @@ const targetLabel = (where) => {
     return fromLabel(where)
 }
 
+/** Does this static import name only `names` (type-only specifiers aside)? */
+const importsOnlyNames = (node, names) => {
+    const specifiers = node.specifiers ?? []
+    return (
+        node.type === 'ImportDeclaration' &&
+        specifiers.length > 0 &&
+        specifiers.every(
+            (s) =>
+                s.type === 'ImportSpecifier' &&
+                (s.importKind === 'type' ||
+                    names.includes(s.imported.name ?? s.imported.value))
+        )
+    )
+}
+
 const rowOf = (where) => {
     if (where.area === 'worker') return MATRIX.worker
     if (where.area === 'alchemy') return MATRIX.alchemy
@@ -83,6 +99,8 @@ export default {
             lazyOnly:
                 '{{from}} reaches another island only as a client-only chunk: `() => import("./x-island.lazy.tsx")` (a `.lazy` module).',
             kit: '{{from}} may not import `@alecsibilia/ui-kit/{{subpath}}`. {{from}} imports: {{allowed}}.',
+            kitNames:
+                '{{from}} imports only {{names}} from `@alecsibilia/ui-kit/{{subpath}}`. {{from}} imports: {{allowed}}.',
             bareKit:
                 '`@alecsibilia/ui-kit` has no bare entry: import the subpath for the layer (`/logic`, `/view`, `/ui`, `/server`, ...).',
             unknownKit:
@@ -120,7 +138,13 @@ export default {
                 /\/(?:jsx-runtime|jsx-dev-runtime|styles\.css)$/,
                 ''
             )
-            if (!kitAllowed.has(base)) report(node, 'kit', { subpath })
+            if (kitAllowed.has(base)) return
+            const names = row.kitNames?.[base]
+            if (names === undefined) return report(node, 'kit', { subpath })
+            if (!importsOnlyNames(node, names)) {
+                const list = names.map((n) => `\`${n}\``).join(' and ')
+                report(node, 'kitNames', { subpath, names: list })
+            }
         }
 
         const checkApp = (node, source) => {

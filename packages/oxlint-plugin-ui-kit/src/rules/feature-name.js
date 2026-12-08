@@ -21,13 +21,15 @@ import { filenameOf, moduleSourceVisitor } from '../ast.js'
  * with the preset: an app's root `rules` can't change a rule the preset
  * turns on in an override, but `settings` reach every rule. With no list
  * the rule reports nothing. `lib/` is exempt: it holds shared helpers and constant
- * data, not features, and imports nothing of the app's but `lib/`. Root
+ * data, not features, and imports nothing of the app's but `lib/`. So is
+ * `components/`: app components are shared parts (`gear-slot`). Root
  * tables, the shell, the entries and `src/server/` root files are not in a
  * feature either.
  */
 const PRIVATE_KINDS = new Set(['views', 'islands', 'commands'])
 const EXEMPT_LAYERS = new Set([
     'lib',
+    'components',
     'table',
     'shell',
     'entry',

@@ -3,29 +3,31 @@ import * as Alchemy from 'alchemy'
 import { Stage } from 'alchemy'
 import * as Effect from 'effect/Effect'
 
-import { liveRoomsBindings } from './live-rooms.ts'
-import { assembleMigrations } from './migrations.ts'
-import { PRODUCTION_STAGE, stageResourceNames } from './stage.ts'
-import { cronsOf, durableObjectsOf, rateLimitsOf } from './wrangler-config.ts'
+import { PRODUCTION_STAGE } from './stage.ts'
+import { uiKitWorker } from './worker.ts'
 
 import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 
 /**
  * An app's whole Alchemy stack from its resource declaration
- * (`src/resources.ts`): every D1 database (the sessions database gets the
- * kit's `sessions` migration before the app's), R2 bucket, rate limit,
- * Durable Object namespace, the live rooms' bindings, the crons (with the
- * sessions cleanup) and Workers Cache, then one Worker with all of them in
- * its `env`. Stages: `prod` (bare names, resources protected from removal)
- * and `pr-<n>` previews (suffixed names, destroyed on close).
+ * (`src/resources.ts`): a stack holding only the kit's Worker, made by
+ * `uiKitWorker` (every D1 database, the sessions database with the kit's
+ * `sessions` migration first, R2 bucket, rate limit, Durable Object
+ * namespace, live rooms, crons and Workers Cache), on `pr-<n>` preview
+ * stages (suffixed names, destroyed on close). An app that deploys `prod`,
+ * needs other Workers, its own D1/R2 or a custom domain owns its stack and
+ * calls `uiKitWorker` itself.
  *
- * Deploy (the deploy workflow only, never a package.json script):
- * `bun run build && bunx alchemy deploy --stage prod`. The Alchemy CLI runs
- * under Node: never `bunx --bun alchemy`.
+ * `uiKitApp` takes no `domain` or `workersDev`, and `workers.dev` is off on
+ * `prod`, so it deploys PR previews only (`--stage pr-<n>`): a `prod` deploy
+ * fails at once, saying so. To deploy `prod`, own the stack and call
+ * `uiKitWorker` with `domain` (or `workersDev: true`). Deploys run from the
+ * deploy workflow only, never a package.json script, and the Alchemy CLI
+ * runs under Node: never `bunx --bun alchemy`.
  *
  * @example
  * ```ts
- * // alchemy.run.ts
+ * // alchemy.run.ts (PR previews: `bunx alchemy deploy --stage pr-<n>`)
  * import { uiKitApp } from '@alecsibilia/ui-kit/alchemy'
  * import { resources } from './src/resources.ts'
  *
@@ -35,8 +37,8 @@ import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 export function uiKitApp({
     resources,
     appDir,
-    main = './dist/server/server.js',
-    assets = './dist/client',
+    main,
+    assets,
 }: {
     readonly resources: ResourcesDecl
     /** The app's folder (where its migrations are; `import.meta.dirname` in `alchemy.run.ts`). */
@@ -48,57 +50,20 @@ export function uiKitApp({
     if (problems.length > 0) {
         throw new Error(`uiKitApp: ${problems.join('; ')}`)
     }
-    const migrations = assembleMigrations({ appDir, resources })
     return Alchemy.Stack(
         resources.name,
         { providers: Cloudflare.providers(), state: Cloudflare.state() },
         Effect.gen(function* () {
-            const stage = yield* Stage
-            const production = stage === PRODUCTION_STAGE
-            const names = stageResourceNames({
-                name: resources.name,
-                d1: Object.keys(resources.d1 ?? {}),
-                r2: Object.keys(resources.r2 ?? {}),
-                stage,
-            })
-            const env: Cloudflare.WorkerBindingProps = {}
-            for (const binding of Object.keys(resources.d1 ?? {})) {
-                env[binding] = yield* Cloudflare.D1.Database(binding, {
-                    name: names.d1[binding] ?? binding,
-                    migrations: migrations[binding],
-                }).pipe(Alchemy.RemovalPolicy.protect(production))
+            if ((yield* Stage) === PRODUCTION_STAGE) {
+                throw new Error(
+                    'uiKitApp deploys PR previews only (--stage pr-<n>). To deploy prod, own the Alchemy.Stack and call uiKitWorker with domain (or workersDev: true).'
+                )
             }
-            for (const binding of Object.keys(resources.r2 ?? {})) {
-                env[binding] = yield* Cloudflare.R2.Bucket(binding, {
-                    name: names.r2[binding] ?? binding,
-                    // A non-empty bucket refuses to be destroyed without it.
-                    forceDestroy: !production,
-                }).pipe(Alchemy.RemovalPolicy.protect(production))
-            }
-            for (const [binding, className] of durableObjectsOf(resources)) {
-                env[binding] = Cloudflare.DurableObject(className)
-            }
-            for (const [name, decl] of rateLimitsOf(resources)) {
-                env[name] = Cloudflare.RateLimit(name, {
-                    namespaceId: decl.namespaceId,
-                    simple: { limit: decl.limit, period: decl.period },
-                })
-            }
-            if (resources.liveRooms) {
-                Object.assign(env, liveRoomsBindings(resources.liveRooms))
-            }
-            const worker = yield* Cloudflare.Worker('Worker', {
-                name: names.worker,
+            const { worker } = yield* uiKitWorker({
+                resources,
+                appDir,
                 main,
                 assets,
-                compatibility: {
-                    date: resources.compatibility.date,
-                    flags: [...resources.compatibility.flags],
-                },
-                workersDev: true,
-                ...(resources.readCache ? { cache: { enabled: true } } : {}),
-                crons: cronsOf(resources),
-                env,
             })
             return { url: worker.url }
         })

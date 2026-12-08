@@ -90,7 +90,7 @@ export function createWorker<R>({
         const html = await response.text()
         const csp = contentSecurityPolicy({
             policy: { _tag: 'Hashes', scriptHashes: await scriptHashes(html) },
-            hosts: app.cspHosts,
+            security: app.security,
         })
         return withHeaders({
             response: new Response(html, response),
@@ -142,7 +142,7 @@ export function createWorker<R>({
                         ...BASE_HEADERS,
                         'Content-Security-Policy': contentSecurityPolicy({
                             policy: { _tag: 'Nonce', nonce },
-                            hosts: app.cspHosts,
+                            security: app.security,
                         }),
                     },
                 })

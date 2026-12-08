@@ -4,14 +4,20 @@
  * gate step, and a step of the release before it publishes):
  *
  * 1. packs both packages with `bun pm pack` (or takes the tarballs given);
- * 2. makes a throwaway consumer project outside the repo and installs the
- *    tarballs there, with every peer dependency the kit names;
- * 3. imports every public subpath under Bun (with the kit's
+ * 2. fails if any third-party version the two packages pin exactly was
+ *    published less than 7 days ago (from the npm registry);
+ * 3. makes a throwaway consumer project outside the repo whose
+ *    `bunfig.toml` sets a 7-day `minimumReleaseAge` and excludes exactly
+ *    the two kit names, and installs the tarballs there, with every peer
+ *    dependency the kit names;
+ * 4. imports every public subpath under Bun (with the kit's
  *    `test/solid-preload`, which compiles its Solid JSX), and the Node-side
- *    tooling subpaths (`/alchemy`, `/vite`, `/build`) under Node;
- * 4. lints a view that breaks the rules with an `.oxlintrc.json` that
+ *    tooling subpaths (`/alchemy`, `/vite`, `/build`) under Node, and runs
+ *    a view probe that mounts and clicks a kit `/ui` part with `/test/view`
+ *    (`--conditions=browser` with the kit's `test/dom-preload`);
+ * 5. lints a view that breaks the rules with an `.oxlintrc.json` that
  *    `extends` the plugin's `recommended.json`, and expects the rules to fire;
- * 5. runs the installed `ui-kit advocate install` and expects the UI kit
+ * 6. runs the installed `ui-kit advocate install` and expects the UI kit
  *    advocate in the consumer's `.claude/agents/`.
  *
  * Usage: bun packages/ui-kit/scripts/check-install.ts [kit.tgz plugin.tgz]
@@ -35,6 +41,34 @@ const BAD_VIEW = `export function BadView(props: { items: string[] }) {
     return <div>{props.items.length > 0 ? 'some' : 'none'}</div>
 }
 `
+
+/** A tiny view on a kit `/ui` part, for the view probe below. */
+const PROBE_VIEW = `import { Button } from '@alecsibilia/ui-kit/ui'
+
+export function ProbeView(props: {
+    readonly state: { readonly count: number }
+    readonly send: (msg: { readonly _tag: 'Clicked' }) => void
+}) {
+    return <Button onClick={() => props.send({ _tag: 'Clicked' })}>Add one</Button>
+}
+`
+
+/**
+ * A view probe, run as an app runs one (`--conditions=browser` with the
+ * kit's `test/dom-preload`): it mounts the view, clicks the kit button and
+ * prints the Messages sent.
+ */
+const VIEW_PROBE = `import { renderView } from '@alecsibilia/ui-kit/test/view'
+
+import { ProbeView } from './probe-view.tsx'
+
+const view = renderView({ view: ProbeView, state: { count: 0 } })
+view.click('button', 'Add one')
+console.log(JSON.stringify({ sent: view.sent }))
+`
+
+/** What the view probe prints when the click reached `send`. */
+const VIEW_PROBE_OUT = JSON.stringify({ sent: [{ _tag: 'Clicked' }] })
 
 /**
  * The subpaths a consumer imports as modules: every `exports` key but the
@@ -86,6 +120,111 @@ export function consumerManifest({
             oxlint,
         },
     }
+}
+
+/** The two kit packages: the only names a consumer excludes from its age. */
+export const KIT_PACKAGES = [
+    '@alecsibilia/ui-kit',
+    '@alecsibilia/oxlint-plugin-ui-kit',
+]
+
+/** Bun's `minimumReleaseAge` the consumer installs under: 7 days. */
+export const RELEASE_AGE_SECONDS = 7 * 24 * 60 * 60
+
+/**
+ * The consumer's `bunfig.toml`: the kit's Solid preload, and a 7-day
+ * release age that excludes exactly the two kit packages, as the README
+ * tells an app to write it.
+ */
+export function consumerBunfig(): string {
+    const excludes = KIT_PACKAGES.map((name) => `"${name}"`).join(', ')
+    return [
+        'preload = ["@alecsibilia/ui-kit/test/solid-preload"]',
+        '',
+        '[install]',
+        `minimumReleaseAge = ${RELEASE_AGE_SECONDS}`,
+        `minimumReleaseAgeExcludes = [${excludes}]`,
+        '',
+    ].join('\n')
+}
+
+const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+
+/**
+ * The third-party versions a manifest pins exactly (`name@version`), from
+ * its dependencies and peers. Ranges and the kit's own names are left out.
+ *
+ * @example
+ * thirdPartyPins({ peerDependencies: { effect: '4.2.0', vite: '^8.4.1' } })
+ * // ['effect@4.2.0']
+ */
+export function thirdPartyPins(manifest: {
+    dependencies?: Readonly<Record<string, string>>
+    peerDependencies?: Readonly<Record<string, string>>
+}): string[] {
+    const pins = new Set<string>()
+    for (const deps of [manifest.dependencies, manifest.peerDependencies]) {
+        for (const [name, version] of Object.entries(deps ?? {})) {
+            if (KIT_PACKAGES.includes(name)) continue
+            if (!EXACT_VERSION.test(version)) continue
+            pins.add(`${name}@${version}`)
+        }
+    }
+    return [...pins]
+}
+
+/**
+ * The pins published less than 7 days before `now`, or with no known
+ * publish time.
+ *
+ * @example
+ * youngPins({ pins: ['a@1.0.0'], published: { 'a@1.0.0': '2026-12-06' },
+ *     now: new Date('2026-12-07') })
+ * // ['a@1.0.0']
+ */
+export function youngPins({
+    pins,
+    published,
+    now,
+}: {
+    pins: readonly string[]
+    published: Readonly<Record<string, string>>
+    now: Date
+}): string[] {
+    const cutoff = now.getTime() - RELEASE_AGE_SECONDS * 1000
+    return pins.filter((pin) => {
+        const time = published[pin]
+        if (time === undefined) return true
+        const at = Date.parse(time)
+        return Number.isNaN(at) || at > cutoff
+    })
+}
+
+/** Splits `name@version`, keeping a scope's leading `@` in the name. */
+function splitPin(pin: string): { name: string; version: string } {
+    const at = pin.lastIndexOf('@')
+    return { name: pin.slice(0, at), version: pin.slice(at + 1) }
+}
+
+/** Each pin's publish time, from the npm registry's `time` field. */
+async function publishTimes(
+    pins: readonly string[]
+): Promise<Record<string, string>> {
+    const published: Record<string, string> = {}
+    for (const pin of pins) {
+        const { name, version } = splitPin(pin)
+        const url = `https://registry.npmjs.org/${name.replace('/', '%2F')}`
+        const response = await fetch(url)
+        if (!response.ok) {
+            throw new Error(`${url}: ${response.status}`)
+        }
+        const body = (await response.json()) as {
+            time?: Record<string, string>
+        }
+        const time = body.time?.[version]
+        if (time !== undefined) published[pin] = time
+    }
+    return published
 }
 
 async function run({
@@ -152,6 +291,19 @@ async function check({ work, given }: { work: string; given: string[] }) {
     }
 
     const kit = await packedManifest({ tarball: kit_tarball, work })
+    const plugin = await packedManifest({ tarball: plugin_tarball, work })
+    const pins = [...new Set([kit, plugin].flatMap(thirdPartyPins))]
+    const young = youngPins({
+        pins,
+        published: await publishTimes(pins),
+        now: new Date(),
+    })
+    if (young.length > 0) {
+        throw new Error(
+            `the kit pins versions younger than 7 days, which an app with a 7-day minimumReleaseAge can't install: ${young.join(', ')}`
+        )
+    }
+    console.log(`${pins.length} third-party pins are older than 7 days`)
     const root = await Bun.file(join(REPO, 'package.json')).json()
     const consumer = join(work, 'consumer')
     await mkdir(join(consumer, 'src/views'), { recursive: true })
@@ -168,10 +320,7 @@ async function check({ work, given }: { work: string; given: string[] }) {
             4
         )
     )
-    await Bun.write(
-        join(consumer, 'bunfig.toml'),
-        'preload = ["@alecsibilia/ui-kit/test/solid-preload"]\n'
-    )
+    await Bun.write(join(consumer, 'bunfig.toml'), consumerBunfig())
     await Bun.write(
         join(consumer, '.oxlintrc.json'),
         JSON.stringify({
@@ -207,6 +356,28 @@ async function check({ work, given }: { work: string; given: string[] }) {
         })
         if (node.code !== 0)
             problems.push(`node can't import ${spec}:\n${node.out}`)
+    }
+    // Its own folder with an empty bunfig: the consumer's top-level
+    // `test/solid-preload` must not load (under `--conditions=browser` it is
+    // the node-only guard), just as an app's `[test]` preload doesn't.
+    const probeDir = join(consumer, 'view-probe')
+    await Bun.write(join(probeDir, 'bunfig.toml'), '')
+    await Bun.write(join(probeDir, 'probe-view.tsx'), PROBE_VIEW)
+    await Bun.write(join(probeDir, 'probe.view.probe.tsx'), VIEW_PROBE)
+    const viewProbe = await run({
+        cmd: [
+            process.execPath,
+            '--conditions=browser',
+            '--preload',
+            '@alecsibilia/ui-kit/test/dom-preload',
+            'probe.view.probe.tsx',
+        ],
+        cwd: probeDir,
+    })
+    if (viewProbe.code !== 0 || !viewProbe.out.includes(VIEW_PROBE_OUT)) {
+        problems.push(
+            `a view probe can't run with test/dom-preload and /test/view:\n${viewProbe.out}`
+        )
     }
     const lint = await run({
         cmd: [join(consumer, 'node_modules/.bin/oxlint'), 'src'],

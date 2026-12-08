@@ -12,11 +12,12 @@ A page is **static server HTML with islands**. The route table (`src/routes.ts`)
 | --- | --- | --- |
 | Model: `init` / `update` / Message, selectors | `models/*.model.ts` | Elm |
 | Commands and handlers (`ctx.mutate`, `debounce`, `cancel`, `send`), init Commands | `commands/*.commands.ts` | Elm `Cmd` |
-| Kit Commands: `refetch`, `navigate`, `readStorage` / `writeStorage`, `scrollToTop` | models | SolidStart `revalidate`, Elm `Browser.Navigation` |
+| Kit Commands: `refetch`, `navigate`, `readStorage` / `writeStorage`, `scrollToTop`, `writeClipboard`, `focus` (a kit part's `focusId`), `readFile`, `openFilePicker` (files stay in the browser; models hold a plain `DroppedFile`), `runTask` | models | SolidStart `revalidate`, Elm `Browser.Navigation` |
+| Browser tasks: `defineBrowserTasks` (name to `load` thunk, `workers`, `once`), `defineBrowserTask` (`/tasks`) | `browser-tasks.ts`, `browser-tasks/` | Web Workers behind Elm ports |
 | Query registry + `GET(...)` server function | `queries/`, `server/functions/` | SolidStart `query()` |
 | `<Query pending ok error>` | islands, pages | `createAsync` + `<Suspense>` |
 | Mutation registry: `run`, `invalidates`, `changesAccess` | `mutations/` | Remix `action` + revalidation |
-| `listen` (query outcome to Message) and `subscriptions` (`every`, `channel`, `presence`, `roomSaved`) | models | TanStack `onSuccess`, Elm `subscriptions` |
+| `listen` (query outcome to Message) and `subscriptions` (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`) | models | TanStack `onSuccess`, Elm `subscriptions` |
 | Route table: `:params`, `search`, `render`, `ssr`, `auth`, `head`, `navigation`, `speculate`, `presence`, `lazyPage` | `routes.ts` | React Router config |
 | Island table (`defineIslands`: name to `wake` + lazy import) and `<Island>` | `islands.ts`, pages | Astro islands |
 | Page models: `definePageModel({ name, persist?, init: ({ url }) => ..., update, ... })`, `usePageModel` | `page-models/` | Foldkit's one app model |
@@ -28,8 +29,9 @@ A page is **static server HTML with islands**. The route table (`src/routes.ts`)
 | Live rooms: typed room refs, `presence` / `roomSaved`, `<LiveCursors>`, `<CollabText>` | `live-rooms.ts`, models, islands | Liveblocks, PartyKit, Phoenix Presence |
 | Agent actions (draft): `agentActions(...)` + `<AgentActions>` | models, islands | WebMCP `registerTool` |
 | The closed UI kit, lint rules, tsc probes | everywhere | design-system-only codebases, `eslint-plugin-solid` |
+| App components: an app's own styled view parts on plain HTML and SVG (`/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`, `class` over token variables, no `style`) | `components/` (for views, islands, pages) | a design system's local components |
 
-Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worker/index.ts` (`createWorker`), `worker/server-app.ts` (`defineServerApp`), `vite.config.ts` (`uiKit`), `alchemy.run.ts` (`uiKitApp`). See the [kit README](../README.md).
+Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worker/index.ts` (`createWorker`), `worker/server-app.ts` (`defineServerApp`), `vite.config.ts` (`uiKit`), `alchemy.run.ts` (`uiKitWorker`). See the [kit README](../README.md).
 
 ## One obvious way, task by task
 
@@ -44,9 +46,11 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | Static vs per-request page | `render: "prerender" \| "ssr"`; for SSR, `ssr: "whole"` (default) or `"stream"`. |
 | Head, share card, JSON-LD | `head` on the route (data, or a function of params); `<Head>` inside the page's `<Query ok>` for data-dependent parts. |
 | Sitemap, robots | From the table at build (`ui-kit seo-files`); param routes need a provider in `sitemap-sources.ts`. |
+| A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
-| Third-party widget | An island, plus an owner-approved host in `defineServerApp({ cspHosts })`. |
+| Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts` (its `workers` are `browser-tasks/<name>.worker.ts` scripts, each given its own CSP), and `runTask({ task, input, key, toMessage })` from `update`. A long run with progress is the `task({ task, input, key, onProgress, toMessage })` subscription, keyed by a run id: leaving the running state aborts it; progress is coalesced (newest value, at most one Message a frame, ten a second). |
+| Third-party widget | An island whose script loads in a browser task with `once: 'document'`. The module sets the script's config (never an inline script) and registers its page hook on `window`'s `kit:page-load` event: later runs return the first result, so only that hook sees a client-navigated page. Plus an owner-approved `cspHosts` entry in `src/security.ts`. |
 
 ## Data flow
 
@@ -99,6 +103,8 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 
 **Late hydration is impossible through the kit.** The wake lives in the island table (a hydrated entry has no lazy wake), each hydration pass runs once, and `<Island of>` throws inside another island. A client navigation runs exactly one more pass per page, over freshly parsed DOM ([page transitions](ui-kit-page-transitions.md)).
 
+**Charts** (`/ui/chart`): saved or public data renders through `<Query ok>` at zero JS. A draft, personal or interactive chart is a `wake: 'visible'` lazy island; its fallback is that chart from saved data, its props JSON series.
+
 ## Page models
 
 - **One instance per page.** The page's scope maps each definition to its instance. The first `usePageModel(def)` creates it in a detached root (`pm-<name>`), so whichever island asks first, it costs that island no hydration ids.
@@ -113,7 +119,7 @@ Full page loads by default: links are plain `<a href>`, the `navigate` Command i
 
 ## Hosting and costs
 
-Measured in the spike on local workerd (not the edge: read them as estimates against the budget, not billed figures). Re-measure with `ui-kit measure-cpu`.
+Measured in the spike on local workerd (not the edge: estimates against the budget, not bills). Re-measure with `ui-kit measure-cpu`.
 
 | Cost | Driven by | Spike numbers |
 | --- | --- | --- |

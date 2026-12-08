@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
@@ -29,6 +30,47 @@ interface Probe {
         readonly canonical: boolean
         readonly inHead: boolean
     }
+}
+
+/** The text of every `.js` file under `dir`. */
+function filesUnder(dir: string): string[] {
+    if (!existsSync(dir)) return []
+    return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter((f) => f.endsWith('.js'))
+        .map((f) => readFileSync(join(dir, f), 'utf8'))
+}
+
+const IMPORT_LINE = /^\s*(?:import|export)\b.*\bfrom\b/
+const LONG_STRING = /'([^'\\]{12,})'/g
+
+/**
+ * Markers of the demo's browser task code: the string literals of 12 or
+ * more characters in `src/browser-tasks/*.task.lazy.ts` (import
+ * specifiers left out).
+ */
+function taskMarkers(): string[] {
+    const dir = join(appDir, 'src', 'browser-tasks')
+    if (!existsSync(dir)) return []
+    const lines = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter((f) => f.endsWith('.task.lazy.ts'))
+        .flatMap((f) => readFileSync(join(dir, f), 'utf8').split('\n'))
+    return lines
+        .filter((line) => !IMPORT_LINE.test(line))
+        .flatMap((line) => [...line.matchAll(LONG_STRING)])
+        .map((m) => m[1] ?? '')
+}
+
+/** `_headers` rules: each path line with the header lines under it. */
+function headerRules(
+    text: string
+): Array<{ readonly path: string; readonly headers: string[] }> {
+    const rules: Array<{ path: string; headers: string[] }> = []
+    for (const line of text.split('\n')) {
+        if (line.trim() === '') continue
+        if (!line.startsWith(' ')) rules.push({ path: line, headers: [] })
+        else rules.at(-1)?.headers.push(line.trim())
+    }
+    return rules
 }
 
 let results: Record<string, Probe> & { feedOpened: string[] }
@@ -152,6 +194,51 @@ describe('built Worker: not-found, headers, feed origin', () => {
             )
         }
         expect(results.serverFunction?.status).toBe(404)
+    })
+
+    it('the server bundle holds no browser task code', () => {
+        const markers = taskMarkers()
+        expect(markers.length).toBeGreaterThan(0)
+        const client = filesUnder(join(appDir, 'dist/client'))
+        const server = filesUnder(join(appDir, 'dist/server'))
+        const inClient = (m: string) => client.some((code) => code.includes(m))
+        const inServer = (m: string) => server.some((code) => code.includes(m))
+        // Each marker is real task code: it ships in a client chunk...
+        expect(markers.filter((m) => !inClient(m))).toEqual([])
+        // ...and never in the Worker.
+        expect(markers.filter(inServer)).toEqual([])
+    })
+
+    it("writes each browser-task worker script's own CSP rule, with script-src 'self', for the file the client loads", async () => {
+        const workerSources = readdirSync(
+            join(appDir, 'src', 'browser-tasks')
+        ).filter((f) => f.endsWith('.worker.ts'))
+        expect(workerSources.length).toBeGreaterThan(0)
+        const headers = await Bun.file(
+            join(appDir, 'dist/client/_headers')
+        ).text()
+        // A rule for one built script (not the `/assets/*` glob).
+        const scriptRules = headerRules(headers).filter((rule) =>
+            /^\/assets\/[^*\s]+\.js$/.test(rule.path)
+        )
+        expect(scriptRules).toHaveLength(workerSources.length)
+        const assets = join(appDir, 'dist/client/assets')
+        const chunkNames = readdirSync(assets).filter((f) => f.endsWith('.js'))
+        for (const rule of scriptRules) {
+            const file = rule.path.slice('/assets/'.length)
+            expect(chunkNames).toContain(file)
+            const csp = rule.headers.find((h) =>
+                h.startsWith('Content-Security-Policy: ')
+            )
+            expect(csp).toContain("script-src 'self'")
+            // It is the script a task starts: another client chunk names it.
+            const loaders = chunkNames
+                .filter((name) => name !== file)
+                .filter((name) =>
+                    readFileSync(join(assets, name), 'utf8').includes(file)
+                )
+            expect(loaders.length).toBeGreaterThan(0)
+        }
     })
 
     it("strips Solid's Server-Timing (server function ids) in production", () => {

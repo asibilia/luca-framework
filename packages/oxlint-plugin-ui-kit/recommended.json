@@ -15,6 +15,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -46,6 +47,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -64,8 +66,24 @@
                 "ui-kit/persist-in-client-section": "warn",
                 "ui-kit/no-late-hydration": "error",
                 "ui-kit/live-room-authorize": "error",
-                "ui-kit/no-raw-websocket": "error"
+                "ui-kit/no-raw-websocket": "error",
+                "ui-kit/html-jsx-only-in-components": "error"
             }
+        },
+        {
+            "files": [
+                "**/src/components/**/*.tsx"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.tsx",
+                "**/*.check.tsx",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "plugins": [
+                "jsx-a11y"
+            ]
         },
         {
             "files": [
@@ -79,6 +97,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -96,6 +115,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -117,6 +137,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -136,6 +157,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"
@@ -159,8 +181,24 @@
         },
         {
             "files": [
+                "**/src/browser-tasks/**/*.ts"
+            ],
+            "excludeFiles": [
+                "**/node_modules/**",
+                "**/*.test.ts",
+                "**/*.probe.ts",
+                "**/tests/**",
+                "**/fixtures/**"
+            ],
+            "rules": {
+                "ui-kit/browser-task-no-server": "error"
+            }
+        },
+        {
+            "files": [
                 "**/src/routes.ts",
-                "**/src/islands.ts"
+                "**/src/islands.ts",
+                "**/src/browser-tasks.ts"
             ],
             "excludeFiles": [
                 "**/node_modules/**"
@@ -178,6 +216,7 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.probe.ts",
+                "**/*.probe.tsx",
                 "**/*.check.tsx",
                 "**/tests/**",
                 "**/fixtures/**"

@@ -27,6 +27,9 @@
  *   development and logs (keeping the first) in production.
  */
 
+import type { TaskSubscription } from './browser-tasks.ts'
+import type { FileDropSubscription } from './file-commands.ts'
+
 import type {
     Peer,
     RoomAccess,
@@ -104,6 +107,8 @@ export type Subscription<Msg> =
     | EverySubscription<Msg>
     | ChannelSubscription<Msg>
     | RoomSubscription<Msg>
+    | FileDropSubscription<Msg>
+    | TaskSubscription<Msg>
 
 /**
  * Who is in a room, as a model sees it (`presence({ room, toMessage })`).

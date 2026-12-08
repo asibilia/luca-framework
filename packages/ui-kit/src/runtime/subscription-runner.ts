@@ -1,6 +1,10 @@
+import { acceptsFile, listenForDrops } from './browser-files.ts'
+import { runBrowserTask } from './browser-tasks.ts'
 import type { RoomHub } from './room-hub.ts'
 
+import type { TaskSubscription } from '../logic/browser-tasks.ts'
 import { IS_DEV } from '../logic/dev.ts'
+import type { FileDropSubscription } from '../logic/file-commands.ts'
 import type {
     ChannelStatus,
     ChannelSubscription,
@@ -40,6 +44,12 @@ export interface SubscriptionRunnerDeps {
      * Room subscriptions without one log an error and do nothing.
      */
     readonly rooms?: () => RoomHub
+    /**
+     * Schedules `fn` on the next animation frame (task progress). Defaults
+     * to `requestAnimationFrame`, or a 16 ms `setTimeout` without one.
+     */
+    readonly requestFrame?: (fn: () => void) => unknown
+    readonly cancelFrame?: (handle: unknown) => void
 }
 
 export interface SubscriptionRunner<Msg> {
@@ -57,6 +67,8 @@ export const RECONNECT_MAX_MS = 30_000
  * to the cap instead of being retried every second forever.
  */
 export const STABLE_OPEN_MS = 10_000
+/** A task's progress Messages are at least this far apart (ten a second at most). */
+export const TASK_PROGRESS_MIN_MS = 100
 
 /**
  * "Equal jitter": half the step fixed, half random, so many tabs dropped by
@@ -93,6 +105,17 @@ function browserDeps(rooms?: () => RoomHub): SubscriptionRunnerDeps {
             globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
         now: () => Date.now(),
         random: () => Math.random(),
+        ...(typeof requestAnimationFrame === 'function' ? frameDeps() : {}),
+    }
+}
+
+function frameDeps(): Pick<
+    SubscriptionRunnerDeps,
+    'requestFrame' | 'cancelFrame'
+> {
+    return {
+        requestFrame: (fn) => requestAnimationFrame(() => fn()),
+        cancelFrame: (h) => cancelAnimationFrame(h as number),
     }
 }
 
@@ -171,6 +194,92 @@ export function createSubscriptionRunner<Msg>({
         return () => {
             stopped = true
             handle.release()
+        }
+    }
+
+    /** Rides the page's one shared window drop listener. */
+    const startFileDrop = (entry: { current: Subscription<Msg> }) => {
+        let stopped = false
+        const stopListening = listenForDrops((file, share) => {
+            const latest = entry.current as FileDropSubscription<Msg>
+            if (stopped || !acceptsFile({ accept: latest.accept, file })) return
+            send(latest.toMessage(share()))
+        })
+        return () => {
+            stopped = true
+            stopListening()
+        }
+    }
+
+    const requestFrame =
+        deps.requestFrame ?? ((fn: () => void) => deps.setTimeout(fn, 16))
+    const cancelFrame = deps.cancelFrame ?? deps.clearTimeout
+
+    /**
+     * Runs a long browser task. Progress is held as the newest value and
+     * sent on an animation frame, no sooner than `TASK_PROGRESS_MIN_MS`
+     * after the last one; a pending value is flushed before the result.
+     * Stopping aborts the run (the task shuts its workers down on the
+     * signal) and drops anything it would still deliver.
+     */
+    const startTask = (
+        entry: { current: Subscription<Msg> },
+        sub: TaskSubscription<Msg>
+    ) => {
+        const controller = new AbortController()
+        let stopped = false
+        let pending: { readonly value: unknown } | undefined
+        let frameHandle: unknown
+        let lastSentAt = Number.NEGATIVE_INFINITY
+        const latest = () => entry.current as TaskSubscription<Msg>
+        const sendProgress = () => {
+            const value = pending
+            pending = undefined
+            const toMsg = latest().onProgress
+            if (value === undefined || !toMsg) return
+            lastSentAt = deps.now()
+            send(toMsg(value.value))
+        }
+        const onFrame = () => {
+            frameHandle = undefined
+            if (stopped || pending === undefined) return
+            if (deps.now() - lastSentAt < TASK_PROGRESS_MIN_MS) {
+                frameHandle = requestFrame(onFrame)
+                return
+            }
+            sendProgress()
+        }
+        const progress = (value: unknown) => {
+            if (stopped) return
+            pending = { value }
+            if (frameHandle !== undefined) return
+            frameHandle = requestFrame(onFrame)
+        }
+        const cancelPendingFrame = () => {
+            if (frameHandle !== undefined) cancelFrame(frameHandle)
+            frameHandle = undefined
+        }
+        void runBrowserTask({
+            task: sub.task,
+            input: sub.input,
+            signal: controller.signal,
+            progress,
+        }).then((result) => {
+            if (stopped) return
+            cancelPendingFrame()
+            sendProgress()
+            // The progress Message may have stopped this run (its model left
+            // the running state or changed the key); a stopped run sends nothing.
+            if (stopped) return
+            stopped = true
+            send(latest().toMessage(result))
+        })
+        return () => {
+            const wasRunning = !stopped
+            stopped = true
+            pending = undefined
+            cancelPendingFrame()
+            if (wasRunning) controller.abort()
         }
     }
 
@@ -280,7 +389,11 @@ export function createSubscriptionRunner<Msg>({
                 ? startEvery(entry, sub)
                 : sub._tag === 'Room'
                   ? startRoom(entry, sub)
-                  : startChannel(entry, sub)
+                  : sub._tag === 'FileDrop'
+                    ? startFileDrop(entry)
+                    : sub._tag === 'Task'
+                      ? startTask(entry, sub)
+                      : startChannel(entry, sub)
     }
 
     return {

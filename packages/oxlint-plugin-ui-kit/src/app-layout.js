@@ -16,9 +16,14 @@ export const KIT_SUBPATHS = new Set([
     'ui',
     'ui/jsx-runtime',
     'ui/jsx-dev-runtime',
+    'ui/html',
+    'ui/html/jsx-runtime',
+    'ui/html/jsx-dev-runtime',
     'ui/styles.css',
+    'ui/chart',
     'ui/code-editor',
     'ui/collab-text',
+    'tasks',
     'client',
     'render',
     'server',
@@ -56,10 +61,20 @@ export const SRC_FOLDERS = new Set([
     'page-models',
     'queries',
     'mutations',
+    'components',
     'views',
     'islands',
     'pages',
+    'browser-tasks',
 ])
+
+/** The kit's JSX source for app components (`src/components/` only). */
+export const HTML_JSX_SOURCE = `${KIT}/ui/html`
+
+/** Is `source` the `/ui/html` JSX source or its runtime? */
+export const isHtmlJsxSource = (source) =>
+    typeof source === 'string' &&
+    (source === HTML_JSX_SOURCE || source.startsWith(`${HTML_JSX_SOURCE}/`))
 
 /** Layer folders under `src/server/`. */
 export const SERVER_FOLDERS = new Set(['functions', 'programs', 'services'])
@@ -70,8 +85,10 @@ export const TABLES = new Set([
     'islands',
     'live-rooms',
     'resources',
+    'security',
     'site',
     'sitemap-sources',
+    'browser-tasks',
 ])
 
 /** Other allowed root files in `src/`, with their kind. */
@@ -111,8 +128,13 @@ export const isTestFile = (filename) => {
     )
 }
 
-/** Strips a test marker (`x.model.test.ts` -> `x.model`), else undefined. */
+/**
+ * Strips a test marker (`x.model.test.ts` -> `x.model`), else undefined.
+ * A view probe (`x.view.probe.tsx`) tests the view `x.tsx`, so it gives `x`.
+ */
 export const stripTestMarker = (base) => {
+    const viewProbe = /^(.*)\.view\.probe\.tsx$/.exec(base)
+    if (viewProbe) return viewProbe[1]
     const match = /^(.*)\.(?:test|e2e\.test|probe|check)\.[cm]?[jt]sx?$/.exec(
         base
     )

@@ -14,21 +14,26 @@ import { filenameOf } from '../ast.js'
  * file under the app's `src/` (the nearest `src/` in its path) is:
  *
  * - a root table (`routes.ts`, `islands.ts`, `live-rooms.ts`,
- *   `resources.ts`, `site.ts`, `sitemap-sources.ts`) or an allowed root file
+ *   `resources.ts`, `security.ts`, `site.ts`, `sitemap-sources.ts`,
+ *   `browser-tasks.ts`) or an allowed root file
  *   (`app.tsx`, `document.tsx`, `entry-client.tsx`, `entry-server.tsx`,
  *   `env.d.ts`); or `src/server/layer.ts`, `room-hooks.ts`, `bindings.ts`;
  * - or in a layer folder whose suffix it carries: `lib/` plain `.ts` (or
  *   `.lazy.ts`), `schemas/` `.schema.ts`, `models/` `.model.ts`,
  *   `commands/` `.commands.ts`, `page-models/` `.page-model.ts`,
- *   `queries/` `.queries.ts`, `mutations/` `.mutations.ts`, `views/` plain
- *   `.tsx`, `islands/` `-island.tsx` / `-island.lazy.tsx` (or `.lazy.ts`),
- *   `pages/` `-page.tsx`, `server/functions/` `.server.ts`,
+ *   `queries/` `.queries.ts`, `mutations/` `.mutations.ts`, `components/`
+ *   `.component.tsx` (app components), `views/` plain `.tsx`, `islands/`
+ *   `-island.tsx` / `-island.lazy.tsx` (or `.lazy.ts`), `pages/`
+ *   `-page.tsx`, `browser-tasks/` `.task.lazy.ts` (or `.worker.ts`),
+ *   `server/functions/`
+ *   `.server.ts`,
  *   `server/programs/` `.programs.ts`, `server/services/` `.services.ts`.
  *
  * Names are kebab-case. Folders are flat, or hold one level of feature
  * subfolders (`views/planner/`). Tests, probes and type checks
- * (`x.model.test.ts`, `x.probe.ts`, `x.check.tsx`) sit next to the code:
- * with the test marker taken off, the name must fit the folder. Anything in
+ * (`x.model.test.ts`, `x.probe.ts`, `x.check.tsx`, and a view probe
+ * `x.view.probe.tsx` beside the view `x.tsx`) sit next to the code: with
+ * the test marker taken off, the name must fit the folder. Anything in
  * a `fixtures/` or `tests/` folder is skipped. Path only: cheap and robust.
  */
 const NAME = '[a-z0-9]+(?:-[a-z0-9]+)*'
@@ -49,12 +54,17 @@ const FOLDERS = {
     ],
     queries: [new RegExp(`^${NAME}\\.queries\\.ts$`), '`.queries.ts`'],
     mutations: [new RegExp(`^${NAME}\\.mutations\\.ts$`), '`.mutations.ts`'],
+    components: [new RegExp(`^${NAME}\\.component\\.tsx$`), '`.component.tsx`'],
     views: [new RegExp(`^${NAME}\\.tsx$`), 'plain `.tsx`'],
     islands: [
         new RegExp(`^${NAME}-island(?:\\.lazy)?\\.tsx$|^${NAME}\\.lazy\\.ts$`),
         '`-island.tsx` (hydrated), `-island.lazy.tsx` (client-only) or `.lazy.ts`',
     ],
     pages: [new RegExp(`^${NAME}-page\\.tsx$`), '`-page.tsx`'],
+    'browser-tasks': [
+        new RegExp(`^${NAME}\\.(?:task\\.lazy|worker)\\.ts$`),
+        '`.task.lazy.ts` (or `.worker.ts`, a worker script a task starts)',
+    ],
     'server/functions': [new RegExp(`^${NAME}\\.server\\.ts$`), '`.server.ts`'],
     'server/programs': [
         new RegExp(`^${NAME}\\.programs\\.ts$`),
@@ -102,7 +112,7 @@ export default {
         },
         messages: {
             unknownFolder:
-                '`src/{{folder}}/` is not a layer folder. App code goes in `lib/`, `schemas/`, `models/`, `commands/`, `page-models/`, `queries/`, `mutations/`, `views/`, `islands/`, `pages/` or `server/{functions,programs,services}/`.',
+                '`src/{{folder}}/` is not a layer folder. App code goes in `lib/`, `schemas/`, `models/`, `commands/`, `page-models/`, `queries/`, `mutations/`, `components/`, `views/`, `islands/`, `pages/`, `browser-tasks/` or `server/{functions,programs,services}/`.',
             unknownRootFile:
                 '`{{name}}` is not an allowed file at the root of `{{where}}`. Allowed: {{allowed}}.',
             suffix: '`{{name}}` is in `{{layer}}/`, whose files are {{expected}}.',

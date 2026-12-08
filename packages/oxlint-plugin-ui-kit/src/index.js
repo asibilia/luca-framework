@@ -4,12 +4,14 @@
 // @foldkit/oxlint-plugin. Wire with oxlint
 // `jsPlugins: [{ "name": "ui-kit", "specifier": "@alecsibilia/oxlint-plugin-ui-kit" }]`,
 // or extend the preset `recommended.json`.
+import browserTaskNoServer from './rules/browser-task-no-server.js'
 import clientOnlyDynamicImport from './rules/client-only-dynamic-import.js'
 import componentBodyBindingsOnly from './rules/component-body-bindings-only.js'
 import featureName from './rules/feature-name.js'
 import featureWiring from './rules/feature-wiring.js'
 import forRequiresKeyed from './rules/for-requires-keyed.js'
 import formMutationFromRegistry from './rules/form-mutation-from-registry.js'
+import htmlJsxOnlyInComponents from './rules/html-jsx-only-in-components.js'
 import interactiveOnlyInIslands from './rules/interactive-only-in-islands.js'
 import islandPersist from './rules/island-persist.js'
 import islandPropsJson from './rules/island-props-json.js'
@@ -49,12 +51,14 @@ import useServerDecodesInput from './rules/use-server-decodes-input.js'
 import writesOnlyViaMutations from './rules/writes-only-via-mutations.js'
 
 export const rules = {
+    'browser-task-no-server': browserTaskNoServer,
     'client-only-dynamic-import': clientOnlyDynamicImport,
     'component-body-bindings-only': componentBodyBindingsOnly,
     'feature-name': featureName,
     'feature-wiring': featureWiring,
     'for-requires-keyed': forRequiresKeyed,
     'form-mutation-from-registry': formMutationFromRegistry,
+    'html-jsx-only-in-components': htmlJsxOnlyInComponents,
     'interactive-only-in-islands': interactiveOnlyInIslands,
     'island-persist': islandPersist,
     'island-props-json': islandPropsJson,

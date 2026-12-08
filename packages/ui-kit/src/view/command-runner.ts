@@ -13,7 +13,9 @@ import {
     UNEXPECTED_QUERY_MESSAGE,
     type UnexpectedQueryError,
 } from '../logic/query-types.ts'
-import { err, type Tagged } from '../logic/result.ts'
+import { err, ok, type Tagged } from '../logic/result.ts'
+import { pickFile, readKeptFile } from '../runtime/browser-files.ts'
+import { runBrowserTask } from '../runtime/browser-tasks.ts'
 import type { KitScope } from '../runtime/query-scope.ts'
 
 export type {
@@ -161,6 +163,32 @@ function writeStorageKey(key: string, value: string | null): void {
     }
 }
 
+/** Called straight from the click's Command run: no `await` before it. */
+function writeClipboardText(text: string): Promise<void> {
+    const clipboard =
+        typeof navigator === 'undefined' ? undefined : navigator.clipboard
+    if (!clipboard) {
+        return Promise.reject(new Error('This browser has no clipboard.'))
+    }
+    return clipboard.writeText(text)
+}
+
+function refusalMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error)
+}
+
+/** Focuses the part rendered with `data-focus-id={id}`, or warns. */
+function focusPart(id: string): void {
+    const target = document.querySelector(
+        `[data-focus-id=${JSON.stringify(id)}]`
+    ) as { focus?: () => void } | null
+    if (!target || typeof target.focus !== 'function') {
+        console.warn(`[Focus] no part has focusId "${id}".`)
+        return
+    }
+    target.focus()
+}
+
 /**
  * The Command runner. Async work runs as plain promises (never inside a
  * Solid `action`), so the model's writes commit immediately: the model's
@@ -173,6 +201,8 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
     scope: KitScope | null
 ) {
     const timeouts = new Map<string, ReturnType<typeof setTimeout>>()
+    // In-flight `RunTask`s by key: a reused key aborts the older run.
+    const tasks = new Map<string, AbortController>()
     let disposed = false
 
     const cancel = (key: string) => {
@@ -187,6 +217,8 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
         disposed = true
         for (const t of timeouts.values()) clearTimeout(t)
         timeouts.clear()
+        for (const controller of tasks.values()) controller.abort()
+        tasks.clear()
     }
 
     if (getOwner()) {
@@ -286,6 +318,70 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
         Navigate: (cmd) => {
             if (isServer) return
             navigateTo(cmd)
+        },
+        WriteClipboard: (cmd) => {
+            if (isServer || typeof window === 'undefined') return
+            settle(
+                'WriteClipboard',
+                () => writeClipboardText(cmd.text),
+                () => sendIfLive(cmd.toMessage(ok(undefined))),
+                (error) =>
+                    sendIfLive(
+                        cmd.toMessage(
+                            err({
+                                _tag: 'ClipboardRefused',
+                                message: refusalMessage(error),
+                            })
+                        )
+                    )
+            )
+        },
+        Focus: (cmd) => {
+            if (isServer || typeof document === 'undefined') return
+            // After the batch commits (see invalidateAfterCommit), so a part
+            // this same update shows is in the DOM when focus looks for it.
+            queueMicrotask(() => {
+                if (!disposed) focusPart(cmd.id)
+            })
+        },
+        ReadFile: (cmd) => {
+            if (isServer) return
+            settle(
+                'ReadFile',
+                () => readKeptFile(cmd),
+                (result) => sendIfLive(cmd.toMessage(result)),
+                () => sendIfLive(cmd.toMessage(err({ _tag: 'FileUnreadable' })))
+            )
+        },
+        OpenFilePicker: (cmd) => {
+            if (isServer || typeof document === 'undefined') return
+            pickFile({
+                accept: cmd.accept,
+                onPick: (file) => sendIfLive(cmd.toMessage(file)),
+            })
+        },
+        RunTask: (cmd) => {
+            if (isServer) return
+            tasks.get(cmd.key)?.abort()
+            const controller = new AbortController()
+            tasks.set(cmd.key, controller)
+            const label = `task:${cmd.task.name}`
+            settle(
+                label,
+                () =>
+                    runBrowserTask({
+                        task: cmd.task,
+                        input: cmd.input,
+                        signal: controller.signal,
+                    }),
+                (result) => {
+                    if (tasks.get(cmd.key) === controller) tasks.delete(cmd.key)
+                    // An aborted run (a newer key, or the model went away) sends nothing.
+                    if (controller.signal.aborted || disposed) return
+                    send(cmd.toMessage(result))
+                },
+                (error) => console.error(`[${label}] result handler:`, error)
+            )
         },
     }
 

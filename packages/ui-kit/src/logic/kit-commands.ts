@@ -1,9 +1,12 @@
+import type { RunTaskCommand } from './browser-tasks.ts'
+import type { OpenFilePickerCommand, ReadFileCommand } from './file-commands.ts'
 import type {
     AnyQueryRegistry,
     RegistryIdOf,
     RegistryInputOf,
 } from './query-def.ts'
 import { inputKeyOf, queryIdOf } from './query-key.ts'
+import type { Result } from './result.ts'
 
 /**
  * Commands the kit runs itself (no app handler). Import-free, so a
@@ -49,6 +52,33 @@ export interface ScrollToTopCommand {
     readonly _tag: 'ScrollToTop'
 }
 
+/** The browser refused a clipboard write (no permission, no clipboard). */
+export interface ClipboardRefused {
+    readonly _tag: 'ClipboardRefused'
+    readonly message: string
+}
+
+/**
+ * Writes `text` to the clipboard and sends `toMessage(result)`: `Ok` once
+ * written, `Err(ClipboardRefused)` when the browser refuses. First-load
+ * (no `import()` wait), so it runs inside the user's click. Browser only.
+ */
+export interface WriteClipboardCommand<Msg> {
+    readonly _tag: 'WriteClipboard'
+    readonly text: string
+    readonly toMessage: (result: Result<void, ClipboardRefused>) => Msg
+}
+
+/**
+ * Moves focus to the kit part rendered with `focusId={id}`
+ * (`data-focus-id`). No matching part: nothing moves and a warning naming
+ * the id is logged. Browser only.
+ */
+export interface FocusCommand {
+    readonly _tag: 'Focus'
+    readonly id: string
+}
+
 /**
  * Goes to `href` (built with `hrefFor` from the route table): a history
  * entry (or a replace), scroll to top, and every `urlChanged` model (the
@@ -72,6 +102,11 @@ export type KitCommand =
     | StorageWriteCommand
     | ScrollToTopCommand
     | NavigateCommand
+    | WriteClipboardCommand<any>
+    | FocusCommand
+    | ReadFileCommand<any>
+    | OpenFilePickerCommand<any>
+    | RunTaskCommand<any>
 
 /** Tags of `KitCommand`s (the runner checks these before app handlers). */
 export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
@@ -80,6 +115,11 @@ export const KIT_COMMAND_TAGS: ReadonlySet<string> = new Set([
     'StorageWrite',
     'ScrollToTop',
     'Navigate',
+    'WriteClipboard',
+    'Focus',
+    'ReadFile',
+    'OpenFilePicker',
+    'RunTask',
 ])
 
 /**
@@ -140,6 +180,38 @@ export function navigate({
 /** `ScrollToTop` Command. */
 export function scrollToTop(): ScrollToTopCommand {
     return { _tag: 'ScrollToTop' }
+}
+
+/**
+ * `WriteClipboard` Command.
+ *
+ * @example
+ * ```ts
+ * const copied = (result: Result<void, ClipboardRefused>): Msg => ({ _tag: "LinkCopied", result });
+ * CopyClicked: () => [model, [writeClipboard({ text: model.link, toMessage: copied })]],
+ * ```
+ */
+export function writeClipboard<Msg>({
+    text,
+    toMessage,
+}: {
+    readonly text: string
+    readonly toMessage: (result: Result<void, ClipboardRefused>) => Msg
+}): WriteClipboardCommand<Msg> {
+    return { _tag: 'WriteClipboard', text, toMessage }
+}
+
+/**
+ * `Focus` Command: focus the kit part with `focusId={id}`.
+ *
+ * @example
+ * ```ts
+ * // in update, after a failed submit:
+ * Failed: () => [model, [focus({ id: "email-field" })]],
+ * ```
+ */
+export function focus({ id }: { readonly id: string }): FocusCommand {
+    return { _tag: 'Focus', id }
 }
 
 /**

@@ -2,18 +2,19 @@
 
 A UI kit for apps on Cloudflare Workers, built on Solid 2 and Effect 4. It gives an app Foldkit's structure (pure models, Messages, Commands) with Solid's fine-grained speed, renders every page as static server HTML with islands, and owns the plumbing around it: the Worker entry, the Vite setup, the build steps, sessions, read caching, rate limits, live rooms and the Alchemy stack, all derived from one resource declaration.
 
-The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses every part. The rules and the reasons behind them are in the guides:
+The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most parts (its README lists the rest). The rules and their reasons are in the guides:
 
 | Guide | What it covers |
 | --- | --- |
 | [ui-kit-rules.md](docs/ui-kit-rules.md) | The framework rules and the owner's decisions |
 | [ui-kit-architecture.md](docs/ui-kit-architecture.md) | The app architecture the kit imposes: data flow, rendering, page models, navigation, hosting costs, surprises, open questions |
-| [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint and structure checks, `snake_case` |
+| [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
-| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (for the kit's maintainers) |
+| [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
+| [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm (maintainers) |
 
-The guides ship in the package, in `docs/`. In an app, read them at `node_modules/@alecsibilia/ui-kit/docs/`: they match the kit version the app has installed.
+The guides ship in the package, so an app reads its installed copy at `node_modules/@alecsibilia/ui-kit/docs/`.
 
 ## Stack
 
@@ -23,7 +24,7 @@ The guides ship in the package, in `docs/`. In an app, read them at `node_module
 | Data | D1, R2, Durable Objects, Workers Rate Limiting, Workers Cache |
 | Infra as code | Alchemy 2 |
 | UI | Solid 2.0.4 (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`) |
-| Server logic | Effect 4 (server only: no Effect runtime in client chunks) |
+| Server logic | Effect 4 (server and browser tasks, never in first-load chunks) |
 | Tooling | Bun, Vite 8, TypeScript 7, oxlint, oxfmt |
 
 ## Install
@@ -34,25 +35,36 @@ Published to npm as alphas. Until a stable version ships, `latest` is the newest
 bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
 bun add -d vite@8.4.1 @solidjs/vite-plugin@3.0.1 wrangler@4.158.0 \
     alchemy@2.0.0-beta.87 @alchemy.run/cloudflare@2.0.0-beta.87 \
-    oxlint @alecsibilia/oxlint-plugin-ui-kit @solidjs/compiler@2.0.3
+    oxlint @alecsibilia/oxlint-plugin-ui-kit @solidjs/compiler@2.0.3 \
+    happy-dom@20.0.0
 ```
 
-A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha; add both packages to its `minimumReleaseAgeExcludes`.
+A repo with a `bunfig.toml` `minimumReleaseAge` refuses a fresh alpha. Exclude exactly the two kit packages in its `bunfig.toml`:
 
-Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (the client navigation's hydration reset is checked against them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers (Vite, the Solid plugin, wrangler, Alchemy) are optional for code that doesn't build or deploy. Yjs and CodeMirror are the kit's own dependencies, reachable only through browser-only subpaths.
+```toml
+[install]
+minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]
+```
 
-The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: app JSX is the kit's closed set, so a raw HTML tag is a type error.
+List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Nothing else needs excluding, because the kit pins only third-party versions older than 7 days (its install check fails on a younger one).
+
+Peer dependencies are pinned exactly where the kit depends on their internals: `solid-js` and `@solidjs/web` 2.0.4 (client navigation's hydration reset depends on them), `effect` 4.2.0, `@solidjs/vite-plugin` 3.0.1, Alchemy 2.0.0-beta.87 and `wrangler` 4.158.0. `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reachable only through browser-only subpaths.
+
+The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables, and no `style` attribute. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
 
 ## Subpaths
 
-There is no bare import: every import names its layer. Each subpath is one folder, `src/<subpath>/`. Export conditions guard the wrong side: a server-only subpath in a browser bundle, or a browser-only one in the Worker, fails the build.
+No bare import: every import names its layer. Each subpath is one folder, `src/<subpath>/`. Export conditions fail the build on a server-only subpath in a browser bundle, or a browser-only one in the Worker.
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Models' building blocks: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`), `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, the kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
+| `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
+| `/ui/chart` | server and browser | SVG chart parts (`ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine`, `ChartRule`; `ChartHandle`, a draggable ARIA slider for islands, in a `ChartFrame` with `interactive`), keyed by `id`, series tokens `--ui-chart-1` to `--ui-chart-12` |
 | `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
+| `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips every script from a page with no island) |
 | `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `RequestInfo`, `rateLimit`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, the errors `ValidationFailed` / `Unauthorized` / `RateLimited` |
@@ -63,8 +75,9 @@ There is no bare import: every import names its layer. Each subpath is one folde
 | `/worker` | Worker | `createWorker`, `defineServerApp`: the request prelude, security headers and CSP, the 404 split, page status probes, the sessions cron |
 | `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
 | `/build` | Bun | The `ui-kit` command |
-| `/alchemy` | Node | `uiKitApp`: the Alchemy stack, stage naming (`prod`, `pr-<n>`), migrations |
-| `/test` | `bun test` | `story()`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
+| `/alchemy` | Node | `uiKitWorker`, `uiKitMigrations`, `uiKitApp`, stage naming (`prod`, `pr-<n>`) |
+| `/test` | `bun test` | `story()`, `renderHtml`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit`, `fakeRoom` and friends |
+| `/test/view`, `/test/dom-preload` | a view probe (`bun --conditions=browser`) | `renderView`, and the preload that compiles Solid's browser output and installs `happy-dom` |
 
 Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `/migrations/*` (the kit's `sessions` table).
 
@@ -72,7 +85,7 @@ Also exported: `/server/form-actions-setup` (installed by the Vite plugin) and `
 
 A layer-first app (see [ui-kit-structure.md](docs/ui-kit-structure.md)). The demo has a full version of each file.
 
-**1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed server bindings all come from this.
+**1. Resources, declared once** (`src/resources.ts`). Alchemy, local workerd and the typed bindings come from this.
 
 ```ts
 export const resources = defineResources({
@@ -192,15 +205,34 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
+**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })` (`ui-kit check` fails if no `worker/` file imports it); `ui-kit prerender` imports the same file, so SSR and prerendered pages send one policy. Without the file, both use the kit defaults.
+
+```ts
+export const security = defineSecurity({
+    cspHosts: { img: ['https://images.example.com'] },
+    wasm: false,
+    blobWorkers: false,
+})
+```
+
+- `cspHosts` has six optional lists: `script`, `connect`, `img`, `style`, `font` and `frame` (`frame-src`; `frame-ancestors 'none'` stays). Each list is added to the kit defaults: `'self'` everywhere, Cloudflare Web Analytics in `script` and `connect`, and `data:` in `img` and `font`.
+- Each entry is an exact `https://` origin (`connect` also takes `wss://`). A wildcard, a bare scheme or a path fails `defineSecurity`. A new host needs the owner's approval.
+- `wasm: true` adds `'wasm-unsafe-eval'` to `script-src`; `blobWorkers: true` adds `blob:` to `worker-src`. Both default to `false`; every policy has `worker-src 'self'`.
+
 **8. Vite and Alchemy.**
 
 ```ts
 // vite.config.ts
 export default defineConfig({ plugins: [uiKit({ resources })] })
 
-// alchemy.run.ts: deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
-export default uiKitApp({ resources, appDir: import.meta.dirname })
+// alchemy.run.ts, deployed by the deploy workflow only (`bunx alchemy deploy --stage prod`, under Node)
+export default Alchemy.Stack('my-app', { providers, state }, Effect.gen(function* () {
+    const { worker } = yield* uiKitWorker({ resources, appDir: import.meta.dirname, domain })
+    return { url: worker.url }
+}))
 ```
+
+`workers.dev` is on for `pr-<n>` previews and off on `prod`, so `prod` needs a `domain` (or `workersDev: true`); set it on `prod` only. `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrations: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is that stack without `domain`: PR previews only.
 
 **9. Scripts** (`package.json`):
 
@@ -213,37 +245,41 @@ export default uiKitApp({ resources, appDir: import.meta.dirname })
 }
 ```
 
-- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects from the declaration (migrated on first use), and writes `.ui-kit/` (keep it out of git).
-- `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
-- `ui-kit preview [--port N]` runs the built Worker on local workerd with every binding.
+- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); keep its `.ui-kit/` out of git.
+- `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
+- `ui-kit preview [--port N]` runs the built Worker on local workerd.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
-- `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx`, `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make for you to make by hand.
-- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (what `ui-kit feature <name>` lists, minus files of a longer registered feature such as `<name>-detail`), the island and route entries whose thunks import them, the feature-list change, and every other file that would still import a removed file. `--remove --yes` does it; the importers are left for you to fix.
+- `ui-kit feature <name> --add` scaffolds a new feature: `models/<name>.model.ts` (Model, Messages, Commands, `init`, a pure `update`, a selector) and its `story()` test, `views/<name>-panel.tsx` with a `renderHtml` test and a view probe run by `runViewProbe` (needs `happy-dom`), `islands/<name>-island.tsx` and `pages/<name>-page.tsx`. It wires them in: an island entry in `src/islands.ts`, a `noindex` route at `/<name>` in `src/routes.ts` (before `NotFound`), and the name in `.oxlintrc.json`'s `settings["ui-kit"].features`. The name must be kebab-case; it never overwrites a file or a table key, and prints any registry change it could not make.
+- `ui-kit feature <name> --remove` is a dry run: it shows the files it would delete (not those of a longer feature such as `<name>-detail`), the island and route entries and feature-list change it would make, and every file that would still import a removed file. `--remove --yes` does it; you fix those importers.
+
+## Files the player brings
+
+A player's file is read in the browser and never uploaded. Models hold only a plain `DroppedFile { ref, name, size }`, never a `File`.
+
+- `openFilePicker({ accept, toMessage })` opens the browser's file picker at once, inside the click that sent the Message (no `import()` wait first).
+- `fileDrop({ accept, toMessage })` is a subscription: a file dropped anywhere on the page whose name matches `accept` (`.json`, or a MIME type) becomes a Message; any other file delivers nothing. The page keeps one window listener however many models subscribe, and removes it when the last one stops.
+- `readFile({ file, as: 'text', maxBytes, toMessage })` reads the file and sends `Ok` with its text, or `Err` `FileTooLarge` when it's larger than `maxBytes`.
+
+A file dropped before the page is ready (before hydration) opens in the browser, as on any page with no drop listener: an accepted limit.
 
 ## The UI kit advocate
 
-The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each pointing at the part of the plan it's about and saying what to do instead. It knows nothing about the kit by heart: each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the kit version the app has installed.
+The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec, its tickets, or a wayfinder decision ticket) against the kit, never code. It reports blockers first, then questions, each saying what to do instead. Each run it reads this README and the `docs/ui-kit-*.md` guides from `node_modules/@alecsibilia/ui-kit/`, so it matches the installed kit.
 
 ```bash
 bunx ui-kit advocate install          # copies it to .claude/agents/ui-kit-advocate.md
 bunx ui-kit advocate install --force  # replaces a copy that differs (after a kit upgrade)
 ```
 
-It never overwrites a different file without `--force`, and prints what it did. Claude Code loads it in new sessions. Then ask Claude Code to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`, which adds it when the repo depends on the kit.
+Claude Code loads it in new sessions: ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
 
 ## Testing
 
-- **Models:** `story(update, init).send(msg).expectModel(...).expectCommands([...])` from `/test`: pure, no DOM, milliseconds. Tests sit next to the code (`src/models/planner.model.test.ts`).
-- **Programs:** run with fake Layers; `fakeD1` (real SQLite, the kit's migrations applied), `fakeR2` and `fakeRateLimit` from `/test` stand in for bindings.
-- **Live rooms:** `fakeRoom`, `fakeSocket`, `connect` and `yClient` from `/test` drive a room with real SQLite and real Yjs.
-- **Kit runtime behavior** (reactivity, hydration ids, fine-grained updates) is tested with probes: a `<name>.probe.ts` that its `<name>.test.ts` runs under `bun --conditions=browser`, since plain `bun test` loads Solid's server build.
-- **Views under plain Bun:** the published kit keeps its views as Solid JSX (`.jsx`) for the app's Vite build to compile. Where Bun imports `/view`, `/ui` or a browser-only subpath without Vite (`bun test`, a script), preload the kit's compile step in `bunfig.toml`: `[test]` `preload = ["@alecsibilia/ui-kit/test/solid-preload"]`. It needs `@solidjs/compiler` 2.0.3 and compiles server-side (`ssr`) output.
-- **Type-level rules** (closed JSX, typed island props and room refs) are `*.check.tsx` files checked by `tsc`.
-- **Build and workerd checks** are `*.e2e.test.ts` (the repo's `slow_test`).
+Models with `story()`, programs with `fakeD1` / `fakeR2` / `fakeRateLimit`, live rooms with `fakeRoom`, all from `/test`. Bun needs the preload `@alecsibilia/ui-kit/test/solid-preload` to import kit views. Views: `renderHtml` (server markup, plain `bun test`) and a `<name>.view.probe.tsx` that calls `renderView` from `@alecsibilia/ui-kit/test/view`, run by `runViewProbe` under `@alecsibilia/ui-kit/test/dom-preload` (needs `happy-dom`). Tests find elements by role and accessible name only. Details: [ui-kit-testing.md](docs/ui-kit-testing.md).
 
 ## Lint
 
-Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Rules that need the whole import graph run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (part of the repo's `bun run lint`) and its package contents by `scripts/check-pack.ts`.
+Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@alecsibilia/oxlint-plugin-ui-kit`](../oxlint-plugin-ui-kit/README.md). Rules that need the whole import graph run in `ui-kit check`. The kit's own structure is checked by `scripts/check-structure.ts` (in `bun run lint`) and its package contents by `scripts/check-pack.ts`.
 
 ## Develop
 
