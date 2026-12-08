@@ -59,7 +59,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `applyTheme`, `ThemeChoice`, `themeOfCookieHeader`, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `openFilePicker`, `uploadFile`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `applyTheme`, `ThemeChoice`, `themeOfCookieHeader`, `defineResources`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`), its JSX runtime and styles |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
@@ -68,7 +68,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (strips scripts from a page with no island) |
-| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `Mailer`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, errors `ValidationFailed` / `Unauthorized` / `RateLimited` / `EmailNotSent` |
+| `/server` | server only (Effect) | `GET`, `createRunner` (`runApp`, `runRead`, `runWithEnv`), `createSessions`, `bindingsOf`, `Bindings`, `Session`, `EdgeCache`, `ResponseCookies`, `themeCookie`, `RequestInfo`, `rateLimit`, `Mailer`, `sharedRead` / `PRIVATE_READ`, `decodeInput` / `NoInput` / `IdInput`, `decodeUpload`, `oneTimeToken` / `oneTimeCode` / `hashSecret` / `secretsEqual`, `Guard`, `GuardAnswer`, `GuardInput`, `ServerGuard`, the kit errors (`ValidationFailed`, `EmailNotSent`, ...) |
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |
@@ -166,7 +166,7 @@ export const notesCommands: CommandHandlers<NotesCommand, NotesMsg> = {
     Save: (cmd, ctx) => ctx.mutate({ mutation: notesMutations.save, input: { text: cmd.text }, toMessage: (result) => ({ _tag: 'Saved', result }) }),
 }
 
-// src/islands/notes-island.tsx: reads state, sends Messages, decides nothing
+// src/islands/notes-island.tsx
 export default function NotesIsland(props: { readonly noteId: string }) {
     const [model, send] = createModel({ init: initNotes, update: updateNotes, commands: notesCommands })
     return (
@@ -186,7 +186,7 @@ export default function HomePage() {
 }
 ```
 
-Islands that share state use a page model: `definePageModel({ name, init: ({ url }) => ..., update, commands })` in `src/page-models/`, read with `usePageModel(def)` in each island.
+Islands that share state use a page model (`definePageModel` in `src/page-models/`, read by `usePageModel`).
 
 **6. The shell and entries.** `src/app.tsx` (`<AppScope>` + `createRoutePages(routes)`), `src/document.tsx` (the HTML document, `<PageNavigation routes>` in the head; the only importer of `src/theme.css`, after `/ui`), `src/entry-client.tsx` (`startIslands({ table: islands, site: siteSettings })`) and `src/entry-server.tsx` (`createPageRenderer({ manifest, Document, App })`). Copy the demo's.
 
@@ -206,7 +206,7 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
-**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })` (`ui-kit check` fails if no `worker/` file imports it); `ui-kit prerender` imports the same file, so SSR and prerendered pages send one policy. Without the file, both use the kit defaults.
+**Security table (optional)** (`src/security.ts`): the app's CSP options, declared once with `defineSecurity` from `/logic`. Pass it as `defineServerApp({ security })` (`ui-kit check` fails if no `worker/` file imports it); `ui-kit prerender` imports the same file, so SSR and prerendered pages send one policy. Without the file, both use the kit defaults.
 
 ```ts
 export const security = defineSecurity({
@@ -218,7 +218,7 @@ export const security = defineSecurity({
 
 - `cspHosts` has six optional lists: `script`, `connect`, `img`, `style`, `font` and `frame` (`frame-src`; `frame-ancestors 'none'` stays). Each list is added to the kit defaults: `'self'` everywhere, Cloudflare Web Analytics in `script` and `connect`, and `data:` in `img` and `font`.
 - Each entry is an exact `https://` origin (`connect` also takes `wss://`). A wildcard, a bare scheme or a path fails `defineSecurity`. A new host needs the owner's approval.
-- `wasm: true` adds `'wasm-unsafe-eval'` to `script-src`; `blobWorkers: true` adds `blob:` to `worker-src`. Both default to `false`; every policy has `worker-src 'self'`.
+- `wasm: true` adds `'wasm-unsafe-eval'` to `script-src`; `blobWorkers: true` adds `blob:` to `worker-src`. Both default to `false`.
 
 **8. Vite and Alchemy.**
 
@@ -256,22 +256,22 @@ With `schema: 'app'` the app owns `sessions` and the kit applies no migration. A
 }
 ```
 
-- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); keep its `.ui-kit/` out of git.
+- `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); `.ui-kit/` stays out of git.
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
 - `ui-kit preview [--port N]` runs the built Worker on local workerd.
-- `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks; `ui-kit feature <name>` lists a feature's files across the layers.
-- `ui-kit feature <name> --add` scaffolds a kebab-case feature (model and its `story()` test, a view with a `renderHtml` test and a view probe, an island, a page) and wires it into `src/islands.ts`, `src/routes.ts` (a `noindex` route at `/<name>`) and the lint feature list, never overwriting a file or a table key.
-- `ui-kit feature <name> --remove` is a dry run of deleting a feature's files and entries, listing the files that would still import them; `--remove --yes` does it, and you fix those importers. Details: [ui-kit-structure.md](docs/ui-kit-structure.md).
+- `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks.
+- `ui-kit feature <name>` lists a feature's files across the layers; `--add` scaffolds one and wires it in; `--remove` is a dry run of deleting it, `--remove --yes` does it ([ui-kit-structure.md](docs/ui-kit-structure.md)).
 
 ## Files the player brings
 
-A player's file is read in the browser and never uploaded. Models hold only a plain `DroppedFile { ref, name, size }`, never a `File`.
+A player's file is read in the browser and never uploaded, unless the app sends it with `uploadFile`. Models hold only a plain `DroppedFile { ref, name, size }`, never a `File`.
 
-- `openFilePicker({ accept, toMessage })` opens the browser's file picker at once, inside the click that sent the Message (no `import()` wait first).
-- `fileDrop({ accept, toMessage })` is a subscription: a file dropped anywhere on the page whose name matches `accept` (`.json`, or a MIME type) becomes a Message; any other file delivers nothing. The page keeps one window listener however many models subscribe, and removes it when the last one stops.
+- `openFilePicker({ accept, toMessage })` opens the browser's file picker at once, inside the click that sent the Message.
+- `fileDrop({ accept, toMessage })` is a subscription: a file dropped anywhere on the page whose name matches `accept` (`.json`, or a MIME type) becomes a Message; any other file delivers nothing. The page keeps one window listener for all of them.
 - `readFile({ file, as: 'text', maxBytes, toMessage })` reads the file and sends `Ok` with its text, or `Err` `FileTooLarge` when it's larger than `maxBytes`.
+- `uploadFile({ file, mutation, accept: ['.dsv', '.sav'], maxBytes: 1048576, toMessage })` checks the suffix (any case) and size (ceiling 10,485,760), then calls the server function with the `File`. `toMessage` gets its `Result`, `FileTypeRefused` (`file "notes.txt" is not one of: .dsv, .sav.`), `FileTooLarge` (`file "big.dsv" is 2097152 bytes; the limit is 1048576.`), `FileNotFound` or `Unexpected`. The server checks again: `decodeUpload({ accept, maxBytes })(raw)` gives `{ name, size, bytes }`.
 
-A file dropped before the page is ready (before hydration) opens in the browser, as on any page with no drop listener: an accepted limit.
+A file dropped before the page is ready (before hydration) opens in the browser, as on any page with no drop listener: an accepted limit. Uploads need JS: uploadFile is a Command, so with JS off a page can't upload a file. This is an accepted limit.
 
 ## The UI kit advocate
 

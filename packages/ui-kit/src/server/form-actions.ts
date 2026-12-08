@@ -11,6 +11,7 @@ import {
 } from '@solidjs/web/server-functions/server'
 
 import { type Result } from '../logic/result.ts'
+import { SERVER_BODY_CEILING } from '../logic/upload-file.ts'
 
 /**
  * Forms without JS: the server half of the kit `<Form>`.
@@ -198,11 +199,17 @@ export function clearFormFlash(response: Response): Response {
 }
 
 /**
- * Installs {@link formActionHandler} as Solid's `handleNoJS`. Call once from
- * the app's server-functions setup module (`serverFunctions.serverSetup`).
+ * Installs {@link formActionHandler} as Solid's `handleNoJS`, and raises
+ * Solid's server-function body limit (1 MiB by default) to the kit's
+ * `SERVER_BODY_CEILING`, so an `uploadFile` up to the 10 MiB ceiling
+ * reaches its function. Call once from the app's server-functions setup
+ * module (`serverFunctions.serverSetup`).
  */
 export function installFormActions(): void {
-    configureServerFunctionsServer({ handleNoJS: formActionHandler })
+    configureServerFunctionsServer({
+        handleNoJS: formActionHandler,
+        bodySizeLimit: SERVER_BODY_CEILING,
+    })
 }
 
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([

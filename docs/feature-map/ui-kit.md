@@ -16,6 +16,7 @@ Tests:
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`
 - `packages/ui-kit/src/view/file-commands.test.ts` (the file Commands `readFile` and `openFilePicker`, and the page-wide `fileDrop` subscription, through `packages/ui-kit/testing/file-commands.probe.ts`)
+- `packages/ui-kit/src/view/upload-file.test.ts` (the `uploadFile` Command: its argument checks, the browser's type, size and missing-file refusals and `readFile`'s shared `FileTooLarge`, through `packages/ui-kit/testing/upload-file.probe.ts`; a file dropped on `DropZone` and uploaded, through the view probe `packages/ui-kit/testing/view-probe/upload.view.probe.tsx`; and the README and rules guide text on uploads)
 
 ## Kit static parts
 
@@ -138,6 +139,7 @@ Tests:
 - `packages/ui-kit/src/server/errors.test.ts`
 - `packages/ui-kit/src/server/session.test.ts` (also `fakeD1`'s `sessionsSchema: 'app'`)
 - `packages/ui-kit/src/server/one-time.test.ts`
+- `packages/ui-kit/src/server/upload.test.ts` (`decodeUpload`: an uploaded file's suffix and size checked before its bytes are read, the bytes as a `Uint8Array`)
 - `packages/ui-kit/src/alchemy/migrations.test.ts` (an app-owned `sessions` table: `sessions.schema: 'app'` and `sessionsSchemaProblems`)
 - `packages/ui-kit/scripts/sessions-schema-guides.test.ts` (the README, guides and `0001-sessions.sql` header on an app-owned `sessions` table)
 - `packages/ui-kit/src/server/mailer.test.ts` (`Mailer`: sends through the `send_email` binding on `prod`, logs each email where the binding is absent, `EmailNotSent`; and `fakeMailer`)

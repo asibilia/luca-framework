@@ -46,6 +46,34 @@ export class EmailNotSent extends Schema.TaggedError<EmailNotSent>()(
     { message: Schema.String }
 ) {}
 
+/**
+ * An uploaded file is larger than `max_bytes` (`decodeUpload`). Its `name`
+ * is the file's name, and crosses the wire (`~nameIsData`).
+ */
+export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()(
+    'FileTooLarge',
+    {
+        name: Schema.String,
+        size: Schema.Number,
+        max_bytes: Schema.Number,
+        message: Schema.String,
+    }
+) {
+    declare readonly '~nameIsData': true
+}
+
+/** An uploaded file's name ends in none of `accept` (`decodeUpload`). */
+export class FileTypeRefused extends Schema.TaggedError<FileTypeRefused>()(
+    'FileTypeRefused',
+    {
+        name: Schema.String,
+        accept: Schema.Array(Schema.String),
+        message: Schema.String,
+    }
+) {
+    declare readonly '~nameIsData': true
+}
+
 /** Over a Workers Rate Limiting binding's limit (`rateLimit`); try again after `retry_after_sec`. */
 export class RateLimited extends Schema.TaggedError<RateLimited>()(
     'RateLimited',

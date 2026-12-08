@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { Effect, Layer } from 'effect'
 
 import { createWorker, type RenderHandler } from './create-worker.ts'
 
@@ -9,6 +10,8 @@ import {
 } from '../../testing/worker-fixture-app.ts'
 import * as logic from '../logic/index.ts'
 import { DEFAULT_SESSIONS_CRON } from '../logic/resources.ts'
+import * as server from '../server/index.ts'
+import { runEffectResult } from '../server/run-effect.ts'
 import { fakeD1 } from '../test/fake-bindings.ts'
 
 type RenderCall = Parameters<RenderHandler>[1] & { readonly url: string }
@@ -172,5 +175,88 @@ describe('createWorker', () => {
             console.info = info
         }
         expect(db.db.query('SELECT * FROM sessions').all()).toEqual([])
+    })
+})
+
+/**
+ * A Worker whose `render` stands in for Solid's server-function handler:
+ * a POST to `/_server` reads its one-file form data and answers a demo
+ * upload function's `Result` (`decodeUpload`, then the file's name and
+ * size) as JSON. `calls` counts the requests that reached it.
+ */
+function uploadWorker() {
+    const calls: string[] = []
+    const receive = server.decodeUpload({
+        accept: ['.dsv', '.sav'],
+        maxBytes: 1_048_576,
+    })
+    const render: RenderHandler = async (request) => {
+        calls.push(request.url)
+        const form = await request.formData().catch(() => undefined)
+        if (form === undefined) {
+            return new Response('no form data', { status: 400 })
+        }
+        const [raw] = [...form.values()]
+        const result = await runEffectResult({
+            effect: Effect.map(receive(raw), ({ name, size, bytes }) => ({
+                name,
+                size,
+                bytes: bytes.length,
+            })),
+            layer: Layer.empty,
+        })
+        return Response.json(result)
+    }
+    const app = createWorker({ app: fixtureServerApp(), render })
+    return {
+        calls,
+        fetch: (request: Request) =>
+            app.fetch(request, fixtureEnv(), { waitUntil: () => {} }),
+    }
+}
+
+const SERVER_URL = 'http://127.0.0.1:4849/_server?id=saves-upload'
+
+describe('createWorker uploads', () => {
+    it('a 524288-byte game.dsv POSTed to a demo upload function comes back as its Ok result with size 524288', async () => {
+        const w = uploadWorker()
+        const body = new FormData()
+        body.append('1', new File([new Uint8Array(524_288)], 'game.dsv'))
+        const response = await w.fetch(
+            new Request(SERVER_URL, { method: 'POST', body })
+        )
+        expect(response.status).toBe(200)
+        expect(await response.json()).toEqual({
+            _tag: 'Ok',
+            value: { name: 'game.dsv', size: 524_288, bytes: 524_288 },
+        })
+    })
+
+    it('refuses a /_server POST whose Content-Length is over 10551296 with a 413 before the server function runs', async () => {
+        const over = new Request(SERVER_URL, {
+            method: 'POST',
+            headers: { 'Content-Length': '10551297' },
+        })
+        expect(over.headers.get('Content-Length')).toBe('10551297')
+        const w = uploadWorker()
+        const refused = await w.fetch(over)
+        expect(refused.status).toBe(413)
+        expect(await refused.text()).toBe(
+            'upload: the request body is over 10551296 bytes.'
+        )
+        expect(refused.headers.get('Content-Type')).toBe(
+            'text/plain; charset=utf-8'
+        )
+        expect(refused.headers.get('Cache-Control')).toBe('no-store')
+        expect(w.calls).toEqual([])
+
+        const atLimit = await w.fetch(
+            new Request(SERVER_URL, {
+                method: 'POST',
+                headers: { 'Content-Length': '10551296' },
+            })
+        )
+        expect(atLimit.status).not.toBe(413)
+        expect(w.calls).toHaveLength(1)
     })
 })

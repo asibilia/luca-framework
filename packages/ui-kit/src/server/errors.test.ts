@@ -5,12 +5,14 @@ import { RateLimited, Unauthorized, ValidationFailed } from './errors.ts'
 import type { EmailNotSent } from './errors.ts'
 import { runEffectResult, type PlainTaggedError } from './run-effect.ts'
 
+import type { FileTooLargeError, FileTypeRefusedError } from '../logic/index.ts'
 import type {
     EmailNotSentError,
     RateLimitedError,
     UnauthorizedError,
     ValidationFailedError,
 } from '../logic/kit-errors.ts'
+import * as server from './index.ts'
 
 /*
  * The kit's error classes (server) and their plain shapes (`logic`, for
@@ -91,5 +93,52 @@ describe('kit errors', () => {
                 })
             )
         ).toEqual(notSent)
+    })
+
+    it('FileTooLarge and FileTypeRefused cross the wire as exactly their plain shapes', async () => {
+        const fileInStep: [
+            Same<PlainTaggedError<server.FileTooLarge>, FileTooLargeError>,
+            Same<
+                PlainTaggedError<server.FileTypeRefused>,
+                FileTypeRefusedError
+            >,
+        ] = [true, true]
+        expect(fileInStep).toEqual([true, true])
+        const tooLarge: FileTooLargeError = {
+            _tag: 'FileTooLarge',
+            name: 'big.dsv',
+            size: 2_097_152,
+            max_bytes: 1_048_576,
+            message: 'file "big.dsv" is 2097152 bytes; the limit is 1048576.',
+        }
+        const refused: FileTypeRefusedError = {
+            _tag: 'FileTypeRefused',
+            name: 'notes.txt',
+            accept: ['.dsv', '.sav'],
+            message: 'file "notes.txt" is not one of: .dsv, .sav.',
+        }
+        const run = async (
+            error: server.FileTooLarge | server.FileTypeRefused
+        ) => {
+            const result = await runEffectResult({
+                effect: Effect.fail(error),
+                layer: Layer.empty,
+            })
+            if (result._tag !== 'Err') throw new Error('expected an Err')
+            return result.error
+        }
+        const largeError = new server.FileTooLarge({
+            name: tooLarge.name,
+            size: tooLarge.size,
+            max_bytes: tooLarge.max_bytes,
+            message: tooLarge.message,
+        })
+        const refusedError = new server.FileTypeRefused({
+            name: refused.name,
+            accept: refused.accept,
+            message: refused.message,
+        })
+        expect(await run(largeError)).toStrictEqual(tooLarge)
+        expect(await run(refusedError)).toStrictEqual(refused)
     })
 })

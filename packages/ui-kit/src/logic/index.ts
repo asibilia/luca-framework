@@ -53,6 +53,7 @@ export {
     type FileDropSubscription,
     type FileNotFoundError,
     type FileTooLargeError,
+    type FileTypeRefusedError,
     type FileUnreadableError,
     type OpenFilePickerCommand,
     type ReadFileCommand,
@@ -65,6 +66,14 @@ export {
     type ApplyThemeCommand,
     type ThemeChoice,
 } from './theme.ts'
+export {
+    uploadFile,
+    UPLOAD_MAX_BYTES,
+    type UploadFileCommand,
+    type UploadFileError,
+    type UploadFileResult,
+    type UploadServerFunction,
+} from './upload-file.ts'
 export {
     defineBrowserTasks,
     runTask,

@@ -10,26 +10,35 @@ import { err, ok, type Result, type Tagged } from '../logic/result.ts'
 /**
  * Converts a tagged error (including Effect `Schema.TaggedError` class instances)
  * into a plain, JSON/seroval-serializable tagged object so it crosses Solid's
- * `"use server"` boundary with zero Effect runtime in the browser.
+ * `"use server"` boundary with zero Effect runtime in the browser. `name`
+ * is the `Error` name and is dropped, unless the class declares it as a
+ * field and marks that with `declare readonly '~nameIsData': true`.
  */
 export type PlainTaggedError<E extends Tagged> = E extends Tagged
-    ? {
-          readonly [
-              K in keyof E as K extends
-                  | symbol
-                  | `~${string}`
-                  | 'name'
-                  | 'stack'
-                  | 'cause'
-                  | 'toJSON'
-                  | 'toString'
-                  ? never
-                  : E[K] extends (...args: never[]) => unknown
-                    ? never
-                    : K
-          ]: E[K]
-      } & { readonly _tag: E['_tag'] }
+    ? { readonly [K in keyof E as WireKey<E, K>]: E[K] } & {
+          readonly _tag: E['_tag']
+      }
     : never
+
+/** Keys an `Error` carries that never cross the wire. */
+type ErrorOnlyKey =
+    | symbol
+    | `~${string}`
+    | 'stack'
+    | 'cause'
+    | 'toJSON'
+    | 'toString'
+
+/** `K` when it crosses the wire as a field of `E`, else `never`. */
+type WireKey<E, K extends keyof E> = K extends 'name'
+    ? E extends { readonly '~nameIsData': true }
+        ? K
+        : never
+    : K extends ErrorOnlyKey
+      ? never
+      : E[K] extends (...args: never[]) => unknown
+        ? never
+        : K
 
 const OMITTED_ERROR_KEYS: ReadonlySet<string> = new Set([
     'name',
@@ -41,6 +50,11 @@ const OMITTED_ERROR_KEYS: ReadonlySet<string> = new Set([
 
 function isForwardableKey(key: string): boolean {
     return !OMITTED_ERROR_KEYS.has(key) && !key.startsWith('~')
+}
+
+/** A schema-declared `name` field is data (a file's name), not the `Error` name. */
+function isForwardableField(key: string): boolean {
+    return key === 'name' || isForwardableKey(key)
 }
 
 /**
@@ -59,7 +73,8 @@ function declaredFieldNames(error: object): readonly string[] | undefined {
 
 /**
  * Copies ONLY `_tag`, `message`, and the schema-declared fields of a tagged
- * error into a fresh plain object. Never forwards `stack`, `cause`, `name`,
+ * error into a fresh plain object (a declared `name` field included). Never
+ * forwards `stack`, `cause`, the `Error` `name`,
  * symbol keys, Effect internals (keys starting with `~`), engine extras (`line`, `sourceURL`, ...)
  * or functions. Plain (non-class) tagged objects fall back to their own
  * enumerable keys with the same exclusions.
@@ -67,9 +82,10 @@ function declaredFieldNames(error: object): readonly string[] | undefined {
 function toPlainTaggedError<E extends Tagged>(error: E): PlainTaggedError<E> {
     const source = error as unknown as Record<string, unknown>
     const plain: Record<string, unknown> = { _tag: error._tag }
-    const keys = declaredFieldNames(error) ?? Object.keys(error)
-    for (const key of keys) {
-        if (key === '_tag' || !isForwardableKey(key)) continue
+    const declared = declaredFieldNames(error)
+    const forwardable = declared ? isForwardableField : isForwardableKey
+    for (const key of declared ?? Object.keys(error)) {
+        if (key === '_tag' || !forwardable(key)) continue
         const val = source[key]
         if (val !== undefined && typeof val !== 'function') {
             plain[key] = val

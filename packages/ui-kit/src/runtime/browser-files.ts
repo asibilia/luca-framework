@@ -1,10 +1,22 @@
-import type { DroppedFile, ReadFileError } from '../logic/file-commands.ts'
+import type {
+    DroppedFile,
+    FileNotFoundError,
+    FileTooLargeError,
+    FileTypeRefusedError,
+    ReadFileError,
+} from '../logic/file-commands.ts'
 import { err, ok, type Result } from '../logic/result.ts'
+import {
+    fileTooLarge,
+    fileTypeRefused,
+    hasAcceptedSuffix,
+} from '../logic/upload-file.ts'
 
 /**
  * The browser side of the file Commands and `fileDrop`: the page's `File`
  * objects kept by `ref` (models hold only `DroppedFile`), the one shared
- * window drop listener, and the file picker. Nothing is uploaded.
+ * window drop listener, and the file picker. Only `uploadFile` sends a
+ * kept file anywhere.
  */
 
 const files = new Map<unknown, File>()
@@ -51,14 +63,42 @@ export async function readKeptFile({
 }): Promise<Result<string, ReadFileError>> {
     const kept = files.get(file.ref)
     if (!kept) return err({ _tag: 'FileNotFound' })
-    if (kept.size > maxBytes)
-        return err({ _tag: 'FileTooLarge', size: kept.size, maxBytes })
+    const { name, size } = kept
+    if (size > maxBytes) return err(fileTooLarge({ name, size, maxBytes }))
     try {
         return ok(await kept.text())
     } catch (error) {
         console.error(`[ReadFile] ${kept.name}:`, error)
         return err({ _tag: 'FileUnreadable' })
     }
+}
+
+/** Why the browser sends no upload. */
+type UploadRefused =
+    | FileNotFoundError
+    | FileTooLargeError
+    | FileTypeRefusedError
+
+/**
+ * The kept `File` for an `uploadFile`, once its name ends in one of
+ * `accept` and it is within `maxBytes` (checked in that order).
+ */
+export function keptUpload({
+    file,
+    accept,
+    maxBytes,
+}: {
+    readonly file: DroppedFile
+    readonly accept: readonly string[]
+    readonly maxBytes: number
+}): Result<File, UploadRefused> {
+    const kept = files.get(file.ref)
+    if (!kept) return err({ _tag: 'FileNotFound' })
+    const { name, size } = kept
+    if (!hasAcceptedSuffix({ name, accept }))
+        return err(fileTypeRefused({ name, accept }))
+    if (size > maxBytes) return err(fileTooLarge({ name, size, maxBytes }))
+    return ok(kept)
 }
 
 /**

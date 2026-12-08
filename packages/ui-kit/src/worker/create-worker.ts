@@ -1,4 +1,8 @@
-import { RenderMode, renderModeFor } from './page-routes.ts'
+import {
+    isServerFunctionPath,
+    RenderMode,
+    renderModeFor,
+} from './page-routes.ts'
 import { ensureCacheControl, finishPage } from './request-prelude.ts'
 import {
     BASE_HEADERS,
@@ -15,6 +19,8 @@ import {
     runScheduled,
     type ServerApp,
 } from './server-app.ts'
+
+import { SERVER_BODY_CEILING } from '../logic/upload-file.ts'
 
 /** The slice of the Workers `ExecutionContext` the kit passes along. */
 export interface WorkerContext {
@@ -33,6 +39,29 @@ export type RenderHandler = (
     }
 ) => Promise<Response>
 
+/** A POST to `/_server` whose `Content-Length` is over `SERVER_BODY_CEILING`. */
+function isOversizedServerPost(request: Request): boolean {
+    if (request.method !== 'POST') return false
+    const length = request.headers.get('Content-Length')
+    if (length === null) return false
+    if (!isServerFunctionPath(new URL(request.url).pathname)) return false
+    return Number(length) > SERVER_BODY_CEILING
+}
+
+function bodyTooLargeResponse(): Response {
+    return new Response(
+        `upload: the request body is over ${SERVER_BODY_CEILING} bytes.`,
+        {
+            status: 413,
+            headers: {
+                ...BASE_HEADERS,
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Cache-Control': 'no-store',
+            },
+        }
+    )
+}
+
 /** Routes the Worker hands to Durable Objects (WebSocket upgrades): an answer, or `undefined` to go on. */
 export type LiveRouter = (
     request: Request,
@@ -48,7 +77,8 @@ export type LiveRouter = (
  * the Worker runs; their headers come from `_headers`. What reaches it, in
  * order:
  * 1. `live`: the app's Durable Object routes (live rooms, channels);
- * 2. `/_server`: Solid's server functions (`Server-Timing` stripped);
+ * 2. `/_server`: Solid's server functions (`Server-Timing` stripped); a
+ *    POST whose `Content-Length` is over 10,551,296 bytes is a 413 first;
  * 3. a page in the route table: rendered (whole by default, streamed when
  *    the route opts in); `auth: "required"` without a session redirects to
  *    sign-in first; a page whose primary record is missing is a 404;
@@ -109,6 +139,7 @@ export function createWorker<R>({
         ): Promise<Response> {
             const routed = live?.(request, env)
             if (routed) return routed
+            if (isOversizedServerPost(request)) return bodyTooLargeResponse()
 
             const { kind, prelude, status } = await prepareAppRequest({
                 app,
