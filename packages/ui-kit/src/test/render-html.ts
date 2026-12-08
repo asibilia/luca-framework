@@ -1,4 +1,5 @@
-import { renderToString, type JSX } from '@solidjs/web'
+import { createRequestEvent, renderToString, type JSX } from '@solidjs/web'
+import { provideRequestEvent } from '@solidjs/web/storage'
 
 import { parseHtml, type HtmlElement } from './html-tree.ts'
 import { getByRoleIn } from './role-query.ts'
@@ -26,7 +27,9 @@ export interface RenderedHtml {
  * `bun test` with the kit's `test/solid-preload`), and returns its `html`
  * with role-and-name queries: the "what the server would send" check.
  * Nothing here can be clicked; drive a view with `renderView` in a view
- * probe for that.
+ * probe for that. With `request`, the view renders inside a request event
+ * for it (`getRequestEvent()` sees it: `DocumentShell` reads its
+ * `ui_theme` cookie).
  *
  * @example
  * const page = renderHtml({ view: NotesPanel, state: initialNotesModel })
@@ -37,12 +40,20 @@ export function renderHtml<State, Msg>({
     view,
     state,
     send = () => {},
+    request,
 }: {
     view: ViewComponent<State, Msg>
     state: State
     send?: (msg: Msg) => void
+    request?: Request
 }): RenderedHtml {
-    const html = renderToString(() => view({ state, send }))
+    const render = () => renderToString(() => view({ state, send }))
+    const html = request
+        ? provideRequestEvent(
+              createRequestEvent(request, { locals: {} }),
+              render
+          )
+        : render()
     const root = parseHtml(html)
     return {
         html,

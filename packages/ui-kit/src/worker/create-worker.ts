@@ -1,5 +1,9 @@
 import { RenderMode, renderModeFor } from './page-routes.ts'
-import { ensureCacheControl, finishPage } from './request-prelude.ts'
+import {
+    ensureCacheControl,
+    finishGuardedPage,
+    finishPage,
+} from './request-prelude.ts'
 import {
     BASE_HEADERS,
     contentSecurityPolicy,
@@ -8,13 +12,15 @@ import {
     scriptHashes,
     stripDevHeaders,
     withHeaders,
-    withStatus,
 } from './security.ts'
 import {
     prepareAppRequest,
     runScheduled,
     type ServerApp,
 } from './server-app.ts'
+import { boundServerBody } from './server-body.ts'
+
+import { NOT_FOUND_PAGE_LOCAL } from '../logic/path.ts'
 
 /** The slice of the Workers `ExecutionContext` the kit passes along. */
 export interface WorkerContext {
@@ -48,11 +54,16 @@ export type LiveRouter = (
  * the Worker runs; their headers come from `_headers`. What reaches it, in
  * order:
  * 1. `live`: the app's Durable Object routes (live rooms, channels);
- * 2. `/_server`: Solid's server functions (`Server-Timing` stripped);
+ * 2. `/_server`: Solid's server functions (`Server-Timing` stripped); a
+ *    POST body over 10,551,296 bytes is a 413 first, and so is one over
+ *    1 MiB that isn't a one-file upload (`server-body.ts`);
  * 3. a page in the route table: rendered (whole by default, streamed when
  *    the route opts in); `auth: "required"` without a session redirects to
- *    sign-in first; a page whose primary record is missing is a 404;
- * 4. an unknown page path (GET/HEAD): the table's `NotFound` page, 404;
+ *    sign-in first, then the app's guard decides (render, 404, 410, a
+ *    redirect or sign-in; a defect is a fixed 500); a page whose primary
+ *    record is missing is a 404;
+ * 4. an unknown page path (GET/HEAD): the guard, then the table's
+ *    `NotFound` page, 404 (or 410);
  * 5. anything else: a short static 404.
  *
  * `scheduled` runs the sessions cleanup and the app's jobs on their crons.
@@ -103,18 +114,18 @@ export function createWorker<R>({
 
     return {
         async fetch(
-            request: Request,
+            incoming: Request,
             env: unknown,
             ctx: WorkerContext
         ): Promise<Response> {
-            const routed = live?.(request, env)
+            const routed = live?.(incoming, env)
             if (routed) return routed
+            const bounded = await boundServerBody(incoming)
+            if (bounded._tag === 'Refuse') return bounded.response
+            const { request } = bounded
 
-            const { kind, prelude, status } = await prepareAppRequest({
-                app,
-                request,
-                env,
-            })
+            const { kind, prelude, status, page, guarded } =
+                await prepareAppRequest({ app, request, env })
             if (kind._tag === 'NotFoundStatic') return notFoundResponse()
             if (
                 kind._tag === 'Page' &&
@@ -128,6 +139,9 @@ export function createWorker<R>({
                 ctx,
                 session: prelude.session,
                 formFlash: prelude.formFlash,
+                ...(kind._tag === 'Page' && page === 'NotFound'
+                    ? { [NOT_FOUND_PAGE_LOCAL]: true }
+                    : {}),
             }
             const nonce = makeNonce()
             const response = await render(request, {
@@ -149,10 +163,11 @@ export function createWorker<R>({
             )
             if (kind._tag === 'ServerFunction')
                 return ensureCacheControl(answered)
-            const page = finishPage({ response: answered, prelude })
-            return kind._tag === 'NotFoundPage' || status === 404
-                ? withStatus({ response: page, status: 404 })
-                : page
+            return finishGuardedPage({
+                response: finishPage({ response: answered, prelude }),
+                status,
+                guarded,
+            })
         },
 
         async scheduled(

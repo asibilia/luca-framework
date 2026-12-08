@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import { cronsOf, wranglerConfig } from './wrangler-config.ts'
 
 import { APP_CRON, resources } from '../../testing/worker-fixture-app.ts'
-import { DEFAULT_SESSIONS_CRON } from '../logic/resources.ts'
+import { bindingSpecsOf, DEFAULT_SESSIONS_CRON } from '../logic/resources.ts'
 
 describe('the local wrangler config from the resource declaration', () => {
     it('declares every binding Alchemy deploys, with local names, the cache, Durable Object migrations and both crons', () => {
@@ -65,5 +65,26 @@ describe('the local wrangler config from the resource declaration', () => {
         expect(
             cronsOf({ ...resources, crons: [DEFAULT_SESSIONS_CRON] })
         ).toEqual([DEFAULT_SESSIONS_CRON])
+    })
+
+    it('a declared email sender gets no send_email binding locally', () => {
+        const mailing = {
+            ...resources,
+            email: { EMAIL: { from: 'hello@example.com' } },
+        }
+        // The sender is a declared binding, yet local workerd never sends.
+        expect(bindingSpecsOf(mailing).EMAIL).toEqual({
+            kind: 'send email',
+            method: 'send',
+        })
+        const config = wranglerConfig({
+            resources: mailing,
+            name: 'fixture-app-local',
+            main: '../dist/server/server.js',
+            assets: '../dist/client',
+            migrations: { DB: 'migrations/DB' },
+        })
+        expect(config).not.toHaveProperty('send_email')
+        expect(JSON.stringify(config)).not.toContain('EMAIL')
     })
 })

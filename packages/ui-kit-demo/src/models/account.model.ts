@@ -1,14 +1,17 @@
 import {
+    applyTheme,
     formStatusOf,
     formSubmitting,
     formIdle,
     hrefFor,
     matchTag,
     navigate,
+    type ApplyThemeCommand,
     type FormFields,
     type FormStatus,
     type NavigateCommand,
     type ResultValue,
+    type ThemeChoice,
     type UnexpectedQueryError,
 } from '@alecsibilia/ui-kit/logic'
 
@@ -24,11 +27,14 @@ import {
 import { routeAuth } from '../routes.ts'
 import type {
     Account,
+    SetThemeError,
+    SetThemeInput,
     SignInError,
     SignInInput,
     SignInReceipt,
     SignOutError,
     SignOutReceipt,
+    ThemeReceipt,
     UpdateDisplayNameError,
     UpdateDisplayNameInput,
     Viewer,
@@ -136,6 +142,10 @@ export function signInNextHref(route: SignInRoute, paths: AppPaths): string {
 export interface AccountModel {
     readonly rename: FormStatus
     readonly signOut: FormStatus
+    /** The theme switch's form (`setTheme`). */
+    readonly theme: FormStatus
+    /** The theme the switch shows (a draft until saved). */
+    readonly themeChoice: ThemeChoice
 }
 
 export type AccountMsg =
@@ -156,15 +166,40 @@ export type AccountMsg =
           >
           readonly next: string
       }
+    | { readonly _tag: 'ThemeChosen'; readonly value: string }
+    | { readonly _tag: 'ThemeSubmitted'; readonly fields: FormFields }
+    | {
+          readonly _tag: 'ThemeFinished'
+          readonly result: ResultValue<
+              ThemeReceipt,
+              SetThemeError | UnexpectedQueryError
+          >
+      }
 
 export type AccountCommand =
     | { readonly _tag: 'SubmitRename'; readonly input: UpdateDisplayNameInput }
     | { readonly _tag: 'SubmitSignOut'; readonly next: string }
+    | { readonly _tag: 'SubmitTheme'; readonly input: SetThemeInput }
     | NavigateCommand
+    | ApplyThemeCommand
 
 export const initialAccountModel: AccountModel = {
     rename: formIdle,
     signOut: formIdle,
+    theme: formIdle,
+    themeChoice: 'auto',
+}
+
+/** The theme switch's choices, in order. */
+export const THEME_OPTIONS = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'auto', label: 'Auto (system)' },
+] as const
+
+/** A posted or chosen theme value as a `ThemeChoice` (anything else is `auto`). */
+export function themeChoiceOf(value: string | undefined): ThemeChoice {
+    return value === 'light' || value === 'dark' ? value : 'auto'
 }
 
 export function updateAccount(
@@ -199,6 +234,25 @@ export function updateAccount(
         SignOutFinished: ({ result, next }) => [
             { ...model, signOut: formStatusOf(result) },
             result._tag === 'Ok' ? [navigate({ href: next })] : [],
+        ],
+        ThemeChosen: ({ value }) => [
+            { ...model, themeChoice: themeChoiceOf(value) },
+            [],
+        ],
+        ThemeSubmitted: ({ fields }) => {
+            if (model.theme._tag === 'Submitting') return [model, []]
+            const theme = themeChoiceOf(fields.theme)
+            return [
+                { ...model, theme: formSubmitting, themeChoice: theme },
+                [{ _tag: 'SubmitTheme', input: { theme } }],
+            ]
+        },
+        // The cookie came back on the response; the open page follows now.
+        ThemeFinished: ({ result }) => [
+            { ...model, theme: formStatusOf(result) },
+            result._tag === 'Ok'
+                ? [applyTheme({ theme: result.value.theme })]
+                : [],
         ],
     })
 }

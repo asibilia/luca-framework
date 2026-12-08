@@ -4,6 +4,16 @@
  */
 
 /**
+ * `locals` key the Worker (and `vite dev`) sets when a route guard answers
+ * the NotFound page for a matched path: the router then reads
+ * {@link NOT_FOUND_PATH}, so the matched page never renders or loads.
+ */
+export const NOT_FOUND_PAGE_LOCAL = 'notFoundPage'
+
+/** A path no route matches (`%` is no valid percent-encoding, nor a static path). */
+export const NOT_FOUND_PATH = '/%'
+
+/**
  * Normalizes a pathname: drops query/hash, ensures a leading slash and
  * removes a trailing slash (except for the root).
  *

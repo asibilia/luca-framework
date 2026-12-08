@@ -1,6 +1,6 @@
 # UI kit: the app architecture it imposes
 
-What an app author writes on the UI kit, how a page is rendered and what it costs on Cloudflare Workers. The rules behind it are in [ui-kit-rules.md](ui-kit-rules.md); where files go is in [ui-kit-structure.md](ui-kit-structure.md). Examples are from the demo, `packages/ui-kit-demo`.
+What an app author writes on the UI kit and how a page is rendered. The rules behind it are in [ui-kit-rules.md](ui-kit-rules.md); where files go is in [ui-kit-structure.md](ui-kit-structure.md); the server features and what a request costs on Workers (and why Workers Paid) are in [ui-kit-server.md](ui-kit-server.md). Examples are from the demo, `packages/ui-kit-demo`.
 
 ## In one paragraph
 
@@ -42,11 +42,11 @@ Plus the plumbing an app writes once: `resources.ts` (`defineResources`), `worke
 | Live feature | `subscriptions`: `channel({ url, decode, toMessage })` to a Durable Object, or a live room. |
 | Who's here, cursors, shared text | Live rooms ([guide](ui-kit-live-rooms.md)). |
 | Form | `<Form mutation status onSubmit next>`; the model holds `FormStatus`; field errors come from `ValidationFailed.field_errors`. |
-| Auth-gated page | `auth: "required"` in the table (the Worker sends a 303 to `/sign-in?next=` before render); programs `yield* sessions.require` and fail with `Unauthorized`; the kit's route model redirects client-side the same way. |
+| Auth-gated page | `auth: "required"` in the table (the Worker sends a 303 to `/sign-in?next=` before render); programs `yield* sessions.require` and fail with `Unauthorized`; the kit's route model redirects client-side the same way. The guard only for what the table can't say (a role, a host, an old link). |
 | Static vs per-request page | `render: "prerender" \| "ssr"`; for SSR, `ssr: "whole"` (default) or `"stream"`. |
 | Head, share card, JSON-LD | `head` on the route (data, or a function of params); `<Head>` inside the page's `<Query ok>` for data-dependent parts. |
 | Sitemap, robots | From the table at build (`ui-kit seo-files`); param routes need a provider in `sitemap-sources.ts`. |
-| A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables. |
+| A view part the kit doesn't have | An app component in `src/components/<name>.component.tsx`, styled with the app's stylesheet classes over token variables; the app's token values are in `src/theme.css`. |
 | Make part of a page interactive | An island module, an entry in `islands.ts`, `<Island of>` in the page. |
 | Share state between islands | A page model. A reaction to another island's read: `listen`. |
 | Heavy browser-only work (a WASM sim) | A browser task: `src/browser-tasks/<name>.task.lazy.ts` (`defineBrowserTask`, Effect allowed), an entry in `browser-tasks.ts` (its `workers` are `browser-tasks/<name>.worker.ts` scripts, each given its own CSP), and `runTask({ task, input, key, toMessage })` from `update`. A long run with progress is the `task({ task, input, key, onProgress, toMessage })` subscription, keyed by a run id: leaving the running state aborts it; progress is coalesced (newest value, at most one Message a frame, ten a second). |
@@ -83,9 +83,19 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 | Who is in a room, cursors, a shared doc | [live rooms](ui-kit-live-rooms.md) | while subscribed |
 | Durable data | D1, R2 | forever |
 
-**Sessions.** The kit owns only the `sessions` table (`packages/ui-kit/migrations/0001-sessions.sql`); the app owns users and passes `createSessions({ resources, lookupUser, onEnded })`. The lookup is lazy: `locals.session` reads D1 only when a program reads `Session` or before an `auth: "required"` page renders, at most once per request. Expired sessions are deleted by the kit's hourly cron (from `sessions` in the resource declaration; batches of 500, up to 20 per run), and `onEnded` lets the app drop what belonged to them. The demo also rate-limits sign-in (`rateLimit` over a Workers Rate Limiting binding, 5 per 60 s per IP, failing with `RateLimited` before any write); that binding is approximate and per location.
+**Sessions.** The kit owns only the `sessions` table (`@alecsibilia/ui-kit/migrations/0001-sessions.sql`; with `sessions.schema: 'app'` the app owns it and tests its copy against that file); the app owns users and passes `createSessions({ resources, lookupUser, onEnded })`. The lookup is lazy: `locals.session` reads D1 only when a program reads `Session` or before an `auth: "required"` page renders, at most once per request. Expired sessions are deleted by the kit's hourly cron, and `onEnded` lets the app drop what belonged to them. Details and the demo's sign-in rate limit: [ui-kit-server.md](ui-kit-server.md#sessions).
 
-**Page status.** `defineServerApp({ status })` maps a route to a probe of its primary record (the demo: `PlanDetail`). A missing record makes the page a 404 while it still renders (the plan `<Query>` shows `PlanNotFound`). A streamed page's status leaves with its shell, so the probe runs before render: one indexed D1 read. A failed probe answers 200, never a false 404.
+**One-time codes.** Store only `hashSecret` of a code (`oneTimeCode`), count failed attempts in a D1 column on its row, and let the app's verify mutation spend the code after 5 failed attempts, in the same write. Compare with `secretsEqual`. `rateLimit` per IP is a second guard, never the cap.
+
+## Before render: auth, guard, status
+
+`prepareAppRequest` (the Worker and `vite dev`) runs the `auth: "required"` 303, then the app's guard (`defineServerApp({ guard })`), then the status probe (after a 200 render only: a missing primary record makes the page a 404). The app owns the decision, given the request, the route and the session (read lazily, at most once a request).
+
+- **Only page requests reach it**, never `/_server` (a kit form posts there, so each mutation checks access itself), static files or prerendered routes (`render: "prerender"` is served from assets first).
+- **A guard never writes** (prefetch runs it): a write before a redirect is a mutation, behind a page such as `/handoff`.
+- **Guard-only private routes** (an admin page that is a 404 to players) set `speculate: 'none'` and `head: { robots: 'noindex' }`.
+
+In full: [ui-kit-server.md](ui-kit-server.md#the-route-guard).
 
 ## Rendering
 
@@ -108,7 +118,7 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 ## Page models
 
 - **One instance per page.** The page's scope maps each definition to its instance. The first `usePageModel(def)` creates it in a detached root (`pm-<name>`), so whichever island asks first, it costs that island no hydration ids.
-- **Server and browser start alike.** `init` receives `({ url })` and must read only the URL and constants, never time, randomness or storage. The same instance renders the static HTML and every island on the server; the browser builds it from the same `init`, so hydration matches.
+- **Server and browser start alike.** `init` receives `({ url })` and must read only the URL and constants, never time, randomness or storage. After `Guard.notFound()` on a matched path, `url` is `'/%'` (no route matches it; `location` keeps the asked-for URL). The same instance renders the static HTML and every island on the server; the browser builds it from the same `init`, so hydration matches.
 - **Start after hydration.** Init Commands, `listens`, `subscriptions` and `urlChanged` start only after every island root has hydrated and Solid's hydration phase has ended, never on the server.
 - **Static HTML around islands** renders once on the server and never updates. What changes belongs in an island.
 - **`onTrace`** lets one page model record into another (the demo's planner records into the trace model).
@@ -117,20 +127,9 @@ The demo's policy: `loadCharacter` shared 60 s / 300 s (public, changes only on 
 
 Full page loads by default: links are plain `<a href>`, the `navigate` Command is `location.assign`. Every page gets cross-document view transitions and speculation rules from the route table. Routes in the same named section (`navigation: { client: "app" }`) swap in place, keeping `persist` islands, `persist: true` page models and room sockets; crossing sections is a full load. Details: [ui-kit-page-transitions.md](ui-kit-page-transitions.md).
 
-## Hosting and costs
+## Email
 
-Measured in the spike on local workerd (not the edge: estimates against the budget, not bills). Re-measure with `ui-kit measure-cpu`.
-
-| Cost | Driven by | Spike numbers |
-| --- | --- | --- |
-| CPU, warm `/` | Solid SSR, seroval, Effect per server call | ~3.5 to 6 ms |
-| CPU, first request after isolate start | V8 compiling hundreds of functions on first call (not module evaluation) | ~20 ms |
-| Worker requests | 1 per SSR page, 1 per browser read (edge hits too), 1 per WebSocket connect, 1 per hover prefetch | |
-| Session lookup | 1 D1 read + SHA-256, only when the request needs the session | |
-| JS on load (gzip) | Solid runtime + island chunks | `/` ~92 kB with 9+ islands, presence and client navigation; a page with no island 0 |
-| Server bundle | `server.js` | ~670 kB raw, ~210 kB gzip |
-
-**Why Workers Paid (owner, 2026-12-04).** Free allows 10 ms CPU per request; the cold first request is ~20 ms, which the docs call ordinary for SSR. A module-scope warm-up render cut it to ~11 ms, still over, and needed a fake copy of the service graph run on every isolate start: rejected. Paid gives 30 s CPU by default, 10 M requests and 30 M CPU-ms a month included (about 6 M SSR renders before CPU costs anything). Startup time stays 1 s on both plans.
+Declare a sender in `email` and build `Mailer.layer({ resources, binding })` once in `AppLayer`. Only `prod` sends: previews, `vite dev` and `ui-kit preview` log each email instead. Onboarding the sending domain is the owner's, in the Cloudflare dashboard. Senders, `send` and `fakeMailer`: [ui-kit-server.md](ui-kit-server.md#email).
 
 ## What an experienced developer will find surprising
 
@@ -156,7 +155,6 @@ Measured in the spike on local workerd (not the edge: estimates against the budg
 ## Open questions for the owner
 
 - **Agent actions** (draft, behind `site.ts`'s `agentSurface` flag): add a kit "ask the user" for write actions, or wait for WebMCP to settle confirmation? Ship the flag off until then.
-- **Prod origin** for canonical, Open Graph and sitemap URLs: `site.ts` holds a placeholder until the custom domain exists.
 - **`/architecture` loads its ~97 kB snippet chunk** while hydrating: a query whose execute is a lazy import should skip it while hydrating.
 - **Many small islands on one page** (9 hydrated roots on `/`): group islands per feature or let Vite merge tiny chunks, if it matters.
 - **Edge cache for frequently written reads:** keep them private (the demo's choice for `loadPlan`), or version the URL instead of purging?

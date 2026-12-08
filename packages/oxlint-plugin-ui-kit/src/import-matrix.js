@@ -230,6 +230,17 @@ export const cellFor = (row, where) => {
     return undefined
 }
 
+/**
+ * The one file that may import a located target when it is an app
+ * component's stylesheet (`components/x.component.css`): its component,
+ * `components/x.component.tsx`. Undefined for any other target.
+ */
+export const componentCssOwner = (where) => {
+    if (where.area !== 'src' || where.layer !== 'components') return undefined
+    const match = /^components\/([^/]+)\.component\.css$/.exec(where.rel)
+    return match ? `components/${match[1]}.component.tsx` : undefined
+}
+
 /** Short text of what a row may import, for messages. */
 export const describeRow = (row) => {
     const app = Object.entries(row.app).map(([key, mode]) => {

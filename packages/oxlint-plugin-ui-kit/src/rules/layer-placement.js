@@ -17,7 +17,7 @@ import { filenameOf } from '../ast.js'
  *   `resources.ts`, `security.ts`, `site.ts`, `sitemap-sources.ts`,
  *   `browser-tasks.ts`) or an allowed root file
  *   (`app.tsx`, `document.tsx`, `entry-client.tsx`, `entry-server.tsx`,
- *   `env.d.ts`); or `src/server/layer.ts`, `room-hooks.ts`, `bindings.ts`;
+ *   `env.d.ts`, `theme.css`, the app's theme); or `src/server/layer.ts`, `room-hooks.ts`, `bindings.ts`;
  * - or in a layer folder whose suffix it carries: `lib/` plain `.ts` (or
  *   `.lazy.ts`), `schemas/` `.schema.ts`, `models/` `.model.ts`,
  *   `commands/` `.commands.ts`, `page-models/` `.page-model.ts`,
@@ -98,7 +98,7 @@ const fits = (layer, base) => {
 }
 
 /** Kinds of the files allowed at the root of `src/`. */
-const ROOT_KINDS = new Set(['table', 'shell', 'entry', 'env'])
+const ROOT_KINDS = new Set(['table', 'shell', 'entry', 'env', 'theme'])
 
 const rootFiles = () =>
     [...TABLES].map((t) => `${t}.ts`).concat([...ROOT_FILES.keys()])

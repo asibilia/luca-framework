@@ -11,7 +11,7 @@ import type {
 import { KIT_COMMAND_TAGS, type KitCommand } from '../logic/kit-commands.ts'
 import { UNEXPECTED_QUERY_ERROR } from '../logic/query-types.ts'
 import { err, ok, type Tagged } from '../logic/result.ts'
-import { pickFile, readKeptFile } from '../runtime/browser-files.ts'
+import { keptUpload, pickFile, readKeptFile } from '../runtime/browser-files.ts'
 import { runBrowserTask } from '../runtime/browser-tasks.ts'
 import type { KitScope } from '../runtime/query-scope.ts'
 
@@ -352,12 +352,32 @@ export function createCommandRunner<Msg, Cmd extends Tagged>(
                 () => sendIfLive(cmd.toMessage(err({ _tag: 'FileUnreadable' })))
             )
         },
+        UploadFile: (cmd) => {
+            if (isServer) return
+            const checked = keptUpload(cmd)
+            if (checked._tag === 'Err') {
+                sendIfLive(cmd.toMessage(checked))
+                return
+            }
+            // The `File` as the one argument: Solid sends it as one-file form data.
+            mutate({
+                mutation: cmd.mutation,
+                input: checked.value,
+                toMessage: cmd.toMessage,
+            })
+        },
         OpenFilePicker: (cmd) => {
             if (isServer || typeof document === 'undefined') return
             pickFile({
                 accept: cmd.accept,
                 onPick: (file) => sendIfLive(cmd.toMessage(file)),
             })
+        },
+        ApplyTheme: (cmd) => {
+            if (isServer || typeof document === 'undefined') return
+            const html = document.documentElement
+            if (cmd.theme === 'auto') html.removeAttribute('data-theme')
+            else html.setAttribute('data-theme', cmd.theme)
         },
         RunTask: (cmd) => {
             if (isServer) return

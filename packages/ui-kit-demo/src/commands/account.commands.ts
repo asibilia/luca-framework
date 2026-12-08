@@ -33,7 +33,7 @@ export function createSignInCommands(
     }
 }
 
-/** Account page: rename and sign-out. */
+/** Account page: rename, sign-out and the theme switch. */
 export function createAccountCommands(
     api: AccountApi = REAL
 ): CommandHandlers<AccountCommand, AccountMsg> {
@@ -57,6 +57,13 @@ export function createAccountCommands(
                     result,
                     next: cmd.next,
                 }),
+            })
+        },
+        SubmitTheme: (cmd, ctx) => {
+            ctx.mutate({
+                mutation: api.mutations.setTheme,
+                input: cmd.input,
+                toMessage: (result) => ({ _tag: 'ThemeFinished', result }),
             })
         },
     }

@@ -1,25 +1,40 @@
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 
+import { guardOutcome } from './guard.ts'
 import {
     classifyPath,
     DEFAULT_SIGN_IN,
+    RenderMode,
     signInLocation,
     type PathKind,
     type SignInSpec,
 } from './page-routes.ts'
 import { pageStatus, type StatusProbes } from './page-status.ts'
 import { prepareRequest, type Prelude } from './request-prelude.ts'
+import { serverErrorResponse } from './security.ts'
 
 import {
     DEFAULT_SESSIONS_CRON,
     type D1Binding,
     type ResourcesDecl,
 } from '../logic/resources.ts'
-import type { RouteTable } from '../logic/route-table.ts'
+import { routeEntryFor, type RouteTable } from '../logic/route-table.ts'
 import type { SecurityTable } from '../logic/security.ts'
 import { bindingsOf } from '../server/bindings.ts'
+import {
+    Guard,
+    GuardAnswerSchema,
+    type GuardAnswer,
+    type GuardInput,
+    type GuardRoute,
+    type ServerGuard,
+} from '../server/guard.ts'
 import type { CallServices, Runner } from '../server/run.ts'
-import type { Sessions } from '../server/session.ts'
+import {
+    resolveSlot,
+    type Sessions,
+    type SessionSlot,
+} from '../server/session.ts'
 
 /**
  * The app's server side as one value (`src/server/layer.ts`): the tables
@@ -42,6 +57,13 @@ export interface ServerApp<R> {
      * CSP's extra hosts, WASM and blob workers (default: the kit's).
      */
     readonly security?: SecurityTable
+    /**
+     * The route guard: decides a page request (a matched page or an unknown
+     * page path) before render, after `auth: "required"`. The app owns the
+     * decision; it never writes. Never runs for `/_server`, static files or
+     * prerendered routes.
+     */
+    readonly guard?: ServerGuard<R>
     /** Cron jobs (`resources.crons`), each run with the Worker `env`. */
     readonly jobs?: readonly {
         readonly cron: string
@@ -63,12 +85,107 @@ export const SESSION_CLEANUP_MAX_BATCHES = 20
 export interface PreparedRequest {
     readonly kind: PathKind
     readonly prelude: Prelude
-    readonly status: 200 | 404
+    readonly status: 200 | 301 | 302 | 303 | 307 | 308 | 404 | 410 | 500
+    /** Which page renders: the matched one, or the table's NotFound page. */
+    readonly page: 'Matched' | 'NotFound'
+    /** A route guard ran for this request: its page is `private, no-store`. */
+    readonly guarded: boolean
+}
+
+/** Whether the app's guard decides this request: page requests only. */
+function reachesGuard(kind: PathKind): boolean {
+    if (kind._tag === 'NotFoundPage') return true
+    return kind._tag === 'Page' && kind.route.mode !== RenderMode.Prerender
+}
+
+const isGuardAnswer = Schema.is(GuardAnswerSchema)
+
+/**
+ * A guard's answer, checked with `GuardAnswerSchema`: anything else throws.
+ * A redirect's target goes through `Guard.redirect`'s check too.
+ */
+function checkedAnswer(value: unknown): GuardAnswer {
+    if (!isGuardAnswer(value)) {
+        throw new Error(
+            'the guard answered something that is not a GuardAnswer'
+        )
+    }
+    return value._tag === 'Redirect' ? Guard.redirect(value) : value
+}
+
+/** What the guard sees of the matched route. */
+function guardRouteOf({
+    kind,
+    routes,
+    url,
+}: {
+    readonly kind: PathKind
+    readonly routes: RouteTable
+    readonly url: string
+}): GuardRoute {
+    if (kind._tag !== 'Page') return { _tag: 'NoRoute' }
+    const match = routeEntryFor({ table: routes, url })
+    const raw: unknown = 'params' in match.route ? match.route.params : {}
+    const record = typeof raw === 'object' && raw !== null ? raw : {}
+    const params = Object.fromEntries(
+        Object.entries(record).filter(isStringEntry)
+    )
+    return { _tag: 'Page', tag: kind.route.tag, params }
+}
+
+/** A `[key, value]` entry whose value is a string. */
+function isStringEntry(entry: [string, unknown]): entry is [string, string] {
+    return typeof entry[1] === 'string'
 }
 
 /**
- * Classifies a request, runs the prelude (session, auth redirect, form
- * flash) and the page status probe.
+ * Runs the app's guard; a defect (a throw, a dying Effect, an answer that
+ * isn't a `GuardAnswer`) is logged and gives `undefined`.
+ */
+async function runGuard<R>({
+    app,
+    guard,
+    input,
+    request,
+    session,
+    env,
+}: {
+    readonly app: ServerApp<R>
+    readonly guard: ServerGuard<R>
+    readonly input: GuardInput
+    readonly request: Request
+    readonly session: SessionSlot
+    readonly env: unknown
+}): Promise<GuardAnswer | undefined> {
+    try {
+        const program = guard(input).pipe(
+            Effect.provide(
+                app.runner.callServicesLayer(
+                    {
+                        env,
+                        session,
+                        requestUrl: input.url,
+                        clientIp:
+                            request.headers.get('CF-Connecting-IP') ??
+                            undefined,
+                    },
+                    { sessionRead: false, cookies: [] }
+                )
+            )
+        )
+        const result = await app.runner.runWithEnv({ env, program })
+        if (result._tag !== 'Ok') throw new Error('the guard failed')
+        return checkedAnswer(result.value)
+    } catch (defect) {
+        console.error(`[ui-kit guard] defect on ${input.url.pathname}`, defect)
+        return undefined
+    }
+}
+
+/**
+ * Classifies a request, runs the prelude (session, `auth: "required"`
+ * redirect, form flash), then the app's route guard (page requests only),
+ * then the page status probe (only after a 200 render of the matched page).
  */
 export async function prepareAppRequest<R>({
     app,
@@ -101,17 +218,68 @@ export async function prepareAppRequest<R>({
         signInLocation: (target) =>
             signInLocation({ routes: app.routes, signIn, url: target }),
     })
-    const status =
-        prelude._tag === 'Respond'
-            ? 200
-            : await pageStatus({
-                  kind,
-                  url: request.url,
-                  routes: app.routes,
-                  probes: app.status,
-                  run: (program) => app.runner.runWithEnv({ env, program }),
-              })
-    return { kind, prelude, status }
+    const notFoundPage = kind._tag === 'NotFoundPage'
+    if (prelude._tag === 'Respond') {
+        return { kind, prelude, status: 200, page: 'Matched', guarded: false }
+    }
+    let page: PreparedRequest['page'] = notFoundPage ? 'NotFound' : 'Matched'
+    let status: PreparedRequest['status'] = notFoundPage ? 404 : 200
+    const guard = app.guard
+    const guarded = guard !== undefined && reachesGuard(kind)
+    if (guard !== undefined && guarded) {
+        const route = guardRouteOf({ kind, routes: app.routes, url: url.href })
+        const slot = prelude.session
+        const answer = await runGuard({
+            app,
+            guard,
+            input: {
+                url,
+                method: request.method,
+                route,
+                session: Effect.promise(() => resolveSlot(slot)),
+            },
+            request,
+            session: slot,
+            env,
+        })
+        if (answer === undefined) {
+            return {
+                kind,
+                prelude: { _tag: 'Respond', response: serverErrorResponse() },
+                status: 500,
+                page,
+                guarded,
+            }
+        }
+        const outcome = guardOutcome({
+            answer,
+            url,
+            route,
+            signInLocation: (target) =>
+                signInLocation({ routes: app.routes, signIn, url: target }),
+        })
+        if (outcome._tag === 'Respond') {
+            return {
+                kind,
+                prelude: { _tag: 'Respond', response: outcome.response },
+                status: outcome.status,
+                page,
+                guarded,
+            }
+        }
+        page = outcome.page
+        status = outcome.status
+    }
+    if (page === 'Matched' && status === 200) {
+        status = await pageStatus({
+            kind,
+            url: request.url,
+            routes: app.routes,
+            probes: app.status,
+            run: (program) => app.runner.runWithEnv({ env, program }),
+        })
+    }
+    return { kind, prelude, status, page, guarded }
 }
 
 /**

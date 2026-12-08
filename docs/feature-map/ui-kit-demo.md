@@ -106,9 +106,20 @@ Tests:
 - `packages/ui-kit-demo/src/views/shell-keyed-rows.test.ts`
 - `packages/ui-kit-demo/src/site.test.ts`
 
+## Theme switch
+
+The light, dark and auto switch: a mutation that sets or clears the kit's `ui_theme` cookie with `themeCookie`, and a model that returns the `applyTheme` kit Command on `Ok`, so the open page follows at once. The demo's theme file, `src/theme.css` (overrides `--accent`, adds `--app-brand`), imported by `src/document.tsx` after the kit's `/ui`.
+
+Reached by: the theme switch on one of the demo's pages.
+
+Tests:
+
+- `packages/ui-kit-demo/src/server/programs/account-theme.programs.test.ts`
+- `packages/ui-kit-demo/src/document.test.ts` (the theme file, its import and `ui-kit check` on the demo)
+
 ## Hosting and the Worker
 
-The resource declaration (`src/resources.ts`) as the one source for the local workerd config, Alchemy and the app's bindings; the Alchemy pin and no deploy scripts; no module-level state in server code; and the server app: `/plans/<unknown>` is a 404, `/account` redirects to sign-in, and how the demo's paths are classified.
+The resource declaration (`src/resources.ts`) as the one source for the local workerd config, Alchemy and the app's bindings; the Alchemy pin and no deploy scripts; no module-level state in server code; and the server app: `/plans/<unknown>` is a 404, `/account` redirects to sign-in, the route guard moves the old `/plan/<id>` to `/plans/<id>` with a 301 (and never sees a no-JS form submit), and how the demo's paths are classified.
 
 Reached by: `bun run dev`, `bun run build` and `bun run preview` in `packages/ui-kit-demo`, and `alchemy.run.ts`.
 
@@ -128,4 +139,5 @@ Tests:
 - `packages/ui-kit-demo/tests/closed-kit.e2e.test.ts`
 - `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
 - `packages/ui-kit-demo/tests/client-bundle.e2e.test.ts`
+- `packages/ui-kit-demo/tests/local-d1-file.e2e.test.ts` (`ui-kit preview` with `UI_KIT_D1_FILE_DB`: the built demo's `env.DB` is the given sqlite file)
 - `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts` (also: the built `_headers` has a CSP rule, with `script-src 'self'`, for each browser-task worker script the demo builds)

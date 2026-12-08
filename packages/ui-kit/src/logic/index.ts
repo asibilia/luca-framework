@@ -53,11 +53,27 @@ export {
     type FileDropSubscription,
     type FileNotFoundError,
     type FileTooLargeError,
+    type FileTypeRefusedError,
     type FileUnreadableError,
     type OpenFilePickerCommand,
     type ReadFileCommand,
     type ReadFileError,
 } from './file-commands.ts'
+export {
+    applyTheme,
+    THEME_COOKIE,
+    themeOfCookieHeader,
+    type ApplyThemeCommand,
+    type ThemeChoice,
+} from './theme.ts'
+export {
+    uploadFile,
+    UPLOAD_MAX_BYTES,
+    type UploadFileCommand,
+    type UploadFileError,
+    type UploadFileResult,
+    type UploadServerFunction,
+} from './upload-file.ts'
 export {
     defineBrowserTasks,
     runTask,
@@ -262,12 +278,16 @@ export {
     type D1Statement,
     type DurableObjectDecl,
     type DurableObjectNamespaceBinding,
+    type EmailDecl,
     type EnvOf,
     type R2Binding,
     type RateLimitBinding,
     type RateLimitDecl,
     type ResourcesDecl,
+    type SendEmailBinding,
+    type SendEmailMessage,
 } from './resources.ts'
+export { isEmailAddress, senderAddress, senderName } from './email-address.ts'
 export {
     DEFAULT_SECURITY,
     defineSecurity,
@@ -277,6 +297,7 @@ export {
     type SecurityTable,
 } from './security.ts'
 export type {
+    EmailNotSentError,
     FieldErrorShape,
     RateLimitedError,
     UnauthorizedError,

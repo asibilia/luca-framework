@@ -1,5 +1,5 @@
 import type { PathKind } from './page-routes.ts'
-import { BASE_HEADERS } from './security.ts'
+import { BASE_HEADERS, withStatus } from './security.ts'
 
 import type { D1Binding } from '../logic/resources.ts'
 import {
@@ -144,6 +144,24 @@ export function finishPage({
     )
     if (prelude.clearFlash) clearFormFlash(response)
     return response
+}
+
+/**
+ * A finished page's prepared status (404, 410 or a probe's 404), and
+ * `private, no-store` on every page a route guard ran for.
+ */
+export function finishGuardedPage({
+    response,
+    status,
+    guarded,
+}: {
+    readonly response: Response
+    readonly status: number
+    readonly guarded: boolean
+}): Response {
+    if (guarded)
+        response.headers.set('Cache-Control', PAGE_CACHE_CONTROL.PERSONAL)
+    return status === 200 ? response : withStatus({ response, status })
 }
 
 /**

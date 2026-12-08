@@ -33,4 +33,18 @@ describe('bindingsOf', () => {
             '`SIGN_IN_LIMIT`'
         )
     })
+
+    it('a send email binding is the one that may be absent, but not wrong', () => {
+        const mailing = bindingsOf({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            email: { EMAIL: { from: 'hello@example.com' } },
+        })
+        expect(mailing.names).toEqual(['EMAIL'])
+        expect(mailing.lazy({}).EMAIL).toBeUndefined()
+        expect(() => mailing.parse({})).not.toThrow()
+        expect(() => mailing.lazy({ EMAIL: {} }).EMAIL).toThrow(
+            'Worker env missing the send email binding `EMAIL`'
+        )
+    })
 })

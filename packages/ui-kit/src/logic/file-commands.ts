@@ -2,7 +2,8 @@
  * File Commands and the page-wide file drop, as plain data. Import-free
  * (types only), so a `.model.ts` returns them like any other Command or
  * subscription. The kit keeps the real `File` in the browser; a model only
- * ever holds a `DroppedFile` reference. Nothing is uploaded.
+ * ever holds a `DroppedFile` reference. Nothing is uploaded unless the app
+ * sends one with `uploadFile` (`upload-file.ts`).
  */
 
 import type { Result } from './result.ts'
@@ -19,11 +20,28 @@ export interface DroppedFile {
     readonly size: number
 }
 
-/** The file is larger than the `maxBytes` given to `readFile`. */
+/**
+ * The file is larger than `maxBytes` (`readFile`, `uploadFile`,
+ * `decodeUpload`). `message`: `file "big.dsv" is 2097152 bytes; the limit
+ * is 1048576.` Wire keys, so `snake_case`.
+ */
 export interface FileTooLargeError {
     readonly _tag: 'FileTooLarge'
+    readonly name: string
     readonly size: number
-    readonly maxBytes: number
+    readonly max_bytes: number
+    readonly message: string
+}
+
+/**
+ * The file's name ends in none of `accept` (`uploadFile`, `decodeUpload`).
+ * `message`: `file "notes.txt" is not one of: .dsv, .sav.`
+ */
+export interface FileTypeRefusedError {
+    readonly _tag: 'FileTypeRefused'
+    readonly name: string
+    readonly accept: readonly string[]
+    readonly message: string
 }
 
 /** The kit no longer holds the file (the page was reloaded since). */

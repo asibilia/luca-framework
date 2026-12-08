@@ -4,6 +4,9 @@ import { GET, PRIVATE_READ } from '@alecsibilia/ui-kit/server'
 import type {
     Account,
     AccountLoadError,
+    SetThemeError,
+    SetThemeInput,
+    ThemeReceipt,
     SignInError,
     SignInInput,
     SignInReceipt,
@@ -15,6 +18,7 @@ import type {
     ViewerLoadError,
 } from '../../schemas/account.schema.ts'
 import { runApp, runRead } from '../layer.ts'
+import { setThemeProgram } from '../programs/account-theme.programs.ts'
 import {
     getAccountProgram,
     getViewerProgram,
@@ -86,4 +90,12 @@ export async function updateDisplayName(
 ): Promise<ResultValue<Account, UpdateDisplayNameError>> {
     'use server'
     return runApp(updateDisplayNameProgram(input))
+}
+
+/** Saves the visitor's theme in the `ui_theme` cookie (`auto` clears it). Form field: `theme`. */
+export async function setTheme(
+    input: SetThemeInput
+): Promise<ResultValue<ThemeReceipt, SetThemeError>> {
+    'use server'
+    return runApp(setThemeProgram(input))
 }

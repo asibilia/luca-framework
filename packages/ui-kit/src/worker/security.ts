@@ -249,6 +249,23 @@ export function stripDevHeaders(response: Response): Response {
     return response
 }
 
+/** The Worker's fixed 500 (a route guard's defect): no render, never cached. */
+export function serverErrorResponse(): Response {
+    return new Response(
+        '<!doctype html><meta charset="utf-8"><title>Server error</title><h1>Server error</h1><p>Something went wrong. Try again later.</p>',
+        {
+            status: 500,
+            headers: {
+                ...BASE_HEADERS,
+                'Content-Type': 'text/html; charset=utf-8',
+                'Content-Security-Policy':
+                    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+                'Cache-Control': 'private, no-store',
+            },
+        }
+    )
+}
+
 /** The Worker's short static 404 (unknown asset paths, non-GET): no render, a short static body, the base headers. */
 export function notFoundResponse(): Response {
     return new Response(

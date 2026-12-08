@@ -3,6 +3,7 @@ import {
     Card,
     Grid,
     Notice,
+    SegmentedControl,
     Spinner,
     StatTile,
 } from '@alecsibilia/ui-kit/ui'
@@ -16,11 +17,13 @@ import {
 } from '@alecsibilia/ui-kit/view'
 
 import { createAccountCommands } from '../commands/account.commands.ts'
+import { ThemeSwatch } from '../components/theme-swatch.component.tsx'
 import {
     initialAccountModel,
     memberSinceLabel,
     sessionEndsLabel,
     signOutNext,
+    THEME_OPTIONS,
     updateAccount,
     type AccountModel,
     type AccountMsg,
@@ -100,13 +103,37 @@ function AccountCard(props: {
                     Sign out
                 </FormSubmit>
             </Form>
+            <Form
+                mutation={accountMutations.setTheme}
+                status={props.state.theme}
+                success={<Notice tone="success" title="Theme saved" />}
+                testId="theme-form"
+                onSubmit={(fields) =>
+                    props.send({ _tag: 'ThemeSubmitted', fields })
+                }
+            >
+                <SegmentedControl
+                    label="Theme"
+                    name="theme"
+                    value={props.state.themeChoice}
+                    options={THEME_OPTIONS}
+                    testId="theme-choice"
+                    onChange={(value) =>
+                        props.send({ _tag: 'ThemeChosen', value })
+                    }
+                />
+                <FormSubmit pendingLabel="Saving..." testId="theme-submit">
+                    Save theme
+                </FormSubmit>
+            </Form>
+            <ThemeSwatch label="Accent and brand colors" />
         </Card>
     )
 }
 
 /**
- * Island: the account (protected `account` query) with its rename and
- * sign-out forms. Without a session (signed out in another tab) the query
+ * Island: the account (protected `account` query) with its rename,
+ * sign-out and light/dark/auto theme forms. Without a session (signed out in another tab) the query
  * fails with `Unauthorized` and the kit's default case links to sign-in.
  */
 export default function AccountIsland() {

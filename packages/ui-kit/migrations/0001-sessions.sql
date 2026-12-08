@@ -4,6 +4,11 @@
 -- session belongs to). Applied by `uiKitApp` and the local tooling before
 -- the app's own migrations, as `0000-ui-kit-0001-sessions.sql`.
 --
+-- With `sessions.schema: 'app'` the app owns the table: this file is applied
+-- nowhere, the app's own migrations create `sessions` with at least these
+-- columns (the kit checks), and the app should test its copy against the
+-- exported `@alecsibilia/ui-kit/migrations/0001-sessions.sql`.
+--
 -- One row per signed-in browser. `session_id` is the SHA-256 (hex) of the
 -- random token in the cookie, so a leaked table can't be replayed as
 -- cookies. Expiry is server-side (`expires_at`, ISO-8601 UTC); the cookie's

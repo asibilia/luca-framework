@@ -4,9 +4,10 @@ import { serverApp } from 'virtual:ui-kit/server-app'
 
 import { devPlatform } from './dev-platform.ts'
 
+import { NOT_FOUND_PAGE_LOCAL } from '../logic/path.ts'
 import { renderModeFor } from '../worker/page-routes.ts'
-import { finishPage } from '../worker/request-prelude.ts'
-import { notFoundResponse, withStatus } from '../worker/security.ts'
+import { finishGuardedPage, finishPage } from '../worker/request-prelude.ts'
+import { notFoundResponse } from '../worker/security.ts'
 import { prepareAppRequest } from '../worker/server-app.ts'
 
 /**
@@ -20,7 +21,7 @@ import { prepareAppRequest } from '../worker/server-app.ts'
  */
 const devMiddleware: StartMiddleware = async (event, next) => {
     const { env, ctx } = await devPlatform(config.local, config.names)
-    const { kind, prelude, status } = await prepareAppRequest({
+    const { kind, prelude, status, page, guarded } = await prepareAppRequest({
         app: serverApp,
         request: event.request,
         env,
@@ -31,17 +32,20 @@ const devMiddleware: StartMiddleware = async (event, next) => {
     event.locals.ctx = ctx
     event.locals.session = prelude.session
     event.locals.formFlash = prelude.formFlash
+    if (kind._tag === 'Page' && page === 'NotFound')
+        event.locals[NOT_FOUND_PAGE_LOCAL] = true
     // Like the Worker: whole pages render whole (`renderMode: "async"`).
     if (kind._tag === 'Page') event.renderMode = renderModeFor(kind)
     const response = await next()
     if (kind._tag === 'ServerFunction') return response
-    const page = finishPage({
-        response: new Response(response.body, response),
-        prelude,
+    return finishGuardedPage({
+        response: finishPage({
+            response: new Response(response.body, response),
+            prelude,
+        }),
+        status,
+        guarded,
     })
-    return kind._tag === 'NotFoundPage' || status === 404
-        ? withStatus({ response: page, status: 404 })
-        : page
 }
 
 export default devMiddleware

@@ -82,6 +82,7 @@ export function story<Model, Msg, Cmd extends Tagged = never>(
 }
 
 export * from './fake-bindings.ts'
+export * from './fake-mailer.ts'
 export * from './fake-room.ts'
 export {
     renderHtml,

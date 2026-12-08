@@ -1,0 +1,30 @@
+/*
+ * The theme swatch's classes, imported only by theme-swatch.component.tsx.
+ * Colors, radii and fonts come from var() of a theme token, so the swatch
+ * follows the light and dark schemes and the demo's src/theme.css.
+ */
+.theme-swatch {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+}
+
+.theme-swatch-chip {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.theme-swatch-accent {
+    background-color: var(--accent);
+}
+
+.theme-swatch-brand {
+    background-color: var(--app-brand);
+}

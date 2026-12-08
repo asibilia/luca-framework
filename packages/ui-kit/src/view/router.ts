@@ -1,5 +1,8 @@
 import { getRequestEvent, isServer } from '@solidjs/web'
 
+import { NOT_FOUND_PAGE_LOCAL, NOT_FOUND_PATH } from '../logic/path.ts'
+import { NOT_FOUND_PAGE_ATTRIBUTE } from '../runtime/not-found-page.ts'
+
 export { normalizePathname, resolveRoute } from '../logic/path.ts'
 
 /**
@@ -36,12 +39,39 @@ const NAVIGATED_EVENT = 'kit:navigated'
  * The path + query of the page being rendered: the request URL during SSR,
  * `location` in the browser, `/` otherwise.
  *
+ * One exception: after a route guard's `Guard.notFound()` for a matched
+ * path, it is `'/%'`, a path no route matches, so route models (and every
+ * page model's `init({ url })`) resolve the NotFound route. For the URL the
+ * visitor asked for (a `next=` link, a share link, a log line), read
+ * `location` in the browser, never this.
+ *
  * @example
  * ```ts
  * currentUrl(); // "/plans/voltar-main?tab=stats"
  * ```
  */
 export function currentUrl(): string {
+    // A route guard answered the NotFound page for this matched path: the
+    // server reads the request's marker, the browser the `html` attribute
+    // `DocumentShell` wrote from it.
+    if (isServer) {
+        if (getRequestEvent()?.locals?.[NOT_FOUND_PAGE_LOCAL] === true) {
+            return NOT_FOUND_PATH
+        }
+    } else if (
+        typeof document !== 'undefined' &&
+        document.documentElement.hasAttribute(NOT_FOUND_PAGE_ATTRIBUTE)
+    ) {
+        return NOT_FOUND_PATH
+    }
+    return requestUrl()
+}
+
+/**
+ * Kit-internal: the path + query the visitor asked for, even when a route
+ * guard answered the NotFound page for it (a no-JS `Form` returns there).
+ */
+export function requestUrl(): string {
     if (isServer) {
         const event = getRequestEvent()
         if (!event) return '/'

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, test } from 'bun:test'
 
 import { renderHtml } from '../test/index.ts'
@@ -5,7 +7,7 @@ import { renderHtml } from '../test/index.ts'
 // Plain `bun test` has no Solid preload, so compile the views with the kit's
 // own preload before importing them.
 await import('../test/solid-preload.ts')
-const { StaticPartsView, AllIconsView, ICON_NAMES } =
+const { StaticPartsView, AllIconsView, ImageVariantsView, ICON_NAMES } =
     await import('../../testing/static-parts-view.tsx')
 const ui = await import('./index.ts')
 
@@ -75,5 +77,48 @@ describe('static parts: Icon names', () => {
         expect(html.match(/<svg\b/g)).toHaveLength(12)
         expect(html).toContain('currentColor')
         expect(html).not.toMatch(/<img\b/)
+    })
+})
+
+describe('Image: pixel art and loading', () => {
+    const view = ImageVariantsView
+    const { html } = renderHtml({ view, state: null, send: noop })
+    const tags = html.match(/<img\b[^>]*>/g) ?? []
+    const tagOf = (alt: string) => {
+        const needle = `alt="${alt}"`
+        return tags.find((t) => t.includes(needle)) ?? ''
+    }
+
+    test('Image pixelated adds a class, and plain keeps ui-image', () => {
+        const pixel = 'class="ui-image ui-image--pixelated"'
+        expect(tagOf('Pixel')).toContain(pixel)
+        expect(tagOf('Plain')).toContain('class="ui-image"')
+    })
+
+    test('Image loads lazily by default and eagerly when asked', () => {
+        expect(tagOf('Plain')).toContain('loading="lazy"')
+        expect(tagOf('Eager')).toContain('loading="eager"')
+        expect(tagOf('Plain')).toContain('decoding="async"')
+        expect(tagOf('Plain')).not.toContain('style=')
+    })
+
+    test('components.css has the .ui-image--pixelated rule', () => {
+        const url = new URL('./styles/components.css', import.meta.url)
+        const css = readFileSync(url, 'utf8')
+        const rule = /\.ui-image--pixelated\s*\{[^}]*image-rendering:/
+        expect(css).toMatch(rule)
+        expect(css).toMatch(/image-rendering:\s*pixelated;/)
+    })
+
+    test('Image JSDoc names the lazy default and eager for first screen', () => {
+        const url = new URL('./components/static.tsx', import.meta.url)
+        const src = readFileSync(url, 'utf8')
+        const re = /\/\*\*((?:(?!\*\/)[^])*)\*\/\s*export function Image\b/
+        const doc = re.exec(src)?.[1]
+        expect(doc).toBeDefined()
+        expect(doc).toMatch(/loading/)
+        expect(doc).toMatch(/'lazy'/)
+        expect(doc).toMatch(/'eager'/)
+        expect(doc).toMatch(/first screen/)
     })
 })

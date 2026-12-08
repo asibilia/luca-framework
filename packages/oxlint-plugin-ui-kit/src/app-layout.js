@@ -98,6 +98,8 @@ export const ROOT_FILES = new Map([
     ['entry-client.tsx', 'entry'],
     ['entry-server.tsx', 'entry'],
     ['env.d.ts', 'env'],
+    // The app's theme (its token values), imported only by `document.tsx`.
+    ['theme.css', 'theme'],
 ])
 
 /**

@@ -9,6 +9,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Alchemy from 'alchemy'
 import { afterAll, describe, expect, it } from 'bun:test'
 import * as Effect from 'effect/Effect'
@@ -215,6 +216,75 @@ describe('uiKitWorker and uiKitMigrations', () => {
         const db = run.result.DB as { Type: string } | undefined
         expect(db).toBeDefined()
         expect(run.byType(db?.Type ?? '')).toContain(db as never)
+    })
+
+    it('an email sender is a send_email binding on prod only', async () => {
+        const mailing = defineResources({
+            ...resources,
+            email: { EMAIL: { from: 'HeartGold \x3Chello@example.com\x3E' } },
+        })
+        const prod = workerOf(
+            await runOn('prod', {
+                resources: mailing,
+                domain: 'app.example.com',
+            })
+        )
+        const expected = await Effect.runPromise(
+            Cloudflare.Email.SendEmail('EMAIL', {
+                allowedSenderAddresses: ['hello@example.com'],
+            })
+        )
+        expect((prod.env as Record<string, unknown>).EMAIL).toEqual(expected)
+        const preview = workerOf(await runOn('pr-7', { resources: mailing }))
+        expect(preview.env as Record<string, unknown>).not.toHaveProperty(
+            'EMAIL'
+        )
+    })
+
+    it("with sessions.schema 'app', a looked-up sessions database from use is bound as-is and no D1 is made", async () => {
+        const appOwned = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            d1: { DB: { migrations: 'migrations' } },
+            sessions: { database: 'DB', schema: 'app' },
+        })
+        const appDir = fixtureAppDir()
+        writeFileSync(
+            join(appDir, 'migrations/0000-sessions.sql'),
+            'CREATE TABLE sessions (session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);'
+        )
+        const lookup = Cloudflare.D1.Database.lookup({
+            name: 'heartgold-family',
+        })
+        const run = await runOn('prod', {
+            resources: appOwned,
+            appDir,
+            domain: 'app.example.com',
+            use: { DB: lookup } as unknown as Options['use'],
+        })
+        const env = workerOf(run).env as Record<string, unknown>
+        expect(env.DB).toBe(lookup)
+        expect(Object.keys(run.registered).some((k) => k.includes('DB'))).toBe(
+            false
+        )
+        expect(
+            Object.values(run.registered).some((r) => /D1/.test(r.Type))
+        ).toBe(false)
+    })
+
+    it("with sessions.schema 'app', a migrations folder that never creates sessions fails", async () => {
+        const appOwned = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            d1: { DB: { migrations: 'migrations' } },
+            sessions: { database: 'DB', schema: 'app' },
+        })
+        const message = await failureOf('pr-1', { resources: appOwned })
+        expect(
+            message.startsWith(
+                'uiKitWorker: sessions.schema is "app" but no migration in migrations creates the sessions table.'
+            )
+        ).toBe(true)
     })
 
     it('the rules guide no longer says uiKitApp turns on workers.dev on every stage', () => {

@@ -74,10 +74,11 @@ There is no `wrangler.jsonc` and no `dev/` folder: the Vite plugin and `ui-kit p
 src/
   routes.ts  islands.ts  live-rooms.ts  resources.ts  security.ts  site.ts
   sitemap-sources.ts  browser-tasks.ts                     the tables
-  app.tsx  document.tsx                                    the shell
+  app.tsx  document.tsx  theme.css                         the shell, the theme
   entry-client.tsx  entry-server.tsx  env.d.ts             the entries
   lib/  schemas/  models/  commands/  page-models/  queries/  mutations/
   components/  views/  islands/  pages/  browser-tasks/
+    card.component.tsx  card.component.css
   server/
     functions/  programs/  services/
     layer.ts        AppLayer + createRunner
@@ -104,7 +105,7 @@ A folder earns its place when its files run somewhere different, or may import d
 | `server/programs/` | Effect logic, testable with fake Layers and no Solid. |
 | `server/services/` | Effect `Context.Service` classes and their Layers: data access over bindings, built once at module level. |
 
-**Suffixes repeat the folder**, so tabs, search, stack traces and imports name the kind: `lib/` plain `.ts` (`.lazy.ts` for a chunk reached only through `import()`); `schemas/` `.schema.ts`; `models/` `.model.ts`; `commands/` `.commands.ts`; `page-models/` `.page-model.ts`; `queries/` `.queries.ts`; `mutations/` `.mutations.ts`; `components/` `.component.tsx`; `views/` plain `.tsx`; `islands/` `-island.tsx` (hydrated) or `-island.lazy.tsx` (client-only); `pages/` `-page.tsx`; `browser-tasks/` `.task.lazy.ts` (workers `.worker.ts`); `server/functions/` `.server.ts`; `server/programs/` `.programs.ts`; `server/services/` `.services.ts`.
+**Suffixes repeat the folder**, so names show the kind: `lib/` plain `.ts` (`.lazy.ts` for a chunk reached only through `import()`); `schemas/` `.schema.ts`; `models/` `.model.ts`; `commands/` `.commands.ts`; `page-models/` `.page-model.ts`; `queries/` `.queries.ts`; `mutations/` `.mutations.ts`; `components/` `.component.tsx`; `views/` plain `.tsx`; `islands/` `-island.tsx` (hydrated) or `-island.lazy.tsx` (client-only); `pages/` `-page.tsx`; `browser-tasks/` `.task.lazy.ts` (workers `.worker.ts`); `server/functions/` `.server.ts`; `server/programs/` `.programs.ts`; `server/services/` `.services.ts`.
 
 **Base names are feature names.** Every file starts with the name of the feature it belongs to: `planner.model.ts`, `planner.queries.ts`, `planner-island.tsx`, `planner-trace.model.ts`. Folders stay flat; a layer with more than about 20 files may group files into feature-named subfolders, using the same names in every layer.
 
@@ -122,7 +123,7 @@ src/islands/planner-island.tsx  planner-trace-island.tsx
 src/server/functions/planner.server.ts  programs/planner.programs.ts  services/planner.services.ts
 ```
 
-**What layer-first costs.** One feature spans up to a dozen folders; nothing structural stops one feature reaching into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
+**What layer-first costs.** One feature spans up to a dozen folders, and may reach into another. **How it is softened:** one base name per feature in every layer, so `git ls-files '*planner*'` or `ui-kit feature planner` lists the feature; `ui-kit/feature-name` warns on a file whose base name is no known feature (the list is `settings["ui-kit"].features` in the app's `.oxlintrc.json`) and on importing another feature's view, island or command; the feature map in `docs/feature-map/` lists each feature's tests.
 
 **Adding and removing a feature.** `ui-kit feature <name> --add` writes the smallest feature that passes `tsc`, the preset and `ui-kit check`, one file per layer it needs, and wires it in:
 
@@ -139,7 +140,7 @@ src/routes.ts                     + <NamePascal>: { path: '/<name>', render: 'ss
 .oxlintrc.json                    + "<name>" in settings["ui-kit"].features
 ```
 
-Other layers (schemas, commands, page models, queries, mutations, server code) are not scaffolded: each needs app decisions a starter can't make. The registry edits are made only where the tables have the documented shape (`defineIslands({ ... })`, `export const routes = { ... }`, a `"features": [...]` array); otherwise the command prints the entry to add by hand. Nothing is overwritten: an existing starter file or table key refuses the whole add.
+Other layers are not scaffolded: each needs app decisions a starter can't make. The registry edits are made only where the tables have the documented shape (`defineIslands({ ... })`, `export const routes = { ... }`, a `"features": [...]` array); otherwise the command prints the entry to add by hand. Nothing is overwritten: an existing starter file or table key refuses the whole add.
 
 `ui-kit feature <name> --remove` is a dry run by default. It lists the feature's files (removing `plan` keeps `plan-detail`), the island and route entries whose thunks import them, and the feature-list change, then every other file that would still import a removed file. `--remove --yes` deletes and edits; the remaining importers are reported for the user to fix, never edited.
 
@@ -158,7 +159,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | `page-models/` | `lib`, `schemas` (type), `models`, `commands`, `queries`/`mutations`, `routes.ts`, `live-rooms.ts`, `browser-tasks.ts` | `/logic`, `/live` |
 | `browser-tasks/` | `lib`, `schemas`, `browser-tasks` | `/logic`, `/tasks` |
 | `queries/`, `mutations/` | `lib`, `schemas` (type), `queries`/`mutations`, `server/functions` | `/logic` |
-| `components/` | `lib`, `schemas` (type), `components` | `/ui`, `/ui/chart`, `/logic`, `/ui/html`; `For`, `Match` of `/view` |
+| `components/` | `lib`, `schemas` (type), `components`, its own `.component.css` | `/ui`, `/ui/chart`, `/logic`, `/ui/html`; `For`, `Match` of `/view` |
 | `views/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts` | `/view`, `/ui`, `/ui/chart`, `/logic`, `/live` |
 | `islands/` | `lib`, `schemas` (type), `models`, `commands`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands` (`.lazy` thunk) | `/view`, `/ui`, `/ui/chart`, `/logic`, `/live`, `/live/cursors`; a `.lazy` island also `/live/collab`, `/ui/code-editor`, `/ui/collab-text` |
 | `pages/` | `lib`, `schemas` (type), `models`, `page-models`, `queries`/`mutations`, `views`, `components`, `islands.ts`, `routes.ts` (type) | `/view`, `/ui`, `/ui/chart`, `/logic` |
@@ -167,7 +168,7 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 | `server/services/` | `lib`, `schemas`, `server/services`, `server/bindings.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
 | `server/*.ts` (layer, room hooks, bindings) | `lib`, `schemas`, `server/programs`, `server/services`, `server/*.ts`, `live-rooms.ts`, `resources.ts` | `/server`, `/live/server` |
 | tables | `lib`, other tables, `islands`, `pages`, `browser-tasks` (thunk) | `/logic`, `/live` |
-| `app.tsx`, `document.tsx` | `lib`, `models`, `page-models`, `queries`/`mutations`, `views`, tables | `/view`, `/ui` |
+| `app.tsx`, `document.tsx` | `lib`, `models`, `page-models`, `queries`/`mutations`, `views`, tables; `document.tsx` also `src/theme.css` | `/view`, `/ui` |
 | entries | tables, `app.tsx`, `document.tsx` | `/client`, `/render` |
 | `worker/` | `lib`, `schemas`, `server/**`, tables | `/worker`, `/server`, `/live/server`, `/render` |
 | `alchemy.run.ts` | `live-rooms.ts`, `resources.ts` | `/alchemy` |
@@ -176,9 +177,9 @@ What a file in each folder may import, as implemented by `ui-kit/layer-imports` 
 
 - `models/`, `commands/` and `page-models/` may read the `routes.ts` and `live-rooms.ts` tables (pure data).
 - `lib/` may import `schemas/` type-only (a helper parses a wire shape it names).
-- `server/services/` may read `resources.ts` and `server/bindings.ts` (typed bindings from the declaration).
+- `server/services/` may read `resources.ts` and `server/bindings.ts`.
 - A row for `src/server/*.ts` (`layer.ts` merges the services; `room-hooks.ts` holds room policy; `bindings.ts`).
-- `src/security.ts` is the app's optional CSP table (`defineSecurity` from `/logic`), passed to `defineServerApp({ security })` and read by `ui-kit prerender` for the same policy.
+- `src/security.ts`, the optional CSP table (`defineSecurity`), goes to `defineServerApp({ security })` and `ui-kit prerender`.
 - The entries may import the shell (`entry-server.tsx` renders `app.tsx` inside `document.tsx`); `alchemy.run.ts` may read `resources.ts`.
 
 Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and `browser-tasks/` (`ui-kit/no-effect-value-import`); no `solid-js` or `@solidjs/*` in app code; no raw `WebSocket` and no raw cookies (the kit's `Session` and `ResponseCookies` own them).
@@ -187,13 +188,14 @@ Across the matrix: Effect values only in `schemas/`, `server/**`, `worker/` and 
 
 **Per file (oxlint).** The plugin's `recommended.json` scopes every rule by folder, so an app's `.oxlintrc.json` extends luca's root config and the preset. Structure rules: `layer-placement` (known folder, suffix matches, kebab-case, flat), `layer-imports` (the matrix), `table-targets` (route thunks point into `pages/`, island thunks match their `wake`), `html-jsx-only-in-components`, `schema-snake-case`, `feature-name` and `feature-wiring` (warnings). All rules are in the [plugin README](../../oxlint-plugin-ui-kit/README.md); the feature map page is `docs/feature-map/ui-kit-lint.md`.
 
-**Whole graph (`ui-kit check`, run in an app).** Lint sees one file; the kit's `src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
+**Whole graph (`ui-kit check`, run in an app).** The kit's `src/build/check.ts` walks the import graph with `Bun.Transpiler.scanImports`:
 
 1. no Effect and no server-only kit subpath is reachable from a browser folder or file;
 2. a model reaches nothing impure (no Solid, Effect or `.tsx`; only `/logic` and `/live`);
 3. migrations use `snake_case` table and column names;
 4. an absolute-URL `Image` `src` literal is on an `img` host in `src/security.ts` (CSP covers the rest);
-5. `src/security.ts` is reached from `worker/` (`defineServerApp({ security })`) for SSR pages.
+5. `src/security.ts` is reached from `worker/` (`defineServerApp({ security })`) for SSR pages;
+6. `src/theme.css` and each `.component.css` pass the [theme checks](ui-kit-theme.md).
 
 The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 
@@ -206,11 +208,11 @@ The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 5. every plugin rule has `valid*` and `invalid*` fixtures and is listed in `all.json`;
 6. the kit's migrations use `snake_case` names.
 
-**The pack (`packages/ui-kit/scripts/check-pack.ts`, a gate step):** packs the kit and the plugin, checks that every export target ships, that no test, probe, type check, fixture or `testing/` file ships, that the kit ships no `src/`, and that no `catalog:` or `workspace:` range is left.
+**The pack (`packages/ui-kit/scripts/check-pack.ts`, a gate step):** packs the kit and the plugin and checks that every export target ships; that no test, probe, type check, fixture, `testing/` file or kit `src/` ships; and that no `catalog:` or `workspace:` range is left.
 
 ## Formatting and lint config
 
-- **oxfmt** (owner, 2026-12-05) with luca's options from `.oxfmtrc.json`: no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents. Its `sortImports` keeps the import order ESLint's `import/order` gave luca (grouped, A to Z inside). The owner chose it over Prettier for one fast tool that also sorts imports.
+- **oxfmt** (owner, 2026-12-05) with luca's options from `.oxfmtrc.json`: no semicolons, single quotes, ES5 trailing commas, LF, width 80, 4-space indents. Its `sortImports` keeps the import order ESLint's `import/order` gave luca (grouped, A to Z inside). Chosen over Prettier: one fast tool that also sorts imports.
 - **oxlint** with luca's rules ported from ESLint (root `.oxlintrc.json`: the `typescript` plugin only, `correctness` as errors, the rules ESLint ran turned on by name), plus the plugin preset per app.
 
 ## `snake_case` on the wire

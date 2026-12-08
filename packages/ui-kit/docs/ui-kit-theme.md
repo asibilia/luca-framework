@@ -1,0 +1,113 @@
+# Theme: tokens, light and dark
+
+The kit's design tokens are CSS custom properties, and they are a public contract: kit parts and app components read them with `var(--…)`, and an app may override any of them. Every token has a dark and a light value; the page follows the visitor's system setting unless the visitor picks one. Back to the [kit README](../README.md).
+
+## Schemes
+
+`src/ui/styles/tokens.css` (loaded by the kit's `styles.css`) has four blocks, in this order:
+
+1. `:root`: the tokens every scheme shares (radii and fonts).
+2. `:root, html[data-theme="dark"]`: `color-scheme: dark` and every color token's dark value. Dark is the default when the system states no preference.
+3. `@media (prefers-color-scheme: light)` with `:root:not([data-theme="dark"])`: `color-scheme: light` and every light value, so a light system setting wins unless the visitor forced dark.
+4. `html[data-theme="light"]`: `color-scheme: light` and every light value, for a visitor who forced light.
+
+There is no inline script: the server writes `data-theme` on `html` from the visitor's cookie, so the first paint is already in the right scheme.
+
+Kit parts follow the scheme: `components.css` reads only tokens, and a translucent color is a `color-mix(in srgb, var(--token) N%, transparent)` (shadows and overlays mix `black`). The one exception is `workbench.css`, the code workbench, which stays dark in both schemes and keeps its own color literals.
+
+## Tokens
+
+A color token is every token but `--radius-*` and `--font-*`. For a color token, `Dark` and `Light` hold its two values; any other token has one value, shown in both columns.
+
+| Token | Kind | Dark | Light | Use |
+| --- | --- | --- | --- | --- |
+| `--bg` | color | `#0b0e14` | `#f7f9fc` | Page background |
+| `--bg-elevated` | color | `#121722` | `#ffffff` | Cards, popovers and dialogs |
+| `--bg-surface` | color | `#171e2c` | `#f1f4f9` | Inputs and inset surfaces |
+| `--bg-muted` | color | `#1d2536` | `#e7ecf3` | Hover and muted fills |
+| `--border` | color | `#273247` | `#d5dce7` | Borders and dividers |
+| `--border-strong` | color | `#374663` | `#b4c0d2` | Strong borders and focus outlines |
+| `--text` | color | `#e6edf7` | `#0f172a` | Body text |
+| `--text-muted` | color | `#93a4be` | `#475569` | Secondary text |
+| `--text-subtle` | color | `#6b7c96` | `#64748b` | Hints and captions |
+| `--accent` | color | `#38bdf8` | `#0369a1` | Links, primary actions, info tone |
+| `--accent-soft` | color | `rgba(56, 189, 248, 0.14)` | `rgba(3, 105, 161, 0.1)` | Accent fills |
+| `--success` | color | `#34d399` | `#047857` | Success tone |
+| `--success-soft` | color | `rgba(52, 211, 153, 0.14)` | `rgba(4, 120, 87, 0.1)` | Success fills |
+| `--warning` | color | `#fbbf24` | `#b45309` | Warning tone |
+| `--warning-soft` | color | `rgba(251, 191, 36, 0.14)` | `rgba(180, 83, 9, 0.1)` | Warning fills |
+| `--danger` | color | `#f87171` | `#b91c1c` | Danger tone and errors |
+| `--danger-soft` | color | `rgba(248, 113, 113, 0.16)` | `rgba(185, 28, 28, 0.1)` | Danger fills |
+| `--violet` | color | `#a78bfa` | `#6d28d9` | Violet tone |
+| `--violet-soft` | color | `rgba(167, 139, 250, 0.16)` | `rgba(109, 40, 217, 0.1)` | Violet fills |
+| `--ui-chart-1` | color | `#38bdf8` | `#0284c7` | Chart series `s1` |
+| `--ui-chart-2` | color | `#a78bfa` | `#7c3aed` | Chart series `s2` |
+| `--ui-chart-3` | color | `#34d399` | `#059669` | Chart series `s3` |
+| `--ui-chart-4` | color | `#fbbf24` | `#d97706` | Chart series `s4` |
+| `--ui-chart-5` | color | `#f87171` | `#dc2626` | Chart series `s5` |
+| `--ui-chart-6` | color | `#f472b6` | `#db2777` | Chart series `s6` |
+| `--ui-chart-7` | color | `#22d3ee` | `#0891b2` | Chart series `s7` |
+| `--ui-chart-8` | color | `#a3e635` | `#65a30d` | Chart series `s8` |
+| `--ui-chart-9` | color | `#fb923c` | `#ea580c` | Chart series `s9` |
+| `--ui-chart-10` | color | `#818cf8` | `#4f46e5` | Chart series `s10` |
+| `--ui-chart-11` | color | `#2dd4bf` | `#0d9488` | Chart series `s11` |
+| `--ui-chart-12` | color | `#e879f9` | `#c026d3` | Chart series `s12` |
+| `--radius-sm` | radius | `6px` | `6px` | Small corners (badges, inputs) |
+| `--radius-md` | radius | `10px` | `10px` | Buttons and cards |
+| `--radius-lg` | radius | `14px` | `14px` | Large panels and dialogs |
+| `--font-sans` | font | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Body text |
+| `--font-mono` | font | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | Code and numbers |
+| `--font-display` | font | `var(--font-sans)` | `var(--font-sans)` | Headings and display text |
+
+A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
+
+## The app's theme: `src/theme.css`
+
+An app sets its token values in one file, `src/theme.css`. `src/document.tsx` imports it after its `@alecsibilia/ui-kit/ui` import, so it loads after the kit's `styles.css`; lint (`ui-kit/layer-imports`) fails if any other file imports it. App component classes don't go here.
+
+```css
+:root { --app-brand: #f59e0b; }
+:root, html[data-theme="dark"] { --accent: #2dd4bf; }
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --accent: #0f766e; }
+}
+html[data-theme="light"] { --accent: #0f766e; }
+```
+
+`ui-kit check` fails if the file holds anything but (comments aside):
+
+- `:root`, `html[data-theme="light"]` and `html[data-theme="dark"]` blocks (or a comma list of them) of custom properties;
+- `@media (prefers-color-scheme: light)` or `(prefers-color-scheme: dark)` blocks of `:root`, `:root:not([data-theme="light"])` and `:root:not([data-theme="dark"])` blocks of custom properties, to set light and dark values as `tokens.css` does;
+- custom properties that are a token in the table above or start with `--app-`;
+- `@font-face`, each `src` `url()` relative, `data:`, or on a `font` host in `src/security.ts`;
+- `@import` of an `https://` URL on a `style` host in `src/security.ts`.
+
+## The visitor's choice
+
+`ThemeChoice` (from `/logic`) is exactly `'light' | 'dark' | 'auto'`. `auto` means follow the system's light or dark setting: no cookie and no `data-theme` on `html`, so `prefers-color-scheme` decides.
+
+- **The cookie.** The choice is the kit cookie `ui_theme`, `light` or `dark`; absent means `auto`. `themeOfCookieHeader(header)` from `/logic` parses a `Cookie` header to `'light'`, `'dark'` or `undefined` (any other value, a malformed header or no header).
+- **The page.** `DocumentShell` reads the current request's cookie and writes `data-theme="light"` or `data-theme="dark"` on `html`; with no choice it writes none. The app's `src/document.tsx` doesn't change.
+- **Saving it, JS off too.** `themeCookie({ url, theme })` from `/server` gives the `Set-Cookie` value for a mutation's `ResponseCookies`: `light` and `dark` set the cookie for a year (`Max-Age=31536000`), `auto` clears it (`Max-Age=0`). `url` (the request's URL) decides only `Secure`, as for the session cookie: a plain `http:` request to `localhost`, `127.0.0.1` or `[::1]` gets none. The cookie is never `HttpOnly`. With JS off, the kit `Form` post's redirect is a full load, which reads the new cookie.
+- **The open page, JS on.** After the mutation, `html[data-theme]` would stay stale until the next load, so the model returns the kit Command `applyTheme({ theme })` from `update` on the mutation's `Ok`. It sets `data-theme` to `light` or `dark`, or removes it for `auto`. It writes no cookie.
+- Where else the app keeps the choice (an account, say) is the app's.
+
+```ts
+// server program
+const setTheme = ({ theme }: { readonly theme: ThemeChoice }) =>
+    Effect.gen(function* () {
+        const cookies = yield* ResponseCookies
+        yield* cookies.set(themeCookie({ url: cookies.requestUrl, theme }))
+    })
+
+// model
+ThemeSaved: (msg) => [model, [applyTheme({ theme: msg.theme })]]
+```
+
+## Prerendered pages
+
+A prerendered page (`render: "prerender"`) is built with no request, so it has no `data-theme` on `html` and follows only `prefers-color-scheme`, whatever the visitor's cookie says.
+
+## Testing
+
+`renderHtml({ view, state, request })` from `/test` renders inside a request event for `request`, so a test can check the `data-theme` a cookie gives (see [ui-kit-testing.md](ui-kit-testing.md)).

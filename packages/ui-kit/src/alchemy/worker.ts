@@ -6,10 +6,15 @@ import { Stage } from 'alchemy'
 import * as Effect from 'effect/Effect'
 
 import { liveRoomsBindings } from './live-rooms.ts'
-import { assembleMigrations, migrationsFolder } from './migrations.ts'
+import {
+    assembleMigrations,
+    migrationsFolder,
+    sessionsSchemaProblems,
+} from './migrations.ts'
 import { PRODUCTION_STAGE, stageResourceNames } from './stage.ts'
 import { cronsOf, durableObjectsOf, rateLimitsOf } from './wrangler-config.ts'
 
+import { senderAddress } from '../logic/email-address.ts'
 import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 
 /** An app-made D1 database or R2 bucket the kit's Worker binds as-is. */
@@ -103,7 +108,9 @@ function optionProblem({
         return `uiKitWorker: env.${clash} clashes with a kit binding.`
     }
     const sessions = resources.sessions?.database
-    if (sessions !== undefined && Object.hasOwn(use, sessions)) {
+    // An app-owned sessions table needs no kit migration on a used database.
+    const kitOwned = resources.sessions?.schema !== 'app'
+    if (sessions !== undefined && kitOwned && Object.hasOwn(use, sessions)) {
         const props: object | undefined = use[sessions]?.Props
         const given = migrationsDirOf(
             props && 'migrations' in props ? props.migrations : undefined
@@ -123,8 +130,8 @@ function optionProblem({
  * The kit's Worker inside an app-owned `Alchemy.Stack`, beside the app's
  * other Workers: every D1 database and R2 bucket in `resources` (made with
  * the kit's stage names, unless the app passes its own in `use`), the
- * Durable Objects, rate limits, live rooms, crons (with the sessions
- * cleanup) and Workers Cache, then the Worker with all of them in its `env`
+ * Durable Objects, rate limits, live rooms, email senders (`send_email`,
+ * on `prod` only), crons (with the sessions cleanup) and Workers Cache, then the Worker with all of them in its `env`
  * plus the app's `env`. `workersDev` defaults to off on `prod` and on for
  * PR previews. Returns the Worker and every resource it made, by binding.
  *
@@ -170,6 +177,9 @@ export function uiKitWorker({
 }) {
     return Effect.gen(function* () {
         const problems = resourceProblems(resources)
+        if (problems.length === 0) {
+            problems.push(...sessionsSchemaProblems({ appDir, resources }))
+        }
         if (problems.length > 0) {
             throw new Error(`uiKitWorker: ${problems.join('; ')}`)
         }
@@ -177,6 +187,13 @@ export function uiKitWorker({
         const production = stage === PRODUCTION_STAGE
         const reachable = workersDev ?? !production
         const kit = kitBindings(resources)
+        // Only prod sends real mail: elsewhere the binding is absent.
+        const senders = production ? Object.entries(resources.email ?? {}) : []
+        for (const [name, decl] of senders) {
+            kit[name] = yield* Cloudflare.Email.SendEmail(name, {
+                allowedSenderAddresses: [senderAddress(decl)],
+            })
+        }
         const problem = optionProblem({
             resources,
             appDir,

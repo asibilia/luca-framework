@@ -1,0 +1,23 @@
+/*
+ * The demo's theme: its token values, loaded after the kit's styles
+ * (imported only by src/document.tsx). Each scheme is set the way the
+ * kit's tokens.css sets it, so a forced data-theme still wins.
+ */
+:root {
+    --app-brand: #f59e0b;
+}
+
+:root,
+html[data-theme="dark"] {
+    --accent: #2dd4bf;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+        --accent: #0f766e;
+    }
+}
+
+html[data-theme="light"] {
+    --accent: #0f766e;
+}

@@ -16,6 +16,7 @@ Tests:
 - `packages/ui-kit/src/logic/draft-rebase.test.ts`
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`
 - `packages/ui-kit/src/view/file-commands.test.ts` (the file Commands `readFile` and `openFilePicker`, and the page-wide `fileDrop` subscription, through `packages/ui-kit/testing/file-commands.probe.ts`)
+- `packages/ui-kit/src/view/upload-file.test.ts` (the `uploadFile` Command: its argument checks, the browser's type, size and missing-file refusals and `readFile`'s shared `FileTooLarge`, through `packages/ui-kit/testing/upload-file.probe.ts`; a file dropped on `DropZone` and uploaded, through the view probe `packages/ui-kit/testing/view-probe/upload.view.probe.tsx`; and the README and rules guide text on uploads)
 
 ## Kit static parts
 
@@ -138,7 +139,13 @@ Tests:
 - `packages/ui-kit/src/server/read-cache.test.ts`
 - `packages/ui-kit/src/server/rate-limit.test.ts`
 - `packages/ui-kit/src/server/errors.test.ts`
-- `packages/ui-kit/src/server/session.test.ts`
+- `packages/ui-kit/src/server/session.test.ts` (also `fakeD1`'s `sessionsSchema: 'app'`)
+- `packages/ui-kit/src/server/one-time.test.ts`
+- `packages/ui-kit/src/server/upload.test.ts` (`decodeUpload`: an uploaded file's suffix and size checked before its bytes are read, the bytes as a `Uint8Array`)
+- `packages/ui-kit/src/alchemy/migrations.test.ts` (an app-owned `sessions` table: `sessions.schema: 'app'` and `sessionsSchemaProblems`)
+- `packages/ui-kit/scripts/sessions-schema-guides.test.ts` (the README, guides and `0001-sessions.sql` header on an app-owned `sessions` table)
+- `packages/ui-kit/src/server/mailer.test.ts` (`Mailer`: sends through the `send_email` binding on `prod`, logs each email where the binding is absent, `EmailNotSent`; and `fakeMailer`)
+- `packages/ui-kit/scripts/email-guides.test.ts` (the architecture guide's Email section, and the README, rules and testing guides naming `Mailer`, `EmailNotSent` and `fakeMailer`)
 
 ## The Worker
 
@@ -149,9 +156,13 @@ Reached by: `@alecsibilia/ui-kit/worker` in an app's Worker entry.
 Tests:
 
 - `packages/ui-kit/src/worker/create-worker.test.ts`
+- `packages/ui-kit/src/worker/create-worker-body-bounds.test.ts` (a `/_server` POST body over 1 MiB is a 413 unless it is Solid's one-file upload, with or without a `Content-Length`)
 - `packages/ui-kit/src/worker/server-app.test.ts`
 - `packages/ui-kit/src/worker/request-prelude.test.ts`
 - `packages/ui-kit/src/worker/security.test.ts`
+- `packages/ui-kit/src/worker/guard.test.ts` (`guardOutcome`, the pure decision from a guard answer and the route)
+- `packages/ui-kit/src/server/guard.test.ts` (the `Guard` answers, the redirect target check, the `GuardInput` type and the README row)
+- `packages/ui-kit/src/view/router.test.ts` (a guard's NotFound answer for a matched path: `currentUrl` resolves the NotFound route, `DocumentShell` writes `data-ui-not-found`, `PageNavigation` emits no section data, a `Form`'s `_return` keeps the asked path)
 
 ## Local tooling, build and Alchemy
 
@@ -167,7 +178,11 @@ Tests:
 - `packages/ui-kit/src/build/feature-registry.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
-- `packages/ui-kit/src/vite/local-config.test.ts`
+- `packages/ui-kit/src/vite/local-config.test.ts` (also `localD1Files` and `migrateLocalD1` for a given local D1 file, `UI_KIT_D1_FILE_<binding>`)
+- `packages/ui-kit/src/vite/index.test.ts` (the Vite plugin's dev config module: the bindings `vite dev` waits for)
+- `packages/ui-kit/src/vite/dev-platform.test.ts` (a given sqlite file as a Worker sees it: `withLocalD1` from the tooling-only `src/vite/local-d1-client.ts`, which the generated `vite dev` and `ui-kit preview` entries wrap envs with, over `serveLocalD1`; the request encoding; blobs round-trip)
+- `packages/ui-kit/src/vite/dev-platform.e2e.test.ts` (`vite dev` and `ui-kit preview` over a given sqlite file, starting the real local platform: the `sessions` table check, reads and writes, WAL left alone)
+- `packages/ui-kit/scripts/local-d1-file-docs.test.ts` (`UI_KIT_D1_FILE_` in the rules guide and the README)
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
 - `packages/ui-kit/src/alchemy/stage.test.ts`
@@ -178,6 +193,24 @@ Tests:
 - `packages/ui-kit/src/test/view-test.test.ts` (the view test helpers: `renderHtml`, `renderView`, `runViewProbe`, the DOM preload)
 - `packages/ui-kit/scripts/check-pack.test.ts`
 - `packages/ui-kit/scripts/check-structure.test.ts`
+- `packages/ui-kit/scripts/custom-domain-guides.test.ts` (the rules guide, README step 8 and the architecture guide on custom domains)
+
+## Theme
+
+The kit's tokens as a public contract (`src/ui/styles/tokens.css`, listed in the `docs/ui-kit-theme.md` table): a dark and a light scheme following `prefers-color-scheme`, forced by `html[data-theme]`. The visitor's choice is the `ui_theme` cookie: `themeOfCookieHeader` parses it, `DocumentShell` writes it as `data-theme` from the current request, `themeCookie` sets or clears it from a mutation, and the `applyTheme` kit Command updates the open page (`auto` removes `data-theme`). `renderHtml` takes an optional `request`. The `applyTheme` run is checked in the view probe `testing/view-probe/apply-theme.view.probe.ts`. An app's theme is one file, `src/theme.css`, that `ui-kit check` scans with `themeProblems` (only public kit tokens or `--app-*` in `:root`, `data-theme` and `prefers-color-scheme` blocks, `@font-face` on font hosts, `@import` of style hosts); the lint plugin lets only `src/document.tsx` import it.
+
+Reached by: `@alecsibilia/ui-kit/logic` (`themeOfCookieHeader`, `ThemeChoice`, `applyTheme`), `@alecsibilia/ui-kit/server` (`themeCookie`), `@alecsibilia/ui-kit/ui` (`DocumentShell`, the kit's styles) and `@alecsibilia/ui-kit/test` (`renderHtml`'s `request`).
+
+Tests:
+
+- `packages/ui-kit/src/logic/theme.test.ts`
+- `packages/ui-kit/src/server/theme.test.ts`
+- `packages/ui-kit/src/ui/components/layout.test.ts`
+- `packages/ui-kit/src/ui/styles/tokens.test.ts`
+- `packages/ui-kit/scripts/theme-guides.test.ts`
+- `packages/ui-kit/src/build/theme-check.test.ts` (`themeProblems`)
+- `packages/ui-kit/src/build/check.test.ts` (`src/theme.css` in `checkApp`)
+- `packages/oxlint-plugin-ui-kit/src/app-layout.test.ts` (who may import `src/theme.css`, and `theme.css` as a root file)
 
 ## App components
 

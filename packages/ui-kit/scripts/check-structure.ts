@@ -71,7 +71,17 @@ export const ALLOWED: Readonly<Record<string, readonly string[]>> = {
     vite: ['vite', 'alchemy', 'build', 'worker', 'server', 'logic', 'live'],
     build: ['build', 'vite', 'alchemy', 'worker', 'server', 'logic', 'live'],
     alchemy: ['alchemy', 'logic', 'live'],
-    test: ['test', 'logic', 'live', 'live/server', 'runtime', 'view', 'ui'],
+    // `server` for fakes of the kit's server services (`fakeMailer`).
+    test: [
+        'test',
+        'logic',
+        'live',
+        'live/server',
+        'runtime',
+        'view',
+        'ui',
+        'server',
+    ],
 }
 
 /** Layers that run in the browser (or on both sides): Effect must be unreachable from them. */
