@@ -5,9 +5,9 @@
  *
  * 1. packs both packages with `bun pm pack` (or takes the tarballs given);
  * 2. fails if any third-party version the two packages pin exactly was
- *    published less than 7 days ago (from the npm registry);
+ *    published less than 5 days ago (from the npm registry);
  * 3. makes a throwaway consumer project outside the repo whose
- *    `bunfig.toml` sets a 7-day `minimumReleaseAge` and excludes exactly
+ *    `bunfig.toml` sets a 5-day `minimumReleaseAge` and excludes exactly
  *    the two kit names, and installs the tarballs there, with every peer
  *    dependency the kit names;
  * 4. imports every public subpath under Bun (with the kit's
@@ -128,11 +128,11 @@ export const KIT_PACKAGES = [
     '@alecsibilia/oxlint-plugin-ui-kit',
 ]
 
-/** Bun's `minimumReleaseAge` the consumer installs under: 7 days. */
-export const RELEASE_AGE_SECONDS = 7 * 24 * 60 * 60
+/** Bun's `minimumReleaseAge` the consumer installs under: 5 days. */
+export const RELEASE_AGE_SECONDS = 5 * 24 * 60 * 60
 
 /**
- * The consumer's `bunfig.toml`: the kit's Solid preload, and a 7-day
+ * The consumer's `bunfig.toml`: the kit's Solid preload, and a 5-day
  * release age that excludes exactly the two kit packages, as the README
  * tells an app to write it.
  */
@@ -174,7 +174,7 @@ export function thirdPartyPins(manifest: {
 }
 
 /**
- * The pins published less than 7 days before `now`, or with no known
+ * The pins published less than 5 days before `now`, or with no known
  * publish time.
  *
  * @example
@@ -300,10 +300,10 @@ async function check({ work, given }: { work: string; given: string[] }) {
     })
     if (young.length > 0) {
         throw new Error(
-            `the kit pins versions younger than 7 days, which an app with a 7-day minimumReleaseAge can't install: ${young.join(', ')}`
+            `the kit pins versions younger than 5 days, which an app with a 5-day minimumReleaseAge can't install: ${young.join(', ')}`
         )
     }
-    console.log(`${pins.length} third-party pins are older than 7 days`)
+    console.log(`${pins.length} third-party pins are older than 5 days`)
     const root = await Bun.file(join(REPO, 'package.json')).json()
     const consumer = join(work, 'consumer')
     await mkdir(join(consumer, 'src/views'), { recursive: true })

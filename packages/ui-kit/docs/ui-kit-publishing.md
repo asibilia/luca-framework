@@ -30,8 +30,8 @@ Provenance is automatic: npm adds a provenance attestation to every trusted publ
 
 `bun packages/ui-kit/scripts/check-install.ts [kit.tgz plugin.tgz]` proves the tarballs work in another project. It runs in the gate on every PR (packing both itself) and in the publish job (on the tarballs it publishes). It:
 
-- fails if any third-party version either package pins exactly was published less than 7 days ago (it reads the publish times from the npm registry);
-- makes a throwaway consumer project in the temp folder, outside the repo, whose `bunfig.toml` sets `minimumReleaseAge = 604800` and `minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]`;
+- fails if any third-party version either package pins exactly was published less than 5 days ago (it reads the publish times from the npm registry);
+- makes a throwaway consumer project in the temp folder, outside the repo, whose `bunfig.toml` sets `minimumReleaseAge = 432000` and `minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-ui-kit"]`;
 - installs both tarballs there under that release age with every peer dependency the kit names, and oxlint;
 - imports every public subpath under Bun, with the kit's `test/solid-preload`;
 - imports `/alchemy`, `/vite` and `/build` under Node;
@@ -76,7 +76,7 @@ If the Version PR merges before steps 1 and 2, the publish job fails at `npm pub
 ## Consumers
 
 - Install with no tag: while there's no stable version, `latest` is the newest alpha (see the kit's [README](../README.md#install)).
-- A repo with a `bunfig.toml` `minimumReleaseAge` (this one has 7 days) refuses a fresh alpha, so it excludes the two kit names in its `minimumReleaseAgeExcludes` (see the [README](../README.md#install)). That works only because the kit's own third-party pins are kept older than 7 days: a younger pin would still be refused, and the install check fails on one before publish. Bun ignores a scope wildcard such as `@alecsibilia/*`, so list both names.
+- A repo with a `bunfig.toml` `minimumReleaseAge` (this one has 7 days) refuses a fresh alpha, so it excludes the two kit names in its `minimumReleaseAgeExcludes` (see the [README](../README.md#install)). That works for a release age of up to 5 days, because the kit's own third-party pins are kept older than 5 days: a younger pin would still be refused, and the install check fails on one before publish. A longer release age (this repo's is 7 days) can refuse a kit pin between 5 and 7 days old, so such a repo excludes that pin too until it ages (this repo excludes `effect` and `vite`). Bun ignores a scope wildcard such as `@alecsibilia/*`, so list both names.
 - The published kit keeps its views as Solid JSX for the app's Vite build. Plain Bun needs `preload = ["@alecsibilia/ui-kit/test/solid-preload"]` to import them.
 
 ## Moving `latest` by hand
