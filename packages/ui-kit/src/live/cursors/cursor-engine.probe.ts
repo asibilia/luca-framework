@@ -2,7 +2,7 @@
  * `<LiveCursors>` engine probe on Solid's browser build
  * (`bun --conditions=browser <this file>`); `cursor-engine.test.ts` asserts
  * on the JSON it prints. Drives the kit's cursor engine with a manual clock
- * and counts how often each cursor's `style` binding re-runs.
+ * and counts how often each cursor's `transform` and `fill` bindings re-run.
  */
 import { createRenderEffect, createRoot, flush } from 'solid-js'
 
@@ -104,22 +104,36 @@ const report = createRoot((dispose) => {
         ])
     )
     flush()
-    const runs: Record<string, number> = { a: 0, b: 0 }
+    const transformRuns: Record<string, number> = { a: 0, b: 0 }
+    const fillRuns: Record<string, number> = { a: 0, b: 0 }
     for (const id of engine.ids()) {
         createRenderEffect(
-            () => engine.styleOf(id),
+            () => engine.transformOf(id),
             () => {
-                runs[id] = (runs[id] ?? 0) + 1
+                transformRuns[id] = (transformRuns[id] ?? 0) + 1
+            }
+        )
+        createRenderEffect(
+            () => engine.pointerFillOf(id),
+            () => {
+                fillRuns[id] = (fillRuns[id] ?? 0) + 1
             }
         )
     }
     flush()
-    runs.a = 0
-    runs.b = 0
+    transformRuns.a = 0
+    transformRuns.b = 0
+    fillRuns.a = 0
+    fillRuns.b = 0
     engine.onFrame(cursors([['a', 1000, 30]]))
     flush()
-    out.styleRunsAfterOneMoved = { ...runs }
-    out.styleA = engine.styleOf('a')
+    out.transformRunsAfterOneMoved = { ...transformRuns }
+    out.fillRunsAfterOneMoved = { ...fillRuns }
+    out.transformA = engine.transformOf('a')
+    out.opacityA = engine.opacityOf('a')
+    out.pointerFillA = engine.pointerFillOf('a')
+    out.labelFillA = engine.labelFillOf('a')
+    out.labelWidthA = engine.labelWidthOf('a')
 
     // Your own cursor never draws; a peer missing from presence is dropped.
     engine.onFrame(cursors([['me', 5, 5]]))

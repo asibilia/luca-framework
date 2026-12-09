@@ -445,40 +445,23 @@
 .ui-live-cursors {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
   overflow: hidden;
   z-index: 50;
 }
 
 .ui-live-cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
   will-change: transform;
   transition: opacity 120ms ease;
 }
 
-.ui-live-cursor::before {
-  content: "";
-  display: block;
-  width: 0;
-  height: 0;
-  border-left: 7px solid hsl(var(--cursor-hue, 210) 80% 60%);
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
-  transform: rotate(-45deg) translate(-2px, -6px);
-}
-
 .ui-live-cursor__label {
-  display: inline-block;
-  margin-left: 10px;
-  padding: 1px 6px;
-  border-radius: 6px;
+  font-family: var(--font-mono);
   font-size: 11px;
-  line-height: 16px;
-  white-space: nowrap;
-  color: #0b0d11;
-  background: hsl(var(--cursor-hue, 210) 80% 65%);
+  fill: #0b0d11;
 }
 
 /* The collaborative text editor (`@alecsibilia/ui-kit/ui/collab-text`). */

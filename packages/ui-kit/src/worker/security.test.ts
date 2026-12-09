@@ -33,7 +33,7 @@ const directiveOf = (csp: string, name: string) =>
     csp.split('; ').find((d) => d.startsWith(`${name} `)) ?? ''
 
 describe('security headers', () => {
-    it("SSR pages: nonce for scripts and styles, never 'unsafe-inline' scripts; only Web Analytics as a third party", () => {
+    it("SSR pages: nonce for scripts and styles, never 'unsafe-inline' anywhere; only Web Analytics as a third party", () => {
         const nonce = makeNonce()
         expect(nonce).not.toBe(makeNonce())
         const csp = contentSecurityPolicy({ policy: { _tag: 'Nonce', nonce } })
@@ -43,9 +43,8 @@ describe('security headers', () => {
             `script-src 'self' 'nonce-${nonce}' https://static.cloudflareinsights.com`
         )
         expect(directive('style-src')).toBe(`style-src 'self' 'nonce-${nonce}'`)
-        expect(directive('style-src-attr')).toBe(
-            "style-src-attr 'unsafe-inline'"
-        )
+        expect(directive('style-src-attr')).toBe('')
+        expect(csp).not.toContain('unsafe-inline')
         expect(directive('connect-src')).toBe(
             "connect-src 'self' https://cloudflareinsights.com"
         )
@@ -61,6 +60,7 @@ describe('security headers', () => {
         expect(custom).toContain(
             "connect-src 'self' https://cloudflareinsights.com"
         )
+        expect(custom).not.toContain('unsafe-inline')
     })
 
     it('prerendered pages: hashes of the inline executable scripts only', async () => {

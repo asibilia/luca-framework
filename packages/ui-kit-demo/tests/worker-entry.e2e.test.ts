@@ -115,6 +115,7 @@ describe('built Worker: not-found, headers, feed origin', () => {
             expect(probe?.notFoundPage).toBe(true)
             expect(probe?.contentType).toContain('text/html')
             expect(probe?.csp).toContain("'nonce-")
+            expect(probe?.csp).not.toContain('unsafe-inline')
         }
     })
 

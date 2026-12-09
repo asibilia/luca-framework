@@ -74,9 +74,9 @@ export type InlinePolicy =
 
 /**
  * The CSP for one page. Never `'unsafe-inline'` for scripts. On SSR pages
- * `style-src` takes the nonce and `style-src-attr 'unsafe-inline'` allows
- * the UI kit's `style` attributes (live cursor positions), which nonces and
- * hashes can't cover.
+ * `style-src` takes `'self'` and the nonce, with no `'unsafe-inline'` anywhere;
+ * prerendered pages still keep `style-src 'self' 'unsafe-inline'` for
+ * CodeMirror.
  *
  * `security` is the app's table (`src/security.ts`; default: the kit's):
  * its host lists are added to the kit defaults, `wasm` adds
@@ -103,7 +103,6 @@ export function contentSecurityPolicy({
                       `'nonce-${policy.nonce}'`,
                       ...hosts.style,
                   ].join(' '),
-                  "style-src-attr 'unsafe-inline'",
               ]
             : [["style-src 'self' 'unsafe-inline'", ...hosts.style].join(' ')]
     return [

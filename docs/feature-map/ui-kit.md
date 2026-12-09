@@ -120,6 +120,7 @@ Tests:
 - `packages/ui-kit/src/live/collab/doc-provider.test.ts`
 - `packages/ui-kit/src/live/collab-status.test.ts`
 - `packages/ui-kit/src/live/cursors/cursor-engine.test.ts`
+- `packages/ui-kit/src/live/cursors/index.test.ts` (renders `<LiveCursors>` as an SVG overlay with presentation attributes and no `style` attribute, through `packages/ui-kit/testing/view-probe/live-cursors.view.probe.tsx`)
 - `packages/ui-kit/src/live/server/index.test.ts`
 - `packages/ui-kit/src/live/server/route.test.ts`
 - `packages/ui-kit/src/live/server/room-presence.test.ts`
