@@ -65,6 +65,7 @@ Reached by: an app's `routes.ts` and `@alecsibilia/ui-kit/client` navigation.
 Tests:
 
 - `packages/ui-kit/src/worker/page-routes.test.ts`
+- `packages/ui-kit/src/view/route-pages-css.test.ts` (a route page's CSS in its `<head>`)
 
 ## Head, SEO and agents
 
@@ -181,6 +182,7 @@ Tests:
 - `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
 - `packages/ui-kit/src/vite/local-config.test.ts` (also `wranglerBin` hoisted-workspace resolution, and `localD1Files` and `migrateLocalD1` for a given local D1 file, `UI_KIT_D1_FILE_<binding>`)
 - `packages/ui-kit/src/vite/index.test.ts` (the Vite plugin's dev config module: the bindings `vite dev` waits for)
+- `packages/ui-kit/src/vite/kit-optimize-deps.test.ts` (`vite dev` never pre-bundles the kit's `.jsx`)
 - `packages/ui-kit/src/vite/dev-platform.test.ts` (a given sqlite file as a Worker sees it: `withLocalD1` from the tooling-only `src/vite/local-d1-client.ts`, which the generated `vite dev` and `ui-kit preview` entries wrap envs with, over `serveLocalD1`; the request encoding; blobs round-trip)
 - `packages/ui-kit/src/vite/dev-platform.e2e.test.ts` (`vite dev` and `ui-kit preview` over a given sqlite file, starting the real local platform: the `sessions` table check, reads and writes, WAL left alone)
 - `packages/ui-kit/scripts/local-d1-file-docs.test.ts` (`UI_KIT_D1_FILE_` in the rules guide and the README)

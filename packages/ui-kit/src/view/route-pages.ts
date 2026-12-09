@@ -24,6 +24,45 @@ export interface PageProps<Route, Paths = RoutePaths, NavMsg = never> {
     readonly sendNav: (msg: NavMsg) => void
 }
 
+type PageComponent = (props: object) => SolidElement
+
+/** A page module as `lazy` reads it; on the server the Solid plugin adds `$$moduleUrl`. */
+interface PageComponentModule {
+    readonly default: PageComponent
+    readonly $$moduleUrl?: unknown
+}
+
+/**
+ * A route's page as a lazy component whose CSS reaches the page's
+ * `<head>` (#947). Pages render inside `<NoHydration>` (`AppScope`), and
+ * Solid registers a non-hydrated `lazy()`'s assets (the CSS its module and
+ * the components it imports pull in) only when the call names the module:
+ * its `$$moduleUrl` fallback is for hydrated lazies alone. So once the page
+ * module has loaded on the server, its `$$moduleUrl` (the Solid plugin
+ * appends one to every SSR module of the app) names an inner `lazy` over
+ * the loaded module. That asks the manifest for the page's CSS: `vite
+ * dev`'s dev manifest (inlined in the head of the first response) and a
+ * build's client manifest alike. In the browser, and for a module with no
+ * `$$moduleUrl`, the page renders as before.
+ *
+ * @example
+ * ```ts
+ * const Page = lazyStaticPage(() => import('./pages/card-page.tsx'))
+ * ```
+ */
+function lazyStaticPage(
+    load: () => Promise<PageComponentModule>
+): PageComponent {
+    let withAssets: PageComponent | undefined
+    return lazy(async () => {
+        const module = await load()
+        const key = module.$$moduleUrl
+        if (typeof key !== 'string') return module
+        withAssets ??= lazy(async () => module, undefined, key)
+        return { default: withAssets }
+    })
+}
+
 /**
  * Turns the route table into one lazy component per route (per-route code
  * splitting: each page is its own chunk, loaded on first render) and
@@ -49,12 +88,10 @@ export function createRoutePages<T extends RouteTable>(
 ): <Route extends { readonly _tag: keyof T & string }, Paths, NavMsg>(
     props: PageProps<Route, Paths, NavMsg>
 ) => SolidElement {
-    const pages: Record<string, (props: object) => SolidElement> = {}
+    const pages: Record<string, PageComponent> = {}
     for (const [tag, entry] of Object.entries(table)) {
-        pages[tag] = lazy(
-            entry.page as () => Promise<{
-                default: (props: object) => SolidElement
-            }>
+        pages[tag] = lazyStaticPage(
+            entry.page as () => Promise<PageComponentModule>
         )
     }
     return (props) => {
