@@ -91,6 +91,7 @@ export async function preview({
     const resources = await loadResources(appDir)
     const local = writeLocalConfig({ appDir, resources })
     const files = await useLocalD1Files(local)
+    const bin = wranglerBin(appDir)
     await migrateLocalD1(local)
     const served = await serveLocalD1(files)
     const urls = served.urls
@@ -108,7 +109,7 @@ export async function preview({
             ? []
             : ['--var', `${LOCAL_D1_VAR}:${JSON.stringify(urls)}`]
     const child = spawn(
-        wranglerBin(appDir),
+        bin,
         [
             'dev',
             '-c',

@@ -183,6 +183,7 @@ async function cold(appDir: string, runs: number, path: string): Promise<void> {
         appDir,
         resources: await loadResources(appDir),
     })
+    const bin = wranglerBin(appDir)
     const port = Number(process.env.COLD_PORT ?? 5403)
     const inspectorPort = Number(process.env.COLD_INSPECTOR_PORT ?? 5404)
     const origin = `http://127.0.0.1:${port}`
@@ -191,7 +192,7 @@ async function cold(appDir: string, runs: number, path: string): Promise<void> {
     const seconds: number[] = []
     for (let run = 1; run <= runs; run += 1) {
         const child = spawn(
-            wranglerBin(appDir),
+            bin,
             [
                 'dev',
                 '-c',
