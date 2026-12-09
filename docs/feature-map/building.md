@@ -213,6 +213,7 @@ Tests:
 - `packages/engine/src/gates/leftover-scan.test.ts`
 - `packages/engine/src/gates/leftover-scan-docs.test.ts`
 - `packages/engine/src/core/commit-in.test.ts`
+- `packages/engine/src/core/commit-in-leftover-allow.test.ts`
 - `packages/engine/src/git/outside-links.test.ts`
 - `packages/engine/src/git/path-text.test.ts`
 
