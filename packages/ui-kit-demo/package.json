@@ -15,9 +15,19 @@
     },
     "dependencies": {
         "@alecsibilia/ui-kit": "workspace:*",
+        "@codemirror/commands": "6.11.2",
+        "@codemirror/lang-javascript": "6.2.5",
+        "@codemirror/language": "6.13.1",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
+        "@lezer/highlight": "1.2.5",
         "@solidjs/web": "2.0.4",
         "effect": "4.2.0",
-        "solid-js": "2.0.4"
+        "lib0": "0.2.120",
+        "solid-js": "2.0.4",
+        "y-codemirror.next": "0.3.6",
+        "y-protocols": "1.0.7",
+        "yjs": "13.6.33"
     },
     "devDependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.87",

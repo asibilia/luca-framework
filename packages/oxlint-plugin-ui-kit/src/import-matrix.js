@@ -117,7 +117,7 @@ export const MATRIX = {
             islands: LAZY_THUNK,
         },
         kit: ['view', 'ui', 'ui/chart', 'logic', 'live', 'live/cursors'],
-        lazyKit: ['live/collab', 'ui/code-editor', 'ui/collab-text'],
+        lazyKit: ['elements/editor'],
     },
     pages: {
         app: {

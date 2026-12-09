@@ -12,7 +12,18 @@ import * as authProtocol from 'y-protocols/auth'
 import * as syncProtocol from 'y-protocols/sync'
 import * as Y from 'yjs'
 
+import { COMPACT_AFTER_ROWS } from './room-sockets.ts'
 import type { RoomState } from './types.ts'
+
+export {
+    COMPACT_AFTER_ROWS,
+    DEFAULT_DOC_MAX_BYTES,
+    deleteMeta,
+    ensureTables,
+    metaWithPrefix,
+    readMeta,
+    writeMeta,
+} from './room-sockets.ts'
 
 /** y-websocket message types. */
 export const MESSAGE = {
@@ -22,30 +33,12 @@ export const MESSAGE = {
     QUERY_AWARENESS: 3,
 } as const
 
-/** Compact a doc's log past this many rows. */
-export const COMPACT_AFTER_ROWS = 200
-/** Default cap on a doc's stored bytes. */
-export const DEFAULT_DOC_MAX_BYTES = 256 * 1024
-
 /** A doc loaded into the room's memory (rebuilt from SQLite after each wake). */
 export interface LoadedDoc {
     readonly ydoc: Y.Doc
     /** Stored bytes (sum of the log rows; exact after compaction). */
     bytes: number
     rows: number
-}
-
-export function ensureTables(state: RoomState): void {
-    const sql = state.storage.sql
-    sql.exec(
-        'CREATE TABLE IF NOT EXISTS live_doc_updates (seq INTEGER PRIMARY KEY AUTOINCREMENT, doc TEXT NOT NULL, data BLOB NOT NULL)'
-    )
-    sql.exec(
-        'CREATE INDEX IF NOT EXISTS live_doc_updates_doc ON live_doc_updates (doc, seq)'
-    )
-    sql.exec(
-        'CREATE TABLE IF NOT EXISTS live_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'
-    )
 }
 
 function bytesOf(value: unknown): Uint8Array {
@@ -112,41 +105,6 @@ export function maybeCompact(
     })
     loaded.bytes = snapshot.byteLength
     loaded.rows = 1
-}
-
-export function readMeta(state: RoomState, key: string): string | undefined {
-    const rows = state.storage.sql
-        .exec('SELECT value FROM live_meta WHERE key = ?', key)
-        .toArray()
-    const value = rows[0]?.value
-    return typeof value === 'string' ? value : undefined
-}
-
-export function writeMeta(state: RoomState, key: string, value: string): void {
-    state.storage.sql.exec(
-        'INSERT INTO live_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-        key,
-        value
-    )
-}
-
-export function deleteMeta(state: RoomState, key: string): void {
-    state.storage.sql.exec('DELETE FROM live_meta WHERE key = ?', key)
-}
-
-/** Meta rows whose key starts with `prefix`. */
-export function metaWithPrefix(
-    state: RoomState,
-    prefix: string
-): { key: string; value: string }[] {
-    return state.storage.sql
-        .exec(
-            'SELECT key, value FROM live_meta WHERE key >= ? AND key < ?',
-            prefix,
-            `${prefix}￿`
-        )
-        .toArray()
-        .map((row) => ({ key: String(row.key), value: String(row.value) }))
 }
 
 /** The server's sync step 1 (the client answers with what the server lacks). */

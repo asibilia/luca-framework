@@ -51,7 +51,7 @@ export {
     type LiveRoomsEnv,
     type RouteOptions,
 } from './route.ts'
-export { COMPACT_AFTER_ROWS, DEFAULT_DOC_MAX_BYTES } from './doc-store.ts'
+export { COMPACT_AFTER_ROWS, DEFAULT_DOC_MAX_BYTES } from './room-sockets.ts'
 
 declare const WebSocketPair: new () => { 0: RoomSocket; 1: RoomSocket }
 declare const WebSocketRequestResponsePair: new (

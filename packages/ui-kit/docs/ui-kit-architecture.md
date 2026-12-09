@@ -102,12 +102,12 @@ In full: [ui-kit-server.md](ui-kit-server.md#the-route-guard).
 | Mode | How | With JS off |
 | --- | --- | --- |
 | Page | Always static server HTML: `<AppScope>` renders the app inside `<NoHydration>`. | Full content. |
-| Prerendered | `render: "prerender"`, written by `ui-kit prerender` into `dist/client` with a script-hash CSP in `_headers`. It gets no bindings: a page that calls a server function while rendering fails the build. | Full content. |
+| Prerendered | `render: "prerender"`, written by `ui-kit prerender` into `dist/client` with a strict script-hash + `style-src 'self'` CSP (`prerenderedInlineStyles: true` in `src/security.ts` to allow inline styles). Gets no bindings: calling a server function fails the build. | Full content. |
 | SSR, whole (default) | All data awaited, one document. | Full content; forms work. |
 | SSR, stream (`ssr: "stream"`) | Shell first, each `<Query>` streams in. | Only the fallbacks. |
 | Island, `wake: "load"` | Rendered on the server; the client entry preloads every island module, then hydrates every root in one synchronous loop, right after load. | Full content. |
 | Island, lazy | The use site's `fallback`; when the trigger fires (never before the hydration pass ends) a client-only render replaces it, and the waking click is replayed. | The fallback. |
-| Nested `<Island load>` | A client-only widget inside a hydrated island (CodeMirror, the collab editor). | Its fallback. |
+| Nested `<Island load>` | A client-only widget inside a hydrated island (`/elements/editor`: CodeMirror, the collab editor). | Its fallback. |
 | No island on the page | `createPageRenderer` removes every executable script and modulepreload: 0 bytes of JS. | Same. |
 | Unknown path | The table's `NotFound`, whole, 404, `noindex`, no JS. | Same. |
 
@@ -146,11 +146,11 @@ Declare a sender in `email` and build `Mailer.layer({ resources, binding })` onc
 
 ## Compared with known patterns
 
-- **Elm / Foldkit:** closest. Server data is not in the model (it lives in `<Query>`, drafts on top).
-- **Remix / React Router:** the route table, `<Form>` and `_next` read like Remix, but there are no route loaders (`<Query>` is per panel) and `ssr: "whole"` vs `"stream"` is per page, where Remix's `defer` is per value.
-- **SolidStart:** the same server functions, GET reads, flash cookie and CSRF; the kit renames them and forbids the primitives.
-- **Astro:** the same shape (static HTML, islands, no JS without islands), with one island table instead of per-use-site directives, lazy islands as client-only renders (Solid 2 can't hydrate late safely), and page models for shared state.
-- **LiveView:** the server owns truth and auth, but the state machine runs in the browser and the server is stateless.
+- **Elm / Foldkit:** closest; server data lives in `<Query>`, drafts on top.
+- **Remix / React Router:** route table, `<Form>` and `_next`, but `<Query>` is per panel and `ssr: "whole"` vs `"stream"` is per page.
+- **SolidStart:** same server functions, GET reads, flash cookie and CSRF, renamed behind kit primitives.
+- **Astro:** static HTML, islands, zero JS without islands, plus one island table, client-only lazy islands, and page models.
+- **LiveView:** server owns truth and auth, while the state machine runs in the browser.
 
 ## Open questions for the owner
 

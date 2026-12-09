@@ -8,16 +8,16 @@ import {
     placeholder as placeholderText,
 } from '@codemirror/view'
 /**
- * A collaborative plain-text editor surface (`@alecsibilia/ui-kit/ui/collab-text`):
+ * A collaborative plain-text editor surface (`@alecsibilia/ui-kit/elements/editor`):
  * CodeMirror 6 bound to a Yjs `Y.Text` through `y-codemirror.next` (remote
- * carets and selections from Yjs awareness). Client only: loaded by the
- * kit's collab part (`@alecsibilia/ui-kit/live/collab`) inside a client-only island, never
- * in the server bundle or the shared client entry.
+ * carets and selections from Yjs awareness). Client only: loaded by
+ * `<CollabText>` inside a client-only island, never in the server bundle or the
+ * shared client entry.
  *
- * It owns no document and no socket: the kit's collab part creates the
- * `Y.Doc`, the awareness and the doc socket, and passes the text in. CSP:
- * CodeMirror's injected styles (the theme and y-codemirror's caret styles)
- * carry the page's nonce (`EditorView.cspNonce`), as in the code editor.
+ * It owns no document and no socket: `<CollabText>` creates the `Y.Doc`, the
+ * awareness and the doc socket, and passes the text in. CSP: CodeMirror's
+ * injected styles (the theme and y-codemirror's caret styles) carry the page's
+ * nonce (`EditorView.cspNonce`) on SSR pages, as in the code editor.
  */
 import {
     createEffect,
@@ -42,31 +42,33 @@ export interface CollabTextSurfaceProps {
     readonly testId?: string
 }
 
-const theme = EditorView.theme({
-    '&': {
-        fontSize: '14px',
-        border: '1px solid #2a2f3a',
-        borderRadius: '8px',
-        background: '#0b0d11',
-        color: '#e6e8ee',
-    },
-    '&.cm-focused': { outline: '2px solid #4c6ef5' },
-    '.cm-content': {
-        padding: '10px 12px',
-        minHeight: '96px',
-        caretColor: '#e6e8ee',
-        fontFamily: 'system-ui, sans-serif',
-        lineHeight: '1.5',
-    },
-    '.cm-placeholder': { color: '#6b7589' },
-    '.cm-ySelectionInfo': {
-        fontSize: '11px',
-        padding: '1px 4px',
-        fontFamily: 'system-ui, sans-serif',
-    },
-})
+function createCollabTheme() {
+    return EditorView.theme({
+        '&': {
+            fontSize: '14px',
+            border: '1px solid #2a2f3a',
+            borderRadius: '8px',
+            background: '#0b0d11',
+            color: '#e6e8ee',
+        },
+        '&.cm-focused': { outline: '2px solid #4c6ef5' },
+        '.cm-content': {
+            padding: '10px 12px',
+            minHeight: '96px',
+            caretColor: '#e6e8ee',
+            fontFamily: 'system-ui, sans-serif',
+            lineHeight: '1.5',
+        },
+        '.cm-placeholder': { color: '#6b7589' },
+        '.cm-ySelectionInfo': {
+            fontSize: '11px',
+            padding: '1px 4px',
+            fontFamily: 'system-ui, sans-serif',
+        },
+    })
+}
 
-/** The page's CSP nonce (see `code-editor-surface.tsx`). */
+/** The page's CSP nonce (see `code-editor.tsx`). */
 function pageNonce(): string {
     if (typeof document === 'undefined') return ''
     return (
@@ -92,13 +94,14 @@ export function CollabTextSurface(props: CollabTextSurfaceProps): SolidElement {
     onSettled(() => {
         if (!host) return
         const undo = new Y.UndoManager(props.text)
+        const nonce = pageNonce()
         view = new EditorView({
             parent: host,
             state: EditorState.create({
                 doc: props.text.toString(),
                 extensions: [
-                    EditorView.cspNonce.of(pageNonce()),
-                    theme,
+                    ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
+                    createCollabTheme(),
                     EditorView.lineWrapping,
                     EditorView.contentAttributes.of({
                         'aria-label': props.label,

@@ -23,6 +23,7 @@
  * Usage: bun packages/ui-kit/scripts/check-install.ts [kit.tgz plugin.tgz]
  * Set `KEEP_CONSUMER=1` to keep the consumer project for a look.
  */
+import { existsSync } from 'node:fs'
 import { mkdtemp, mkdir, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -33,6 +34,42 @@ const PLUGIN_DIR = join(REPO, 'packages/oxlint-plugin-ui-kit')
 
 /** Subpaths Node runs (the build and deploy tooling), beside Bun. */
 export const NODE_SUBPATHS = ['./alchemy', './vite', './build']
+
+/** Optional CodeMirror + Yjs peers, installed only by apps using `/elements/editor` (or live room docs). */
+export const EDITOR_PEERS: readonly string[] = [
+    '@codemirror/commands',
+    '@codemirror/lang-javascript',
+    '@codemirror/language',
+    '@codemirror/state',
+    '@codemirror/view',
+    '@lezer/highlight',
+    'lib0',
+    'y-codemirror.next',
+    'y-protocols',
+    'yjs',
+]
+
+/** The subpath that requires {@link EDITOR_PEERS}. */
+export const EDITOR_SUBPATH = './elements/editor'
+
+const VITE_SMOKE_HTML = `<!doctype html>
+<html><body><script type="module" src="./main.tsx"></script></body></html>
+`
+
+const VITE_SMOKE_ENTRY = `import { matchTag } from '@alecsibilia/ui-kit/logic'
+import { Button } from '@alecsibilia/ui-kit/ui'
+
+console.log(Button, matchTag)
+`
+
+const VITE_SMOKE_CONFIG = `import solid from '@solidjs/vite-plugin'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+    plugins: [solid()],
+    build: { outDir: 'dist' },
+})
+`
 
 /** A rule the bad view below breaks, so the preset must report it. */
 const EXPECTED_RULE = 'ui-kit(no-logic-in-jsx)'
@@ -305,6 +342,12 @@ async function check({ work, given }: { work: string; given: string[] }) {
     }
     console.log(`${pins.length} third-party pins are older than 5 days`)
     const root = await Bun.file(join(REPO, 'package.json')).json()
+    const editorPeerSet = new Set(EDITOR_PEERS)
+    const corePeers = Object.fromEntries(
+        Object.entries<string>(kit.peerDependencies).filter(
+            ([name]) => !editorPeerSet.has(name)
+        )
+    )
     const consumer = join(work, 'consumer')
     await mkdir(join(consumer, 'src/views'), { recursive: true })
     await Bun.write(
@@ -313,7 +356,7 @@ async function check({ work, given }: { work: string; given: string[] }) {
             consumerManifest({
                 kit_tarball,
                 plugin_tarball,
-                peers: kit.peerDependencies,
+                peers: corePeers,
                 oxlint: root.devDependencies.oxlint,
             }),
             null,
@@ -333,8 +376,17 @@ async function check({ work, given }: { work: string; given: string[] }) {
     await mustRun({ cmd: [process.execPath, 'install'], cwd: consumer })
 
     const problems: string[] = []
-    const subpaths = publicSubpaths(kit.exports)
-    for (const subpath of subpaths) {
+    for (const peer of EDITOR_PEERS) {
+        if (existsSync(join(consumer, 'node_modules', peer))) {
+            problems.push(
+                `core consumer unexpectedly installed optional editor peer ${peer}`
+            )
+        }
+    }
+    const coreSubpaths = publicSubpaths(kit.exports).filter(
+        (subpath) => subpath !== EDITOR_SUBPATH
+    )
+    for (const subpath of coreSubpaths) {
         const spec = `@alecsibilia/ui-kit${subpath.slice(1)}`
         const bun = await run({
             cmd: [process.execPath, '-e', `await import('${spec}')`],
@@ -356,6 +408,20 @@ async function check({ work, given }: { work: string; given: string[] }) {
         })
         if (node.code !== 0)
             problems.push(`node can't import ${spec}:\n${node.out}`)
+    }
+    // Minimal Vite build without CodeMirror or Yjs installed.
+    const viteSmoke = join(consumer, 'vite-smoke')
+    await Bun.write(join(viteSmoke, 'index.html'), VITE_SMOKE_HTML)
+    await Bun.write(join(viteSmoke, 'main.tsx'), VITE_SMOKE_ENTRY)
+    await Bun.write(join(viteSmoke, 'vite.config.ts'), VITE_SMOKE_CONFIG)
+    const viteBuild = await run({
+        cmd: [join(consumer, 'node_modules/.bin/vite'), 'build'],
+        cwd: viteSmoke,
+    })
+    if (viteBuild.code !== 0) {
+        problems.push(
+            `core consumer Vite build failed without editor peers:\n${viteBuild.out}`
+        )
     }
     // Its own folder with an empty bunfig: the consumer's top-level
     // `test/solid-preload` must not load (under `--conditions=browser` it is
@@ -405,8 +471,40 @@ async function check({ work, given }: { work: string; given: string[] }) {
             `ui-kit advocate install didn't install the advocate:\n${advocate.out}`
         )
     }
+
+    // Second consumer: with the 10 optional editor peers installed, imports /elements/editor.
+    const editorConsumer = join(work, 'editor-consumer')
+    await mkdir(editorConsumer, { recursive: true })
+    await Bun.write(
+        join(editorConsumer, 'package.json'),
+        JSON.stringify(
+            consumerManifest({
+                kit_tarball,
+                plugin_tarball,
+                peers: kit.peerDependencies,
+                oxlint: root.devDependencies.oxlint,
+            }),
+            null,
+            4
+        )
+    )
+    await Bun.write(join(editorConsumer, 'bunfig.toml'), consumerBunfig())
+    await mustRun({ cmd: [process.execPath, 'install'], cwd: editorConsumer })
+    const editorImport = await run({
+        cmd: [
+            process.execPath,
+            '-e',
+            "const m = await import('@alecsibilia/ui-kit/elements/editor'); if (typeof m.CodeEditorSurface !== 'function' || typeof m.CollabTextSurface !== 'function' || typeof m.CollabText !== 'function') throw new Error('missing editor exports')",
+        ],
+        cwd: editorConsumer,
+    })
+    if (editorImport.code !== 0) {
+        problems.push(
+            `editor consumer can't import @alecsibilia/ui-kit/elements/editor:\n${editorImport.out}`
+        )
+    }
     console.log(
-        `imported ${subpaths.length} subpaths under Bun and ${NODE_SUBPATHS.length} under Node; preset lint ${lint.out.includes(EXPECTED_RULE) ? 'ok' : 'failed'}; advocate install ${installed ? 'ok' : 'failed'}`
+        `imported ${coreSubpaths.length} core subpaths under Bun (no editor peers) and ${NODE_SUBPATHS.length} under Node; vite build ${viteBuild.code === 0 ? 'ok' : 'failed'}; /elements/editor ${editorImport.code === 0 ? 'ok' : 'failed'}; preset lint ${lint.out.includes(EXPECTED_RULE) ? 'ok' : 'failed'}; advocate install ${installed ? 'ok' : 'failed'}`
     )
     return problems
 }

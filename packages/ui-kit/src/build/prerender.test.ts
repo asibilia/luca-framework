@@ -227,10 +227,21 @@ describe('ui-kit prerender: the security table', () => {
 
     it('writes the kit defaults when the app has no src/security.ts', async () => {
         const headers = await headersOf(builtApp())
+        expect(headers).toContain("style-src 'self';")
+        expect(headers).not.toContain('unsafe-inline')
         expect(headers).toContain("img-src 'self' data:;")
         expect(headers).toContain("font-src 'self' data:")
         expect(headers).toContain("worker-src 'self'")
         expect(headers).not.toContain('wasm-unsafe-eval')
         expect(headers).toContain('https://static.cloudflareinsights.com')
+    })
+
+    it("adds 'unsafe-inline' to prerendered style-src when src/security.ts sets prerenderedInlineStyles: true", async () => {
+        const headers = await headersOf(
+            builtApp(
+                'export const security = { prerenderedInlineStyles: true }\n'
+            )
+        )
+        expect(headers).toContain("style-src 'self' 'unsafe-inline';")
     })
 })

@@ -1,5 +1,5 @@
+import { CollabText } from '@alecsibilia/ui-kit/elements/editor'
 import type { DocRef } from '@alecsibilia/ui-kit/live'
-import { CollabText } from '@alecsibilia/ui-kit/live/collab'
 import type { IslandComponentProps } from '@alecsibilia/ui-kit/view'
 
 import type { PlanNotesMsg } from '../models/plan-notes.model.ts'

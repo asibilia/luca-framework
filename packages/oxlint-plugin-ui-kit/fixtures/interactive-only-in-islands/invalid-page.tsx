@@ -1,5 +1,5 @@
 import { createModel, Form, FormField, Island, usePageModel } from "@alecsibilia/ui-kit/view";
-import { CollabText } from "@alecsibilia/ui-kit/live/collab";
+import { CollabText } from "@alecsibilia/ui-kit/elements/editor";
 import { LiveCursors } from "@alecsibilia/ui-kit/live/cursors";
 import { Button, Card, Dialog, PointerDrag, TextInput, Tooltip } from "@alecsibilia/ui-kit/ui";
 import { ChartHandle } from "@alecsibilia/ui-kit/ui/chart";

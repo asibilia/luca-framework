@@ -4,6 +4,7 @@ import { Effect } from 'effect'
 
 import { resources } from '../src/resources.ts'
 import { routes } from '../src/routes.ts'
+import { security } from '../src/security.ts'
 import {
     callServicesLayer,
     runApp,
@@ -37,6 +38,7 @@ const guard = ({ url }: GuardInput) =>
 export const serverApp = defineServerApp({
     routes,
     resources,
+    security,
     runner: { runApp, runRead, runWithEnv, callServicesLayer },
     sessions,
     guard,

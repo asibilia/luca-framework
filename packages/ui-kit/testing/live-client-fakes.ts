@@ -1,4 +1,4 @@
-import type { DocSocketLike } from '../src/live/collab/doc-provider.ts'
+import type { DocSocketLike } from '../src/elements/editor/doc-provider.ts'
 /**
  * Test-only fakes for the kit's live room client parts (the room hub, room
  * subscriptions, the doc provider): a manual clock, a fake socket that has

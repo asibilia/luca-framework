@@ -31,7 +31,7 @@ const PLUGIN = resolve(KIT, '../oxlint-plugin-ui-kit')
 export function layerOf(path: string): string {
     const parts = path.split('/')
     const [top, second] = parts
-    if (top === 'live' || top === 'ui') {
+    if (top === 'live' || top === 'ui' || top === 'elements') {
         if (parts.length > 2 && second !== undefined) return `${top}/${second}`
         return top
     }
@@ -49,8 +49,15 @@ export const ALLOWED: Readonly<Record<string, readonly string[]>> = {
     'ui/components': ['ui', 'ui/components', 'runtime'],
     'ui/html': ['ui/html'],
     'ui/chart': ['ui/chart', 'ui', 'ui/components'],
-    'ui/code-editor': ['ui/code-editor', 'ui', 'ui/components'],
-    'ui/collab-text': ['ui/collab-text', 'ui', 'ui/components'],
+    'elements/editor': [
+        'elements/editor',
+        'live',
+        'logic',
+        'runtime',
+        'view',
+        'ui',
+        'ui/components',
+    ],
     view: ['view', 'logic', 'live', 'runtime', 'ui', 'ui/components'],
     tasks: ['tasks', 'logic'],
     client: ['client', 'view', 'logic', 'live', 'runtime', 'ui'],
@@ -58,15 +65,6 @@ export const ALLOWED: Readonly<Record<string, readonly string[]>> = {
     server: ['server', 'logic'],
     'live/server': ['live/server', 'live', 'logic'],
     'live/cursors': ['live/cursors', 'live', 'logic', 'runtime', 'view', 'ui'],
-    'live/collab': [
-        'live/collab',
-        'live',
-        'logic',
-        'runtime',
-        'view',
-        'ui',
-        'ui/collab-text',
-    ],
     worker: ['worker', 'server', 'render', 'live/server', 'live', 'logic'],
     vite: ['vite', 'alchemy', 'build', 'worker', 'server', 'logic', 'live'],
     build: ['build', 'vite', 'alchemy', 'worker', 'server', 'logic', 'live'],
@@ -93,13 +91,11 @@ export const BROWSER_LAYERS: ReadonlySet<string> = new Set([
     'ui/components',
     'ui/html',
     'ui/chart',
-    'ui/code-editor',
-    'ui/collab-text',
+    'elements/editor',
     'view',
     'tasks',
     'client',
     'live/cursors',
-    'live/collab',
 ])
 
 /** Packages a layer may not import at all. */

@@ -2,8 +2,8 @@
 
 import { isServer } from '@solidjs/web'
 /**
- * The kit's collab part (`@alecsibilia/ui-kit/live/collab`): a Yjs doc of a live room,
- * bound to the `@alecsibilia/ui-kit/ui` CodeMirror surface, inside an island. Client only:
+ * The kit's collab editor (`@alecsibilia/ui-kit/elements/editor`): a Yjs doc of
+ * a live room, bound to the CodeMirror surface, inside an island. Client only:
  * an app renders it from a client-only island module (`*-island.lazy.tsx`,
  * loaded by a nested `<Island load>` whose `fallback` is the doc's
  * persisted text from a `<Query>`, so JS-off readers and first paint see
@@ -45,27 +45,27 @@ import {
 import { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
 
+import { CollabTextSurface } from './collab-text-surface.tsx'
 import {
     createDocProvider,
     type DocConnection,
     type DocProvider,
 } from './doc-provider.ts'
 
-import type { WelcomeFrame } from '../../runtime/room-hub.ts'
-import { CollabTextSurface } from '../../ui/collab-text/index.tsx'
-import { useKitScope } from '../../view/app-scope.ts'
 import {
     collabStatusOf,
     type CollabStatus,
     type CollabStatusChanged,
-} from '../collab-status.ts'
-import type { DocRef, RoomAccess } from '../protocol.ts'
+} from '../../live/collab-status.ts'
+import type { DocRef, RoomAccess } from '../../live/protocol.ts'
+import type { WelcomeFrame } from '../../runtime/room-hub.ts'
+import { useKitScope } from '../../view/app-scope.ts'
 
 export {
     collabStatusOf,
     type CollabStatus,
     type CollabStatusChanged,
-} from '../collab-status.ts'
+} from '../../live/collab-status.ts'
 
 export interface CollabTextProps {
     /** A declared doc of a declared room (`docRef({ decl: LIVE_ROOMS, room, doc: "notes" })`). */

@@ -1,5 +1,5 @@
 /**
- * What the kit's collab part (`<CollabText>`, `@alecsibilia/ui-kit/live/collab`) tells the
+ * What the kit's collab part (`<CollabText>`, `@alecsibilia/ui-kit/elements/editor`) tells the
  * model that hosts it: only the editor's status, never the document. Pure
  * types (a `.model.ts` imports them through `@alecsibilia/ui-kit/logic`).
  */

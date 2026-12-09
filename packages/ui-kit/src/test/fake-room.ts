@@ -1,9 +1,11 @@
+import { createRequire } from 'node:module'
+
 import { Database } from 'bun:sqlite'
-import * as decoding from 'lib0/decoding'
-import * as encoding from 'lib0/encoding'
-import * as awarenessProtocol from 'y-protocols/awareness'
-import * as syncProtocol from 'y-protocols/sync'
-import * as Y from 'yjs'
+import type * as decodingMod from 'lib0/decoding'
+import type * as encodingMod from 'lib0/encoding'
+import type * as awarenessProtocolMod from 'y-protocols/awareness'
+import type * as syncProtocolMod from 'y-protocols/sync'
+import type * as yjsMod from 'yjs'
 
 import {
     IDENTITY_HEADER,
@@ -224,6 +226,33 @@ export const member = ({
 })
 export const GUEST: LiveUser = { _tag: 'Guest' }
 
+const loadModuleSync = createRequire(import.meta.url)
+
+interface YjsPeers {
+    readonly decoding: typeof decodingMod
+    readonly encoding: typeof encodingMod
+    readonly awarenessProtocol: typeof awarenessProtocolMod
+    readonly syncProtocol: typeof syncProtocolMod
+    readonly Y: typeof yjsMod
+}
+
+function loadYjsPeers(): YjsPeers {
+    try {
+        return {
+            decoding: loadModuleSync('lib0/decoding'),
+            encoding: loadModuleSync('lib0/encoding'),
+            awarenessProtocol: loadModuleSync('y-protocols/awareness'),
+            syncProtocol: loadModuleSync('y-protocols/sync'),
+            Y: loadModuleSync('yjs'),
+        }
+    } catch (error) {
+        throw new Error(
+            'yClient requires the optional Yjs peer dependencies (`yjs`, `y-protocols`, `lib0`) to be installed.',
+            { cause: error }
+        )
+    }
+}
+
 /**
  * A Yjs client over a fake doc socket, speaking y-websocket's format: it
  * answers the server's sync step 1, sends its own, forwards local updates,
@@ -238,6 +267,8 @@ export function yClient({
     readonly socket: FakeSocket
     readonly field: string
 }) {
+    const { decoding, encoding, awarenessProtocol, syncProtocol, Y } =
+        loadYjsPeers()
     const doc = new Y.Doc()
     const awareness = new awarenessProtocol.Awareness(doc)
     let read = 0

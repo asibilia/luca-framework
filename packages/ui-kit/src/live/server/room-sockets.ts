@@ -3,6 +3,7 @@ import {
     type LiveIdentity,
     type LiveUser,
     type RoomSocket,
+    type RoomState,
 } from './types.ts'
 
 import { type RoomAccess } from '../protocol.ts'
@@ -29,6 +30,10 @@ export const MAX_AWARENESS_FRAME = 8 * 1024
 export const DEFAULT_RECHECK_EDIT_MS = 30_000
 /** Default persist debounce. */
 export const DEFAULT_PERSIST_DEBOUNCE_MS = 2_000
+/** Compact a doc's log past this many rows. */
+export const COMPACT_AFTER_ROWS = 200
+/** Default cap on a doc's stored bytes. */
+export const DEFAULT_DOC_MAX_BYTES = 256 * 1024
 
 export const ROOM_TAG = 'r'
 export const docTag = (doc: string) => `d:${doc}`
@@ -141,4 +146,52 @@ export function parseIdentity(request: Request): LiveIdentity | undefined {
     } catch {
         return undefined
     }
+}
+
+export function ensureTables(state: RoomState): void {
+    const sql = state.storage.sql
+    sql.exec(
+        'CREATE TABLE IF NOT EXISTS live_doc_updates (seq INTEGER PRIMARY KEY AUTOINCREMENT, doc TEXT NOT NULL, data BLOB NOT NULL)'
+    )
+    sql.exec(
+        'CREATE INDEX IF NOT EXISTS live_doc_updates_doc ON live_doc_updates (doc, seq)'
+    )
+    sql.exec(
+        'CREATE TABLE IF NOT EXISTS live_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'
+    )
+}
+
+export function readMeta(state: RoomState, key: string): string | undefined {
+    const rows = state.storage.sql
+        .exec('SELECT value FROM live_meta WHERE key = ?', key)
+        .toArray()
+    const value = rows[0]?.value
+    return typeof value === 'string' ? value : undefined
+}
+
+export function writeMeta(state: RoomState, key: string, value: string): void {
+    state.storage.sql.exec(
+        'INSERT INTO live_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+        key,
+        value
+    )
+}
+
+export function deleteMeta(state: RoomState, key: string): void {
+    state.storage.sql.exec('DELETE FROM live_meta WHERE key = ?', key)
+}
+
+/** Meta rows whose key starts with `prefix`. */
+export function metaWithPrefix(
+    state: RoomState,
+    prefix: string
+): { key: string; value: string }[] {
+    return state.storage.sql
+        .exec(
+            'SELECT key, value FROM live_meta WHERE key >= ? AND key < ?',
+            prefix,
+            `${prefix}\uFFFF`
+        )
+        .toArray()
+        .map((row) => ({ key: String(row.key), value: String(row.value) }))
 }

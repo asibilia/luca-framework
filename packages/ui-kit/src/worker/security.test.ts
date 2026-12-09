@@ -63,7 +63,7 @@ describe('security headers', () => {
         expect(custom).not.toContain('unsafe-inline')
     })
 
-    it('prerendered pages: hashes of the inline executable scripts only', async () => {
+    it("prerendered pages: hashes of the inline executable scripts only, strict style-src 'self', never 'unsafe-inline' by default", async () => {
         const html =
             '<script>a()</script><script type="module" src="/x.js"></script>' +
             '<script type="application/json">{"a":1}</script><script type="application/ld+json">{}</script>' +
@@ -76,7 +76,8 @@ describe('security headers', () => {
             policy: { _tag: 'Hashes', scriptHashes: hashes },
         })
         expect(csp).toContain(`script-src 'self' ${hashes.join(' ')}`)
-        expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/)
+        expect(directiveOf(csp, 'style-src')).toBe("style-src 'self'")
+        expect(csp).not.toContain('unsafe-inline')
     })
 
     it('strips Server-Timing from production responses; immutable caching for hashed assets; a short static 404', () => {
@@ -110,7 +111,14 @@ describe('the security table in the kit docs', () => {
             expect(text).toContain('src/security.ts')
             expect(text).toContain('defineSecurity')
         }
-        for (const option of ['img', 'font', 'frame', 'wasm', 'blobWorkers']) {
+        for (const option of [
+            'img',
+            'font',
+            'frame',
+            'wasm',
+            'blobWorkers',
+            'prerenderedInlineStyles',
+        ]) {
             expect(readme).toContain(option)
         }
     })
@@ -237,5 +245,29 @@ describe('defineSecurity and the policy it builds', () => {
         expect(directiveOf(hashCsp(blob), 'worker-src')).toBe(
             "worker-src 'self' blob:"
         )
+    })
+
+    it("prerenderedInlineStyles: true adds 'unsafe-inline' to style-src on prerendered pages only, never on SSR pages", () => {
+        const strict = defineSecurity({})
+        expect(directiveOf(hashCsp(strict), 'style-src')).toBe(
+            "style-src 'self'"
+        )
+        expect(hashCsp(strict)).not.toContain('unsafe-inline')
+        expect(nonceCsp(strict)).not.toContain('unsafe-inline')
+
+        const optIn = defineSecurity({
+            prerenderedInlineStyles: true,
+            cspHosts: { style: ['https://css.example.com'] },
+        })
+        expect(directiveOf(hashCsp(optIn), 'style-src')).toBe(
+            "style-src 'self' 'unsafe-inline' https://css.example.com"
+        )
+        expect(directiveOf(hashCsp(optIn), 'script-src')).not.toContain(
+            'unsafe-inline'
+        )
+        expect(directiveOf(nonceCsp(optIn), 'style-src')).toBe(
+            "style-src 'self' 'nonce-N' https://css.example.com"
+        )
+        expect(nonceCsp(optIn)).not.toContain('unsafe-inline')
     })
 })
