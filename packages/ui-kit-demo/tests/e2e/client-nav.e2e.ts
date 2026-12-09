@@ -36,6 +36,8 @@ import {
     clickAndWaitNav,
     failures,
     islandState,
+    readCspViolations,
+    trackCspViolations,
     waitInteractive,
 } from './client-nav-setup.ts'
 
@@ -44,6 +46,7 @@ try {
     // ---------------------------------------------------------------- JS on
     const context = await browser.newContext({ reducedMotion: 'reduce' })
     const page = await context.newPage()
+    await trackCspViolations(page)
     const errors: string[] = []
     page.on('console', (m) => {
         if (m.type() === 'error' || m.type() === 'warning')
@@ -297,6 +300,8 @@ try {
         .click()
     const sockNow = sockets.length
     console.log('     sockets opened overall', sockNow, sockets.join(' '))
+    const cspViolations = await readCspViolations(page)
+    check(cspViolations.length === 0, 'no CSP violations', cspViolations)
     check(errors.length === 0, 'no console errors or warnings', errors)
     await context.close()
 
@@ -307,6 +312,7 @@ try {
     {
         const ctx = await browser.newContext({ reducedMotion: 'reduce' })
         const p = await ctx.newPage()
+        await trackCspViolations(p)
         const errs: string[] = []
         p.on('console', (m) => {
             if (m.type() === 'error' || m.type() === 'warning')
@@ -436,6 +442,12 @@ try {
         check(
             (await p.locator('[data-testid="plan-presence"]').count()) === 0,
             'no persisted badge on the account page'
+        )
+        const sectionViolations = await readCspViolations(p)
+        check(
+            sectionViolations.length === 0,
+            'sections: no CSP violations',
+            sectionViolations
         )
         check(
             errs.length === 0,

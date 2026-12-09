@@ -59,7 +59,7 @@ export const CURSOR_SURFACE_ATTR = 'data-live-cursors-surface'
 export function LiveCursors(props: LiveCursorsProps): SolidElement {
     const scope = useKitScope()
     const engine = createCursorEngine(untrack(() => props.sendEveryMs))
-    let overlay: HTMLDivElement | undefined
+    let overlay: SVGSVGElement | undefined
 
     onSettled(() => {
         if (isServer || !scope || !overlay) return
@@ -117,29 +117,44 @@ export function LiveCursors(props: LiveCursorsProps): SolidElement {
     onCleanup(() => engine.dispose())
 
     return (
-        <div
+        <svg
             class="ui-live-cursors"
             aria-hidden="true"
             data-live-cursors={props.room.id}
             data-cursor-count={engine.ids().length}
-            ref={(el: HTMLDivElement) => {
+            ref={(el: SVGSVGElement) => {
                 overlay = el
             }}
         >
             <For each={engine.ids()} keyed={(id: string) => id}>
                 {(id) => (
-                    <div
+                    <g
                         class="ui-live-cursor"
                         data-cursor-peer={id()}
-                        style={engine.styleOf(id())}
+                        transform={engine.transformOf(id())}
+                        opacity={engine.opacityOf(id())}
                     >
-                        <span class="ui-live-cursor__label">
+                        <path
+                            class="ui-live-cursor__pointer"
+                            d="M0 0 L0 12 L3.5 9 L7 14 L8.8 13 L5.4 8 L10 8 Z"
+                            fill={engine.pointerFillOf(id())}
+                        />
+                        <rect
+                            class="ui-live-cursor__pill"
+                            x="10"
+                            y="10"
+                            rx="6"
+                            height="18"
+                            width={engine.labelWidthOf(id())}
+                            fill={engine.labelFillOf(id())}
+                        />
+                        <text class="ui-live-cursor__label" x="16" y="22.5">
                             {engine.nameOf(id())}
-                        </span>
-                    </div>
+                        </text>
+                    </g>
                 )}
             </For>
-        </div>
+        </svg>
     )
 }
 

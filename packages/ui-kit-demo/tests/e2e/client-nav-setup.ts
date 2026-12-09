@@ -88,3 +88,30 @@ export async function waitInteractive(page: Page): Promise<void> {
             true
     )
 }
+
+export async function trackCspViolations(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const w = window as unknown as { __cspViolations: string[] }
+        w.__cspViolations = []
+        document.addEventListener('securitypolicyviolation', (event) => {
+            w.__cspViolations.push(
+                `${event.violatedDirective}: ${event.blockedURI || event.sample || '(inline)'}`
+            )
+        })
+    })
+}
+
+export async function readCspViolations(page: Page): Promise<string[]> {
+    return page.evaluate(
+        () =>
+            (window as unknown as { __cspViolations?: string[] })
+                .__cspViolations ?? []
+    )
+}
+
+export async function clearCspViolations(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        ;(window as unknown as { __cspViolations: string[] }).__cspViolations =
+            []
+    })
+}

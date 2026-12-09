@@ -6,9 +6,10 @@
  *
  * Cursors are high-frequency, ephemeral, and nothing decides anything from
  * them: they never become Messages (no `update`, no trace entry). Each peer
- * cursor is one signal holding its position; the view reads it in one
- * `style` attribute, so a received frame costs one attribute write per
- * moved cursor and nothing else re-runs.
+ * cursor has a position signal and a label signal read by SVG presentation
+ * attributes (`transform`, `opacity`, `fill`), with no `style` attribute, so
+ * a received frame costs one `transform` attribute write per moved cursor and
+ * nothing else re-runs.
  *
  * Client contract (`packages/ui-kit/docs/ui-kit-live-rooms.md`, "Client"):
  * - send only when the room's `welcome` says `cursors: true`;
@@ -59,8 +60,16 @@ export interface CursorEngineDeps {
 export interface CursorEngine {
     /** Peer ids with a cursor, in arrival order (the view's keyed list). */
     readonly ids: Accessor<readonly string[]>
-    /** The one `style` attribute of a peer's cursor (position, hue, shown). */
-    readonly styleOf: (id: string) => string
+    /** The SVG `transform` attribute of a peer's cursor (`translate(x y)`). */
+    readonly transformOf: (id: string) => string
+    /** The SVG `opacity` attribute of a peer's cursor (`1` when shown, `0` when hidden). */
+    readonly opacityOf: (id: string) => number
+    /** The SVG `fill` color of a peer's cursor pointer. */
+    readonly pointerFillOf: (id: string) => string
+    /** The SVG `fill` color of a peer's cursor label pill. */
+    readonly labelFillOf: (id: string) => string
+    /** The SVG `width` of a peer's cursor label pill in px (`0` when unnamed). */
+    readonly labelWidthOf: (id: string) => number
     /** A peer's display name. */
     readonly nameOf: (id: string) => string
     /** The surface's width in CSS px (cursor x is a fraction of it). */
@@ -235,12 +244,32 @@ export function createCursorEngine(
 
     return {
         ids,
-        styleOf: (id) => {
+        transformOf: (id) => {
             const slot = slots.get(id)
             if (!slot) return ''
             const p = slot.position()
-            const label = slot.label()
-            return `transform:translate3d(${Math.round(p.x * width())}px,${Math.round(p.y)}px,0);--cursor-hue:${label.hue};opacity:${p.shown ? 1 : 0}`
+            return `translate(${Math.round(p.x * width())} ${Math.round(p.y)})`
+        },
+        opacityOf: (id) => {
+            const slot = slots.get(id)
+            if (!slot) return 0
+            return slot.position().shown ? 1 : 0
+        },
+        pointerFillOf: (id) => {
+            const slot = slots.get(id)
+            if (!slot) return ''
+            return `hsl(${slot.label().hue} 80% 60%)`
+        },
+        labelFillOf: (id) => {
+            const slot = slots.get(id)
+            if (!slot) return ''
+            return `hsl(${slot.label().hue} 80% 65%)`
+        },
+        labelWidthOf: (id) => {
+            const slot = slots.get(id)
+            if (!slot) return 0
+            const { name } = slot.label()
+            return name.length > 0 ? Math.ceil(name.length * 6.8) + 12 : 0
         },
         nameOf: (id) => slots.get(id)?.label().name ?? '',
         setWidth: (px) => setWidthSignal(px > 0 ? px : 1),
