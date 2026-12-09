@@ -13,7 +13,7 @@ The kit's design tokens are CSS custom properties, and they are a public contrac
 
 There is no inline script: the server writes `data-theme` on `html` from the visitor's cookie, so the first paint is already in the right scheme.
 
-Kit parts follow the scheme: `components.css` reads only tokens, and a translucent color is a `color-mix(in srgb, var(--token) N%, transparent)` (shadows and overlays mix `black`). The one exception is `workbench.css`, the code workbench, which stays dark in both schemes and keeps its own color literals.
+Kit parts follow the scheme: `components.css` reads only tokens, and a translucent color is a `color-mix(in srgb, var(--token) N%, transparent)` (shadows and overlays mix `black`). So do the form fields, tabs and bottom bar in `workbench.css` (`.ui-input`, `.ui-textarea`, `.ui-tab--active`, `.ui-bottom-bar`): a text field's background is `--bg-input`. The one exception is the code workbench in `workbench.css` (code blocks and the code editor), which stays dark in both schemes and keeps its own color literals.
 
 ## Tokens
 
@@ -23,8 +23,9 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | --- | --- | --- | --- | --- |
 | `--bg` | color | `#0b0e14` | `#f7f9fc` | Page background |
 | `--bg-elevated` | color | `#121722` | `#ffffff` | Cards, popovers and dialogs |
-| `--bg-surface` | color | `#171e2c` | `#f1f4f9` | Inputs and inset surfaces |
+| `--bg-surface` | color | `#171e2c` | `#f1f4f9` | Inset surfaces and default buttons |
 | `--bg-muted` | color | `#1d2536` | `#e7ecf3` | Hover and muted fills |
+| `--bg-input` | color | `#090c11` | `#ffffff` | Text inputs and text areas |
 | `--border` | color | `#273247` | `#d5dce7` | Borders and dividers |
 | `--border-strong` | color | `#374663` | `#b4c0d2` | Strong borders and focus outlines |
 | `--text` | color | `#e6edf7` | `#0f172a` | Body text |
@@ -32,6 +33,7 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | `--text-subtle` | color | `#6b7c96` | `#64748b` | Hints and captions |
 | `--accent` | color | `#38bdf8` | `#0369a1` | Links, primary actions, info tone |
 | `--accent-soft` | color | `rgba(56, 189, 248, 0.14)` | `rgba(3, 105, 161, 0.1)` | Accent fills |
+| `--accent-edge` | color | `#0284c7` | `#075985` | The bottom edge of a primary `Button` with `edge` |
 | `--success` | color | `#34d399` | `#047857` | Success tone |
 | `--success-soft` | color | `rgba(52, 211, 153, 0.14)` | `rgba(4, 120, 87, 0.1)` | Success fills |
 | `--warning` | color | `#fbbf24` | `#b45309` | Warning tone |
@@ -60,6 +62,16 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | `--font-display` | font | `var(--font-sans)` | `var(--font-sans)` | Headings and display text |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
+
+## Button shapes
+
+`Button` and `SubmitButton` (from `/ui`) take three shape props besides `variant`, all optional and off by default:
+
+- `size`: `'sm'`, `'md'` (the default) or `'lg'`, a 52 px call to action (`.ui-button--lg`).
+- `fullWidth`: the button fills its container's width (`.ui-button--full`).
+- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover.
+
+An app gives its primary button its own edge by setting `--accent` and `--accent-edge` in `src/theme.css`, for example a red `--accent: #d7261e` with `--accent-edge: #a51d16`.
 
 ## The app's theme: `src/theme.css`
 

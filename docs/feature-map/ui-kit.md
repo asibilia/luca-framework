@@ -212,7 +212,8 @@ Tests:
 - `packages/ui-kit/src/server/theme.test.ts`
 - `packages/ui-kit/src/ui/components/layout.test.ts`
 - `packages/ui-kit/src/ui/styles/tokens.test.ts`
-- `packages/ui-kit/scripts/theme-guides.test.ts`
+- `packages/ui-kit/src/ui/button-shapes.test.ts` (`Button`'s `lg`, `fullWidth`, `edge`)
+- `packages/ui-kit/scripts/theme-guides.test.ts` (inputs, tabs, bottom bar on tokens)
 - `packages/ui-kit/src/build/theme-check.test.ts` (`themeProblems`)
 - `packages/ui-kit/src/build/check.test.ts` (`src/theme.css` in `checkApp`)
 - `packages/oxlint-plugin-ui-kit/src/app-layout.test.ts` (who may import `src/theme.css`, and `theme.css` as a root file)
