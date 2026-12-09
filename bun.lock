@@ -20,7 +20,7 @@
     },
     "packages/board": {
       "name": "@luca/board",
-      "version": "14.0.0-alpha.47",
+      "version": "14.0.0-alpha.48",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -36,7 +36,7 @@
     },
     "packages/engine": {
       "name": "@luca/engine",
-      "version": "14.0.0-alpha.47",
+      "version": "14.0.0-alpha.48",
       "bin": {
         "luca": "src/cli/luca.ts",
         "luca-run": "src/cli/luca-run.ts",
@@ -56,7 +56,7 @@
     },
     "packages/luca": {
       "name": "@alecsibilia/luca",
-      "version": "14.0.0-alpha.47",
+      "version": "14.0.0-alpha.48",
       "bin": {
         "luca": "engine/cli/luca.ts",
         "luca-run": "engine/cli/luca-run.ts",
@@ -76,14 +76,14 @@
     },
     "packages/oxlint-plugin-ui-kit": {
       "name": "@alecsibilia/oxlint-plugin-ui-kit",
-      "version": "0.1.0-alpha.5",
+      "version": "0.1.0-alpha.6",
       "peerDependencies": {
         "oxlint": ">=1.94.0",
       },
     },
     "packages/ui-kit": {
       "name": "@alecsibilia/ui-kit",
-      "version": "0.1.0-alpha.5",
+      "version": "0.1.0-alpha.6",
       "bin": {
         "ui-kit": "./bin/ui-kit.js",
       },
@@ -140,7 +140,7 @@
     },
     "packages/ui-kit-demo": {
       "name": "@luca/ui-kit-demo",
-      "version": "0.0.1-alpha.5",
+      "version": "0.0.1-alpha.6",
       "dependencies": {
         "@alecsibilia/ui-kit": "workspace:*",
         "@solidjs/web": "2.0.4",
