@@ -1,5 +1,11 @@
 # @alecsibilia/ui-kit
 
+## 0.1.0-alpha.8
+
+### Patch Changes
+
+- 97d6ff1: Move the private demo app from `packages/ui-kit-demo` to `packages/ui-kit/examples/demo` (excluded from the published tarball, with pack and structure checks enforcing the boundary).
+
 ## 0.1.0-alpha.7
 
 ### Minor Changes
