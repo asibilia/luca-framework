@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import { openSqliteFile } from './local-d1-file.ts'
+import { nodeBin } from './node-bin.ts'
 
 import {
     assembleMigrations,
@@ -198,32 +199,13 @@ export async function useLocalD1Files(
     return files
 }
 
-const WRANGLER_BINS: readonly [string, ...string[]] =
-    process.platform === 'win32'
-        ? ['wrangler.cmd', 'wrangler.exe', 'wrangler']
-        : ['wrangler']
-
 /**
  * The `wrangler` command in the app or a parent workspace's hoisted
- * `node_modules/.bin`. Walks up from `appDir` so an app-local binary takes
- * precedence over a workspace-root binary.
+ * `node_modules/.bin` (`nodeBin`): an app-local binary takes precedence
+ * over a workspace-root binary.
  */
 export function wranglerBin(appDir: string): string {
-    const start = resolve(appDir)
-    let dir = start
-    for (;;) {
-        for (const name of WRANGLER_BINS) {
-            const candidate = join(dir, 'node_modules', '.bin', name)
-            if (existsSync(candidate)) return candidate
-        }
-        const parent = dirname(dir)
-        if (parent === dir) {
-            throw new Error(
-                `wrangler not found: no node_modules/.bin/${WRANGLER_BINS[0]} at or above "${start}".`
-            )
-        }
-        dir = parent
-    }
+    return nodeBin({ appDir, name: 'wrangler' })
 }
 
 /**

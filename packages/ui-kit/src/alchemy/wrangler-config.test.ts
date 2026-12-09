@@ -87,4 +87,29 @@ describe('the local wrangler config from the resource declaration', () => {
         expect(config).not.toHaveProperty('send_email')
         expect(JSON.stringify(config)).not.toContain('EMAIL')
     })
+
+    it('an underscore in an R2 or D1 binding becomes a dash in its local name', () => {
+        const config = wranglerConfig({
+            resources: {
+                name: 'heartgold-website',
+                compatibility: { date: '2026-11-01', flags: [] },
+                d1: { DB: {}, GAME_LOGS: {} },
+                r2: { FILES: {}, DEVICE_FILES: {} },
+            },
+            name: 'heartgold-website-local',
+            main: 'server.ts',
+            migrations: {},
+        })
+        expect(config.d1_databases?.map((d) => d.database_name)).toEqual([
+            'heartgold-website-db-local',
+            'heartgold-website-game-logs-local',
+        ])
+        expect(config.r2_buckets).toEqual([
+            { binding: 'FILES', bucket_name: 'heartgold-website-files-local' },
+            {
+                binding: 'DEVICE_FILES',
+                bucket_name: 'heartgold-website-device-files-local',
+            },
+        ])
+    })
 })

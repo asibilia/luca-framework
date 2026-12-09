@@ -20,6 +20,7 @@ import {
     localD1ObjectLines,
     serveLocalD1,
 } from '../vite/local-d1-file.ts'
+import { spawnFailure } from '../vite/node-bin.ts'
 
 /**
  * With given local D1 files: a preview-only entry over the built Worker
@@ -137,12 +138,20 @@ export async function preview({
     const onTerm = stop('SIGTERM')
     process.once('SIGINT', onInt)
     process.once('SIGTERM', onTerm)
-    return new Promise((done) =>
-        child.on('exit', (code) => {
+    return new Promise((done) => {
+        let finished = false
+        const finish = (code: number) => {
+            if (finished) return
+            finished = true
             process.off('SIGINT', onInt)
             process.off('SIGTERM', onTerm)
             served.stop()
-            done(code ?? 1)
+            done(code)
+        }
+        child.on('error', (error) => {
+            console.error(`ui-kit preview: ${spawnFailure({ bin, error })}`)
+            finish(1)
         })
-    )
+        child.on('exit', (code) => finish(code ?? 1))
+    })
 }

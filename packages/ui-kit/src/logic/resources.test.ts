@@ -96,6 +96,25 @@ describe('resources', () => {
         )
     })
 
+    it('resourceProblems: an R2 binding with an underscore is fine; its bucket name gets a dash', () => {
+        expect(
+            resourceProblems({ ...base, r2: { DEVICE_FILES: {}, FILES: {} } })
+        ).toEqual([])
+    })
+
+    it('resourceProblems: an R2 binding whose bucket name would still be invalid, named with the rule', () => {
+        const problems = resourceProblems({
+            ...base,
+            r2: { $FILES: {}, ['X'.repeat(60)]: {} },
+        })
+        expect(problems).toHaveLength(2)
+        expect(problems[0]).toContain('r2.$FILES')
+        expect(problems[0]).toContain('"fixture-app-$files"')
+        expect(problems[0]).toContain('lowercase letters, numbers and dashes')
+        expect(problems[1]).toContain(`r2.${'X'.repeat(60)}`)
+        expect(problems[1]).toContain('3 to 63')
+    })
+
     it("ResourcesDecl['sessions'] declares schema?: 'kit' | 'app', documented as the app's migrations creating sessions", () => {
         const source = readFileSync(
             join(import.meta.dir, 'resources.ts'),

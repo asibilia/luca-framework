@@ -1,3 +1,4 @@
+import { resourceNamePart } from '../logic/resource-names.ts'
 import {
     DEFAULT_SESSIONS_CRON,
     type ResourcesDecl,
@@ -123,13 +124,13 @@ export function wranglerConfig({
         ...(resources.readCache ? { cache: { enabled: true } } : {}),
         d1_databases: Object.keys(resources.d1 ?? {}).map((binding, i) => ({
             binding,
-            database_name: `${resources.name}-${binding.toLowerCase()}-local`,
+            database_name: `${resources.name}-${resourceNamePart(binding)}-local`,
             database_id: localDatabaseId(i),
             migrations_dir: migrations[binding] ?? 'migrations',
         })),
         r2_buckets: Object.keys(resources.r2 ?? {}).map((binding) => ({
             binding,
-            bucket_name: `${resources.name}-${binding.toLowerCase()}-local`,
+            bucket_name: `${resources.name}-${resourceNamePart(binding)}-local`,
         })),
         ratelimits: limits.map(([limitName, decl]) => ({
             name: limitName,
