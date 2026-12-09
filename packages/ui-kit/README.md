@@ -2,7 +2,7 @@
 
 A UI kit for apps on Cloudflare Workers, built on Solid 2 and Effect 4. It gives an app Foldkit's structure (pure models, Messages, Commands) with Solid's fine-grained speed, renders every page as static server HTML with islands, and owns the plumbing around it: the Worker entry, the Vite setup, the build steps, sessions, read caching, rate limits, live rooms and the Alchemy stack, all derived from one resource declaration.
 
-The demo app, [`packages/ui-kit-demo`](../ui-kit-demo/README.md), uses most parts (its README lists the rest). The rules and reasons are in the guides:
+The demo app, [`packages/ui-kit/examples/demo`](examples/demo/README.md), uses most parts (its README lists the rest). The rules and reasons are in the guides:
 
 | Guide | What it covers |
 | --- | --- |

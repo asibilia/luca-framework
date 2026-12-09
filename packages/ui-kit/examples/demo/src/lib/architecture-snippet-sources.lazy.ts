@@ -1,38 +1,38 @@
 import { type ControlMapRow, type SnippetSpec } from './architecture-content.ts'
 import { extractSnippet } from './architecture-extract-snippet.ts'
 
-import noLogicInJsxRuleSource from '../../../oxlint-plugin-ui-kit/src/rules/no-logic-in-jsx.js?raw'
-import kitIslandsClientSource from '../../../ui-kit/src/client/hydration-pass.ts?raw'
-import kitHydrationResetSource from '../../../ui-kit/src/client/hydration-reset.ts?raw'
-import kitNavClientSource from '../../../ui-kit/src/client/nav-client.ts?raw'
-import kitDocProviderSource from '../../../ui-kit/src/elements/editor/doc-provider.ts?raw'
-import kitCursorEngineSource from '../../../ui-kit/src/live/cursors/cursor-engine.ts?raw'
-import kitAgentActionsSource from '../../../ui-kit/src/logic/agent-actions.ts?raw'
-import kitFormStateSource from '../../../ui-kit/src/logic/form-state.ts?raw'
-import kitHeadSource from '../../../ui-kit/src/logic/head.ts?raw'
-import kitCommandsSource from '../../../ui-kit/src/logic/kit-commands.ts?raw'
-import kitListenSource from '../../../ui-kit/src/logic/listen.ts?raw'
-import kitMutationDefSource from '../../../ui-kit/src/logic/mutation-def.ts?raw'
-import kitNavigationPolicySource from '../../../ui-kit/src/logic/navigation-policy.ts?raw'
-import kitQueryDefSource from '../../../ui-kit/src/logic/query-def.ts?raw'
-import kitRouteModelSource from '../../../ui-kit/src/logic/route-model.ts?raw'
-import kitRouteTableSource from '../../../ui-kit/src/logic/route-table.ts?raw'
-import kitSeoSource from '../../../ui-kit/src/logic/seo.ts?raw'
-import kitSubscriptionsSource from '../../../ui-kit/src/logic/subscriptions.ts?raw'
-import kitScopeSource from '../../../ui-kit/src/runtime/query-scope.ts?raw'
-import kitRoomHubSource from '../../../ui-kit/src/runtime/room-hub.ts?raw'
-import kitServerSource from '../../../ui-kit/src/server/run-effect.ts?raw'
-import jsxRuntimeSource from '../../../ui-kit/src/ui/jsx-runtime.ts?raw'
-import kitAgentSurfaceSource from '../../../ui-kit/src/view/agent-surface.ts?raw'
-import kitFormSource from '../../../ui-kit/src/view/form.tsx?raw'
-import kitHeadViewSource from '../../../ui-kit/src/view/head-view.ts?raw'
-import kitIslandSource from '../../../ui-kit/src/view/island.tsx?raw'
-import kitMatchSource from '../../../ui-kit/src/view/match.ts?raw'
-import kitModelSource from '../../../ui-kit/src/view/model.ts?raw'
-import kitPageModelSource from '../../../ui-kit/src/view/page-model.ts?raw'
-import kitQueryEffectsSource from '../../../ui-kit/src/view/query-effects.ts?raw'
-import kitQueryOkSource from '../../../ui-kit/src/view/query-ok.ts?raw'
-import kitQuerySource from '../../../ui-kit/src/view/query.tsx?raw'
+import noLogicInJsxRuleSource from '../../../../../oxlint-plugin-ui-kit/src/rules/no-logic-in-jsx.js?raw'
+import kitIslandsClientSource from '../../../../src/client/hydration-pass.ts?raw'
+import kitHydrationResetSource from '../../../../src/client/hydration-reset.ts?raw'
+import kitNavClientSource from '../../../../src/client/nav-client.ts?raw'
+import kitDocProviderSource from '../../../../src/elements/editor/doc-provider.ts?raw'
+import kitCursorEngineSource from '../../../../src/live/cursors/cursor-engine.ts?raw'
+import kitAgentActionsSource from '../../../../src/logic/agent-actions.ts?raw'
+import kitFormStateSource from '../../../../src/logic/form-state.ts?raw'
+import kitHeadSource from '../../../../src/logic/head.ts?raw'
+import kitCommandsSource from '../../../../src/logic/kit-commands.ts?raw'
+import kitListenSource from '../../../../src/logic/listen.ts?raw'
+import kitMutationDefSource from '../../../../src/logic/mutation-def.ts?raw'
+import kitNavigationPolicySource from '../../../../src/logic/navigation-policy.ts?raw'
+import kitQueryDefSource from '../../../../src/logic/query-def.ts?raw'
+import kitRouteModelSource from '../../../../src/logic/route-model.ts?raw'
+import kitRouteTableSource from '../../../../src/logic/route-table.ts?raw'
+import kitSeoSource from '../../../../src/logic/seo.ts?raw'
+import kitSubscriptionsSource from '../../../../src/logic/subscriptions.ts?raw'
+import kitScopeSource from '../../../../src/runtime/query-scope.ts?raw'
+import kitRoomHubSource from '../../../../src/runtime/room-hub.ts?raw'
+import kitServerSource from '../../../../src/server/run-effect.ts?raw'
+import jsxRuntimeSource from '../../../../src/ui/jsx-runtime.ts?raw'
+import kitAgentSurfaceSource from '../../../../src/view/agent-surface.ts?raw'
+import kitFormSource from '../../../../src/view/form.tsx?raw'
+import kitHeadViewSource from '../../../../src/view/head-view.ts?raw'
+import kitIslandSource from '../../../../src/view/island.tsx?raw'
+import kitMatchSource from '../../../../src/view/match.ts?raw'
+import kitModelSource from '../../../../src/view/model.ts?raw'
+import kitPageModelSource from '../../../../src/view/page-model.ts?raw'
+import kitQueryEffectsSource from '../../../../src/view/query-effects.ts?raw'
+import kitQueryOkSource from '../../../../src/view/query-ok.ts?raw'
+import kitQuerySource from '../../../../src/view/query.tsx?raw'
 import appSource from '../app.tsx?raw'
 import plannerCommandsSource from '../commands/planner.commands.ts?raw'
 import islandsTableSource from '../islands.ts?raw'
@@ -189,7 +189,7 @@ export function makeSnippet(
 export function makeQueryPanelsSnippet(): SnippetSpec {
     const character = makeSnippet(
         'app-query-panels',
-        'packages/ui-kit-demo/src/views/character-panels.tsx',
+        'packages/ui-kit/examples/demo/src/views/character-panels.tsx',
         characterPanelsSource,
         { start: 'export function CharacterOverviewPanel(' }
     )
@@ -204,7 +204,7 @@ export function makeQueryPanelsSnippet(): SnippetSpec {
     const table = extractSnippet(routesSource, { start: 'export const routes' })
     return {
         ...character,
-        code: `${character.code}\n\n// --- packages/ui-kit-demo/src/views/telemetry-panel.tsx ---\n${telemetry.code}\n\n// --- packages/ui-kit-demo/src/app.tsx ---\n${app.code}\n\n// --- packages/ui-kit-demo/src/routes.ts ---\n${table.code}`,
+        code: `${character.code}\n\n// --- packages/ui-kit/examples/demo/src/views/telemetry-panel.tsx ---\n${telemetry.code}\n\n// --- packages/ui-kit/examples/demo/src/app.tsx ---\n${app.code}\n\n// --- packages/ui-kit/examples/demo/src/routes.ts ---\n${table.code}`,
     }
 }
 
@@ -215,7 +215,7 @@ export function makeQueryPanelsSnippet(): SnippetSpec {
 export function makeListenSnippet(): SnippetSpec {
     const model = makeSnippet(
         'kit-listen',
-        'packages/ui-kit-demo/src/models/planner.model.ts',
+        'packages/ui-kit/examples/demo/src/models/planner.model.ts',
         plannerModelSource,
         { start: '* Way 2: the planner', end: '});' }
     )
@@ -235,7 +235,7 @@ export function makeListenSnippet(): SnippetSpec {
 export function makeIslandsSnippet(): SnippetSpec {
     const table = makeSnippet(
         'kit-island',
-        'packages/ui-kit-demo/src/islands.ts',
+        'packages/ui-kit/examples/demo/src/islands.ts',
         islandsTableSource
     )
     const pageModels = extractSnippet(plannerPageModelSource, {
@@ -255,7 +255,7 @@ export function makeIslandsSnippet(): SnippetSpec {
     })
     return {
         ...table,
-        code: `${table.code}\n\n// --- packages/ui-kit-demo/src/page-models/planner.page-model.ts ---\n${pageModels.code}\n\n// --- packages/ui-kit-demo/src/islands/planner-trace-island.tsx ---\n${trace.code}\n\n// --- packages/ui-kit/src/view/page-model.ts ---\n${usePage.code}\n\n// --- packages/ui-kit/src/client/hydration-pass.ts ---\n${client.code}\n\n// --- packages/ui-kit/src/view/island.tsx ---\n${island.code}`,
+        code: `${table.code}\n\n// --- packages/ui-kit/examples/demo/src/page-models/planner.page-model.ts ---\n${pageModels.code}\n\n// --- packages/ui-kit/examples/demo/src/islands/planner-trace-island.tsx ---\n${trace.code}\n\n// --- packages/ui-kit/src/view/page-model.ts ---\n${usePage.code}\n\n// --- packages/ui-kit/src/client/hydration-pass.ts ---\n${client.code}\n\n// --- packages/ui-kit/src/view/island.tsx ---\n${island.code}`,
     }
 }
 
@@ -267,7 +267,7 @@ export function makeIslandsSnippet(): SnippetSpec {
 export function makeLiveRoomsSnippet(): SnippetSpec {
     const decl = makeSnippet(
         'live-rooms',
-        'packages/ui-kit-demo/src/live-rooms.ts',
+        'packages/ui-kit/examples/demo/src/live-rooms.ts',
         liveRoomsSource,
         {
             start: 'export const LIVE_ROOMS',
@@ -298,7 +298,7 @@ export function makeLiveRoomsSnippet(): SnippetSpec {
     })
     return {
         ...decl,
-        code: `${decl.code}\n\n// --- packages/ui-kit-demo/src/models/presence.model.ts ---\n${presence.code}\n\n// --- packages/ui-kit-demo/src/models/plan-notes.model.ts ---\n${notes.code}\n\n// --- packages/ui-kit-demo/src/islands/plan-notes-island.tsx ---\n${island.code}\n\n// --- packages/ui-kit/src/runtime/room-hub.ts ---\n${hub.code}\n\n// --- packages/ui-kit/src/live/cursors/cursor-engine.ts ---\n${cursors.code}\n\n// --- packages/ui-kit/src/elements/editor/doc-provider.ts ---\n${provider.code}`,
+        code: `${decl.code}\n\n// --- packages/ui-kit/examples/demo/src/models/presence.model.ts ---\n${presence.code}\n\n// --- packages/ui-kit/examples/demo/src/models/plan-notes.model.ts ---\n${notes.code}\n\n// --- packages/ui-kit/examples/demo/src/islands/plan-notes-island.tsx ---\n${island.code}\n\n// --- packages/ui-kit/src/runtime/room-hub.ts ---\n${hub.code}\n\n// --- packages/ui-kit/src/live/cursors/cursor-engine.ts ---\n${cursors.code}\n\n// --- packages/ui-kit/src/elements/editor/doc-provider.ts ---\n${provider.code}`,
     }
 }
 
@@ -309,7 +309,7 @@ export function makeLiveRoomsSnippet(): SnippetSpec {
 export function makePageTransitionsSnippet(): SnippetSpec {
     const table = makeSnippet(
         'page-transitions',
-        'packages/ui-kit-demo/src/routes.ts',
+        'packages/ui-kit/examples/demo/src/routes.ts',
         routesSource,
         {
             start: 'export const routes',

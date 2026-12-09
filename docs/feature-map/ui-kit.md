@@ -224,7 +224,7 @@ Tests:
 - `packages/ui-kit/scripts/app-components-guides.test.ts`
 - `packages/ui-kit/scripts/check-install.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
-- `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
+- `packages/ui-kit/examples/demo/tests/closed-kit-app-components.e2e.test.ts`
 
 ## Charts
 

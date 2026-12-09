@@ -3,7 +3,7 @@
  * or a `ui-kit preview` run wrote) into this package's
  * `feedback/latest.json` (gitignored), for reading after a submit.
  *
- * Run: `bun run feedback:pull` (from packages/ui-kit-demo).
+ * Run: `bun run feedback:pull` (from packages/ui-kit/examples/demo).
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'

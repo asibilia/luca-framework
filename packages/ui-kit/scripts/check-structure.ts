@@ -108,8 +108,11 @@ const NODE_ONLY_LAYERS = new Set(['vite', 'build', 'alchemy', 'test'])
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*$/
 const TEST = /\.(test|e2e\.test|probe|check)\.tsx?$/
 
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'examples'])
+
 function walk(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {
+        if (SKIP_DIRS.has(name)) return []
         const full = join(dir, name)
         return statSync(full).isDirectory() ? walk(full) : [full]
     })
@@ -230,7 +233,7 @@ export function structureProblems(): string[] {
 
     // 4. names and test placement
     for (const file of walk(KIT).filter(
-        (f) => !/\/(node_modules|dist)\//.test(f)
+        (f) => !/\/(node_modules|dist|examples)\//.test(f)
     )) {
         const path = relative(KIT, file)
         for (const part of path.split('/')) {

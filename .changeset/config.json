@@ -9,7 +9,7 @@
     "access": "public",
     "baseBranch": "main",
     "updateInternalDependencies": "patch",
-    "ignore": [],
+    "ignore": ["@luca/ui-kit-demo"],
     "privatePackages": { "version": true, "tag": false },
     "changedFilePatterns": ["**", "!**/*.test.ts"]
 }

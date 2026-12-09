@@ -13,7 +13,7 @@ Where the kit's files go, how an app built on it is laid out, which folder may i
 | --- | --- | --- |
 | `packages/ui-kit/` | `@alecsibilia/ui-kit`: the kit and its closed UI set, one package with subpaths | yes |
 | `packages/oxlint-plugin-ui-kit/` | `@alecsibilia/oxlint-plugin-ui-kit`: the lint rules, ids `ui-kit/*` ([README](../../oxlint-plugin-ui-kit/README.md)) | yes |
-| `packages/ui-kit-demo/` | `@luca/ui-kit-demo`: the demo app ([README](../../ui-kit-demo/README.md)) | no |
+| `packages/ui-kit/examples/demo/` | `@luca/ui-kit-demo`: the demo app ([README](../examples/demo/README.md)) | no |
 
 ### Subpaths
 
@@ -35,6 +35,7 @@ packages/ui-kit/
   migrations/         SQL for the one table the kit owns (0001-sessions.sql)
   scripts/            build.ts, check-pack.ts, check-structure.ts (+ tests)
   testing/            test helpers, never shipped
+  examples/demo/      the demo app (private, never shipped)
   src/                logic/ view/ runtime/ ui/ elements/ client/ render/ server/ live/ worker/ vite/ build/ alchemy/ test/
 ```
 
@@ -208,7 +209,7 @@ The demo's `tests/client-bundle.e2e.test.ts` guards the bundle.
 5. every plugin rule has `valid*` and `invalid*` fixtures and is listed in `all.json`;
 6. the kit's migrations use `snake_case` names.
 
-**The pack (`packages/ui-kit/scripts/check-pack.ts`, a gate step):** packs the kit and the plugin and checks that every export target ships; that no test, probe, type check, fixture, `testing/` file or kit `src/` ships; and that no `catalog:` or `workspace:` range is left.
+**The pack (`packages/ui-kit/scripts/check-pack.ts`, a gate step):** packs the kit and the plugin and checks that every export target ships; that no test, probe, type check, fixture, `testing/` file, `examples/` file or kit `src/` ships; and that no `catalog:` or `workspace:` range is left.
 
 ## Formatting and lint config
 

@@ -156,7 +156,7 @@
         "yjs",
       ],
     },
-    "packages/ui-kit-demo": {
+    "packages/ui-kit/examples/demo": {
       "name": "@luca/ui-kit-demo",
       "version": "0.0.1-alpha.6",
       "dependencies": {
@@ -598,7 +598,7 @@
 
     "@luca/engine": ["@luca/engine@workspace:packages/engine"],
 
-    "@luca/ui-kit-demo": ["@luca/ui-kit-demo@workspace:packages/ui-kit-demo"],
+    "@luca/ui-kit-demo": ["@luca/ui-kit-demo@workspace:packages/ui-kit/examples/demo"],
 
     "@manypkg/find-root": ["@manypkg/find-root@3.1.0", "", { "dependencies": { "@manypkg/tools": "^2.1.0" } }, "sha512-BcSqCyKhBVZ5YkSzOiheMCV41kqAFptW6xGqYSTjkVTl9XQpr+pqHhwgGCOHQtjDCv7Is6EFyA14Sm5GVbVABA=="],
 

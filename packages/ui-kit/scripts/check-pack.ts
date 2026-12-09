@@ -64,6 +64,8 @@ export function packProblems({
             )
         if (!shipsSource && file.startsWith('src/'))
             problems.push(`${file} ships (the kit ships dist/, not src/)`)
+        if (file.startsWith('examples/'))
+            problems.push(`${file} ships (examples never ship in the tarball)`)
     }
     for (const field of [
         'dependencies',

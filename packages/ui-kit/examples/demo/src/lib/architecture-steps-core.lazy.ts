@@ -59,8 +59,8 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: "routes.ts declares every route's path pattern, search params (plain-data decoders with fallbacks: searchParam.oneOf / text / int), render mode, ssr (whole by default; stream is opt-in), auth, head and lazy page. The same pure matcher runs in the Worker (routeEntryFor: entry, tag, decoded params, before any render, so auth redirects need no page code), in the route model (matchRoute, hrefFor) and in tests; no Effect in the browser. Routes are data ({ _tag, params, search }); navigating is a Navigated Message whose update returns the kit's Navigate Command, and Back / Forward or a Navigate from any other model arrive as UrlChanged. Pages get their narrowed route as props, so new params of the same route update in place. The kit's route model (updateRouter) also guards auth: \"required\" routes in the browser exactly like the Worker (anonymous -> /sign-in?next=, signed out on a protected page -> sign-in, signed in on sign-in -> next if it is a page of the table): the app names its sign-in route once (routeAuth) and its viewer query once (routerListens), and every read failing Unauthorized counts as signed out.",
         snippet: makeSnippet(
             'routes-params',
-            'packages/ui-kit-demo/src/routes.ts',
-            `${routesSource.trimEnd()}\n\n// --- packages/ui-kit-demo/src/models/shell.model.ts ---\n${routeModelSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/route-model.ts ---\n${kitRouteModelSource.trimEnd()}\n\n// --- packages/ui-kit-demo/src/pages/plan-detail-page.tsx ---\n${planDetailPageSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/route-table.ts ---\n${kitRouteTableSource.trimEnd()}`
+            'packages/ui-kit/examples/demo/src/routes.ts',
+            `${routesSource.trimEnd()}\n\n// --- packages/ui-kit/examples/demo/src/models/shell.model.ts ---\n${routeModelSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/route-model.ts ---\n${kitRouteModelSource.trimEnd()}\n\n// --- packages/ui-kit/examples/demo/src/pages/plan-detail-page.tsx ---\n${planDetailPageSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/route-table.ts ---\n${kitRouteTableSource.trimEnd()}`
         ),
     },
     {
@@ -73,8 +73,8 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: "<Form mutation={accountMutations.signIn}> renders a real <form method=post action={mutation.url}>. Without JS the server's formActionHandler answers 303 (to _next on success, else back with a one-shot flash) and the page renders the outcome: field errors from ValidationFailed.field_errors at their fields, typed values back in the inputs, and the form's success slot (the rename form's \"Display name saved\"). With JS a submit is a Message; update returns a Command that runs the same mutation, and the result Message sets the model's FormStatus (formStatusOf): pending, field errors and the notice are data. Fields are closed parts (<FormField>, <FormSubmit>) with no error props to wire.",
         snippet: makeSnippet(
             'forms-auth',
-            'packages/ui-kit-demo/src/pages/account-sign-in-page.tsx',
-            `${signInPageSource.trimEnd()}\n\n// --- packages/ui-kit-demo/src/models/account.model.ts ---\n${accountModelSource.trimEnd()}\n\n// --- packages/ui-kit/src/view/form.tsx ---\n${kitFormSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/form-state.ts ---\n${kitFormStateSource.trimEnd()}`
+            'packages/ui-kit/examples/demo/src/pages/account-sign-in-page.tsx',
+            `${signInPageSource.trimEnd()}\n\n// --- packages/ui-kit/examples/demo/src/models/account.model.ts ---\n${accountModelSource.trimEnd()}\n\n// --- packages/ui-kit/src/view/form.tsx ---\n${kitFormSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/form-state.ts ---\n${kitFormStateSource.trimEnd()}`
         ),
     },
     {
@@ -88,7 +88,7 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         snippet: makeSnippet(
             'head-seo-agents',
             'packages/ui-kit/src/logic/head.ts',
-            `${kitHeadSource.trimEnd()}\n\n// --- packages/ui-kit/src/view/head-view.ts ---\n${kitHeadViewSource.trimEnd()}\n\n// --- packages/ui-kit-demo/src/site.ts ---\n${siteSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/seo.ts ---\n${kitSeoSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/agent-actions.ts ---\n${kitAgentActionsSource.trimEnd()}\n\n// --- packages/ui-kit/src/view/agent-surface.ts ---\n${kitAgentSurfaceSource.trimEnd()}`
+            `${kitHeadSource.trimEnd()}\n\n// --- packages/ui-kit/src/view/head-view.ts ---\n${kitHeadViewSource.trimEnd()}\n\n// --- packages/ui-kit/examples/demo/src/site.ts ---\n${siteSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/seo.ts ---\n${kitSeoSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/agent-actions.ts ---\n${kitAgentActionsSource.trimEnd()}\n\n// --- packages/ui-kit/src/view/agent-surface.ts ---\n${kitAgentSurfaceSource.trimEnd()}`
         ),
     },
     {
@@ -101,7 +101,7 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: "createQueryRegistry({ id: 'planner', queries: {...} }) gives every query an id ('planner/plan') that listen(), refetch() and mutation invalidates refer to, so registries never cross-talk. Brands each entry with a private Symbol so raw functions fail tsc, and stays scoped per feature for route-level tree-shaking.",
         snippet: makeSnippet(
             'planner-queries',
-            'packages/ui-kit-demo/src/queries/planner.queries.ts',
+            'packages/ui-kit/examples/demo/src/queries/planner.queries.ts',
             `${plannerQueriesSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/query-def.ts ---\n${kitQueryDefSource.trimEnd()}`
         ),
     },
@@ -112,7 +112,7 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         layer: LayerCategory.Streaming,
         controlsOnDemo:
             'Every streamed server read across / (input change -> pending fallback; Refetch -> old value in place with Refreshing...).',
-        why: 'Encapsulates Solid 2.0 createMemo, <Errored>, <Loading>, isPending and the kit-internal retry inside @alecsibilia/ui-kit so packages/ui-kit-demo has zero solid-js imports. ok runs once per success: on the server it gets the settled value once it lands (no not-ready throw per field read); in the browser record values arrive as a live read-only projection, so a Refetch (kit Command, mutation invalidates, or Try again) updates bindings in place and keeps DOM, focus and local state; a new input is new data, so <Loading on={input}> shows pending again. Typed failures and thrown errors (as { _tag: "Unexpected" }) render through the optional exhaustive case object via <Match>. Inside <AppScope> each execution is deduped per query id + input + generation (per request on the server, per page in the browser) and every settled outcome is published by query id + input, client-side only, for listen(). Error cases get the same meta as ok (meta.isPending() while a retry runs), typed with NoInfer so E always comes from the query. createServerValue stays for values only the server render knows (the shell\'s render time): init Commands run in the browser after hydration, so they can\'t produce it.',
+        why: 'Encapsulates Solid 2.0 createMemo, <Errored>, <Loading>, isPending and the kit-internal retry inside @alecsibilia/ui-kit so packages/ui-kit/examples/demo has zero solid-js imports. ok runs once per success: on the server it gets the settled value once it lands (no not-ready throw per field read); in the browser record values arrive as a live read-only projection, so a Refetch (kit Command, mutation invalidates, or Try again) updates bindings in place and keeps DOM, focus and local state; a new input is new data, so <Loading on={input}> shows pending again. Typed failures and thrown errors (as { _tag: "Unexpected" }) render through the optional exhaustive case object via <Match>. Inside <AppScope> each execution is deduped per query id + input + generation (per request on the server, per page in the browser) and every settled outcome is published by query id + input, client-side only, for listen(). Error cases get the same meta as ok (meta.isPending() while a retry runs), typed with NoInfer so E always comes from the query. createServerValue stays for values only the server render knows (the shell\'s render time): init Commands run in the browser after hydration, so they can\'t produce it.',
         snippet: makeSnippet(
             'kit-query',
             'packages/ui-kit/src/view/query.tsx',
@@ -153,7 +153,7 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: 'Zero Solid/DOM imports and zero booleans. One data path: the model is never seeded from the plan query. It holds only a draft (edits on top of the server plan) and UI state; the view reads the plan from <Query> and selectors lay the draft over it (shownSlots, shownDps). Server data reaches the model only as Messages: the edit carries its base plan, the save result carries the new revision, and the refetched plan (listen) drops a saved draft once the query caught up.',
         snippet: makeSnippet(
             'planner-model',
-            'packages/ui-kit-demo/src/models/planner.model.ts',
+            'packages/ui-kit/examples/demo/src/models/planner.model.ts',
             plannerModelSource
         ),
     },
@@ -181,8 +181,8 @@ export const ARCHITECTURE_CORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: 'Side effects live strictly outside the pure reducer. TypeScript guarantees every emitted PlanCommand tag has a handler. Writes are declared in a mutation registry next to the reads: saveDraft invalidates planner/plan, so after Ok the kit refetches it and the model drops its saved draft (PlanRefetched): query data is truth. toMessage only wraps the result (SaveFinished); success vs failure is decided in update.',
         snippet: makeSnippet(
             'planner-commands',
-            'packages/ui-kit-demo/src/commands/planner.commands.ts',
-            `${plannerCommandsSource.trimEnd()}\n\n// --- packages/ui-kit-demo/src/mutations/planner.mutations.ts ---\n${plannerMutationsSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/mutation-def.ts ---\n${kitMutationDefSource.trimEnd()}`
+            'packages/ui-kit/examples/demo/src/commands/planner.commands.ts',
+            `${plannerCommandsSource.trimEnd()}\n\n// --- packages/ui-kit/examples/demo/src/mutations/planner.mutations.ts ---\n${plannerMutationsSource.trimEnd()}\n\n// --- packages/ui-kit/src/logic/mutation-def.ts ---\n${kitMutationDefSource.trimEnd()}`
         ),
     },
 ]

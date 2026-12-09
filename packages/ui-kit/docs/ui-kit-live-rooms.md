@@ -122,7 +122,7 @@ liveCursors: { wake: 'load', load: () => import('./islands/presence-cursors-isla
 signOut: { run: signOut, invalidates: [...], changesAccess: true },
 ```
 
-The demo's live code: `packages/ui-kit-demo/src/live-rooms.ts`, `src/server/room-hooks.ts`, `src/models/presence.model.ts`, `src/models/plan-notes.model.ts`, `src/islands/presence-room-island.tsx`, `src/islands/plan-notes-island.tsx`, `src/islands/plan-notes-editor-island.lazy.tsx`.
+The demo's live code: `packages/ui-kit/examples/demo/src/live-rooms.ts`, `src/server/room-hooks.ts`, `src/models/presence.model.ts`, `src/models/plan-notes.model.ts`, `src/islands/presence-room-island.tsx`, `src/islands/plan-notes-island.tsx`, `src/islands/plan-notes-editor-island.lazy.tsx`.
 
 ### Decisions
 
@@ -163,5 +163,5 @@ Prices from Cloudflare's pricing pages: Durable Object requests $0.15 per millio
 ## Tests and what isn't verified
 
 - Kit: `packages/ui-kit/src/live/**/*.test.ts` (protocol and refs, the route's refusals and identity forwarding, presence dedupe and socket cap, cursor batching, two-client Yjs convergence, reader writes refused, persist and `saved`, compaction, the 4403 re-check), `src/runtime/room-hub.test.ts`, `src/live/cursors/cursor-engine.probe.ts`, `src/elements/editor/doc-provider.test.ts`; fakes in `/test` (`fakeRoom`).
-- Demo: the browser pass in `packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts`.
+- Demo: the browser pass in `packages/ui-kit/examples/demo/tests/e2e/client-nav.e2e.ts`.
 - Not verified: deployed billing and hibernation timing; whether auto-answered `ping` frames are billed; more than about five peers in a room; browsers other than headless Chromium; mobile pointers (cursors use `pointermove`); a silently dead presence socket (the room socket sends no pings); an invitee's open editor turns editable only when its sockets reconnect (there is no cross-user notify).

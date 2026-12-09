@@ -1,6 +1,6 @@
 {
     // The demo's type check (TypeScript 7): `bunx --bun tsc --noEmit -p
-    // packages/ui-kit-demo`. App JSX is the kit's closed set: raw HTML tags
+    // packages/ui-kit/examples/demo`. App JSX is the kit's closed set: raw HTML tags
     // are type errors (`jsxImportSource`), except in app components
     // (`src/components/`, the `/ui/html` source by per-file pragma).
     "compilerOptions": {
