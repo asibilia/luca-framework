@@ -66,22 +66,25 @@ export type InlinePolicy =
     /** A per-request SSR page: one nonce for `<script>` and `<style>`. */
     | { readonly _tag: 'Nonce'; readonly nonce: string }
     /**
-     * A prerendered page: its inline scripts' hashes. Styles there are
-     * `'unsafe-inline'`: CodeMirror injects `<style>` elements on
-     * a prerendered page and a static page has no nonce to give it.
+     * A prerendered page: its inline scripts' hashes. Styles default to strict
+     * `style-src 'self'`; `'unsafe-inline'` is emitted only when the app opts
+     * in via `defineSecurity({ prerenderedInlineStyles: true })`.
      */
     | { readonly _tag: 'Hashes'; readonly scriptHashes: readonly string[] }
 
 /**
- * The CSP for one page. Never `'unsafe-inline'` for scripts. On SSR pages
- * `style-src` takes `'self'` and the nonce, with no `'unsafe-inline'` anywhere;
- * prerendered pages still keep `style-src 'self' 'unsafe-inline'` for
- * CodeMirror.
+ * The CSP for one page. Never `'unsafe-inline'` for scripts. By default,
+ * neither SSR nor prerendered pages emit `'unsafe-inline'` anywhere: SSR pages
+ * use `style-src 'self' 'nonce-…'` and prerendered pages use `style-src 'self'`.
+ * Setting `prerenderedInlineStyles: true` in `src/security.ts` adds
+ * `'unsafe-inline'` to `style-src` on prerendered pages only; SSR pages never
+ * emit `'unsafe-inline'`.
  *
  * `security` is the app's table (`src/security.ts`; default: the kit's):
  * its host lists are added to the kit defaults, `wasm` adds
- * `'wasm-unsafe-eval'` to `script-src` and `blobWorkers` adds `blob:` to
- * `worker-src`.
+ * `'wasm-unsafe-eval'` to `script-src`, `blobWorkers` adds `blob:` to
+ * `worker-src`, and `prerenderedInlineStyles` allows inline styles on
+ * prerendered pages.
  */
 export function contentSecurityPolicy({
     policy,
@@ -104,7 +107,15 @@ export function contentSecurityPolicy({
                       ...hosts.style,
                   ].join(' '),
               ]
-            : [["style-src 'self' 'unsafe-inline'", ...hosts.style].join(' ')]
+            : [
+                  [
+                      "style-src 'self'",
+                      ...(security.prerenderedInlineStyles
+                          ? ["'unsafe-inline'"]
+                          : []),
+                      ...hosts.style,
+                  ].join(' '),
+              ]
     return [
         "default-src 'self'",
         "base-uri 'none'",

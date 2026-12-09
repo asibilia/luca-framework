@@ -5,7 +5,7 @@ import noLogicInJsxRuleSource from '../../../oxlint-plugin-ui-kit/src/rules/no-l
 import kitIslandsClientSource from '../../../ui-kit/src/client/hydration-pass.ts?raw'
 import kitHydrationResetSource from '../../../ui-kit/src/client/hydration-reset.ts?raw'
 import kitNavClientSource from '../../../ui-kit/src/client/nav-client.ts?raw'
-import kitDocProviderSource from '../../../ui-kit/src/live/collab/doc-provider.ts?raw'
+import kitDocProviderSource from '../../../ui-kit/src/elements/editor/doc-provider.ts?raw'
 import kitCursorEngineSource from '../../../ui-kit/src/live/cursors/cursor-engine.ts?raw'
 import kitAgentActionsSource from '../../../ui-kit/src/logic/agent-actions.ts?raw'
 import kitFormStateSource from '../../../ui-kit/src/logic/form-state.ts?raw'
@@ -298,7 +298,7 @@ export function makeLiveRoomsSnippet(): SnippetSpec {
     })
     return {
         ...decl,
-        code: `${decl.code}\n\n// --- packages/ui-kit-demo/src/models/presence.model.ts ---\n${presence.code}\n\n// --- packages/ui-kit-demo/src/models/plan-notes.model.ts ---\n${notes.code}\n\n// --- packages/ui-kit-demo/src/islands/plan-notes-island.tsx ---\n${island.code}\n\n// --- packages/ui-kit/src/runtime/room-hub.ts ---\n${hub.code}\n\n// --- packages/ui-kit/src/live/cursors/cursor-engine.ts ---\n${cursors.code}\n\n// --- packages/ui-kit/src/live/collab/doc-provider.ts ---\n${provider.code}`,
+        code: `${decl.code}\n\n// --- packages/ui-kit-demo/src/models/presence.model.ts ---\n${presence.code}\n\n// --- packages/ui-kit-demo/src/models/plan-notes.model.ts ---\n${notes.code}\n\n// --- packages/ui-kit-demo/src/islands/plan-notes-island.tsx ---\n${island.code}\n\n// --- packages/ui-kit/src/runtime/room-hub.ts ---\n${hub.code}\n\n// --- packages/ui-kit/src/live/cursors/cursor-engine.ts ---\n${cursors.code}\n\n// --- packages/ui-kit/src/elements/editor/doc-provider.ts ---\n${provider.code}`,
     }
 }
 

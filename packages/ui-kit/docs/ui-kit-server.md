@@ -11,12 +11,14 @@ export const security = defineSecurity({
     cspHosts: { img: ['https://images.example.com'] },
     wasm: false,
     blobWorkers: false,
+    prerenderedInlineStyles: false,
 })
 ```
 
 - `cspHosts` has six optional lists: `script`, `connect`, `img`, `style`, `font` and `frame` (`frame-src`; `frame-ancestors 'none'` stays). Each list is added to the kit defaults: `'self'` everywhere, Cloudflare Web Analytics in `script` and `connect`, and `data:` in `img` and `font`.
 - Each entry is an exact `https://` origin (`connect` also takes `wss://`). A wildcard, a bare scheme or a path fails `defineSecurity`. A new host needs the owner's approval.
 - `wasm: true` adds `'wasm-unsafe-eval'` to `script-src`; `blobWorkers: true` adds `blob:` to `worker-src`. Both default to `false`; every policy has `worker-src 'self'`.
+- `prerenderedInlineStyles: true` (default `false`) adds `'unsafe-inline'` to `style-src` on prerendered pages only. By default, every page — SSR and prerendered alike — ships with no `'unsafe-inline'` anywhere. Opt in only when a prerendered page mounts a client island that injects `<style>` elements without a nonce (for example `@alecsibilia/ui-kit/elements/editor`, which uses CodeMirror). SSR pages always use a per-request nonce and never emit `'unsafe-inline'`.
 - The kit writes every CSP: each worker in `src/browser-tasks.ts` gets its script's own rule (`script-src 'self'`, the `connect` hosts, `'wasm-unsafe-eval'` for `wasm: true`); the app's `public/_headers` rules follow the kit's and may not set a CSP; the build fails over Cloudflare's limits (2,000 characters a line, 100 rules).
 
 ## The route guard

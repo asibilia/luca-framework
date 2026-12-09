@@ -36,6 +36,14 @@ export interface SecuritySpec {
     readonly wasm?: boolean
     /** Adds `blob:` to `worker-src` (default `false`). */
     readonly blobWorkers?: boolean
+    /**
+     * Adds `'unsafe-inline'` to `style-src` on prerendered pages only (default
+     * `false`). Opt in only when a prerendered page mounts a client island that
+     * injects `<style>` elements without a nonce (such as
+     * `@alecsibilia/ui-kit/elements/editor`). SSR pages always use a per-request
+     * nonce and never emit `'unsafe-inline'`.
+     */
+    readonly prerenderedInlineStyles?: boolean
 }
 
 /** The app's security table, checked and with its defaults filled in. */
@@ -43,6 +51,7 @@ export interface SecurityTable {
     readonly cspHosts: CspHosts
     readonly wasm: boolean
     readonly blobWorkers: boolean
+    readonly prerenderedInlineStyles: boolean
 }
 
 /** Every host list, in the order the policy writes them. */
@@ -80,8 +89,9 @@ export function defineSecurity(spec: SecuritySpec): SecurityTable {
         cspHosts,
         wasm: spec.wasm ?? false,
         blobWorkers: spec.blobWorkers ?? false,
+        prerenderedInlineStyles: spec.prerenderedInlineStyles ?? false,
     }
 }
 
-/** The kit's defaults: no app hosts, no WASM, no blob workers. */
+/** The kit's defaults: no app hosts, no WASM, no blob workers, strict styles everywhere. */
 export const DEFAULT_SECURITY: SecurityTable = defineSecurity({})

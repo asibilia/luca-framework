@@ -14,29 +14,11 @@
  * Socket tags: `r` (room socket), `d:<doc>` (doc socket), `s:<session>`
  * (every socket of a signed-in session, to close them together).
  */
-import {
-    appendUpdate,
-    applySync,
-    awarenessRemovalFrame,
-    classifyDocFrame,
-    DEFAULT_DOC_MAX_BYTES,
-    deleteMeta,
-    ensureTables,
-    maybeCompact,
-    metaWithPrefix,
-    permissionDeniedFrame,
-    readDoc,
-    readMeta,
-    syncStep1Frame,
-    trackAwareness,
-    updateFrame,
-    writeMeta,
-    Y,
-    type LoadedDoc,
-} from './doc-store.ts'
+import type { LoadedDoc } from './doc-store.ts'
 import { createRoomPresence } from './room-presence.ts'
 import {
     type Attachment,
+    DEFAULT_DOC_MAX_BYTES,
     DEFAULT_PERSIST_DEBOUNCE_MS,
     DEFAULT_RECHECK_EDIT_MS,
     MAX_AWARENESS_FRAME,
@@ -47,13 +29,18 @@ import {
     ROOM_TAG,
     attachmentOf,
     closeSafe,
+    deleteMeta,
     docTag,
+    ensureTables,
+    metaWithPrefix,
     parseIdentity,
     presenceIdOf,
+    readMeta,
     sendSafe,
     sendableCode,
     sessionTag,
     take,
+    writeMeta,
 } from './room-sockets.ts'
 import {
     type DocHooks,
@@ -131,6 +118,13 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
     const chains = new WeakMap<RoomSocket, Promise<void>>()
     const deniedOnce = new WeakSet<RoomSocket>()
     let tablesReady = false
+    type DocStoreModule = typeof import('./doc-store.ts')
+    let docStorePromise: Promise<DocStoreModule> | undefined
+
+    const loadDocStore = (): Promise<DocStoreModule> => {
+        docStorePromise ??= import('./doc-store.ts')
+        return docStorePromise
+    }
 
     const docHooksOf = (type: string, doc: string): DocHooks<Env> | undefined =>
         (
@@ -159,8 +153,9 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
         const existing = docs.get(doc)
         if (existing) return existing
         const loading = (async () => {
+            const store = await loadDocStore()
             tables()
-            const loaded = readDoc(state, doc)
+            const loaded = store.readDoc(state, doc)
             if (loaded.rows === 0) {
                 const seed = docHooksOf(type, doc)?.seed
                 const text = seed
@@ -168,16 +163,16 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
                     : undefined
                 if (text) {
                     loaded.ydoc.getText(doc).insert(0, text)
-                    appendUpdate(
+                    store.appendUpdate(
                         state,
                         loaded,
                         doc,
-                        Y.encodeStateAsUpdate(loaded.ydoc)
+                        store.Y.encodeStateAsUpdate(loaded.ydoc)
                     )
                 }
             }
             loaded.ydoc.on('update', (update: Uint8Array, origin: unknown) => {
-                onDocUpdate(type, key, doc, loaded, update, origin)
+                onDocUpdate(store, type, key, doc, loaded, update, origin)
             })
             return loaded
         })()
@@ -187,6 +182,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
     }
 
     function onDocUpdate(
+        store: DocStoreModule,
         type: string,
         key: string,
         doc: string,
@@ -194,12 +190,12 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
         update: Uint8Array,
         origin: unknown
     ): void {
-        appendUpdate(state, loaded, doc, update)
-        const frame = updateFrame(update)
+        store.appendUpdate(state, loaded, doc, update)
+        const frame = store.updateFrame(update)
         for (const socket of state.getWebSockets(docTag(doc))) {
             if (socket !== origin) sendSafe(socket, frame)
         }
-        maybeCompact(state, loaded, doc)
+        store.maybeCompact(state, loaded, doc)
         const persist = docHooksOf(type, doc)?.persist
         if (persist)
             schedulePersist(
@@ -253,10 +249,14 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
             closeSafe(target, LIVE_CLOSE.ACCESS_CHANGED, 'access changed')
     }
 
-    function deny(socket: RoomSocket, reason: string): void {
+    function deny(
+        store: DocStoreModule,
+        socket: RoomSocket,
+        reason: string
+    ): void {
         if (deniedOnce.has(socket)) return
         deniedOnce.add(socket)
-        sendSafe(socket, permissionDeniedFrame(reason))
+        sendSafe(socket, store.permissionDeniedFrame(reason))
     }
 
     async function docMessage(
@@ -266,31 +266,32 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
     ): Promise<void> {
         const doc = att.doc
         if (doc === undefined) return
-        const frame = classifyDocFrame(data)
+        const store = await loadDocStore()
+        const frame = store.classifyDocFrame(data)
         return matchTag(frame, {
             SyncStep1: async () => {
                 const loaded = await loadDoc(att.type, att.key, doc)
-                const reply = applySync(loaded.ydoc, data, socket)
+                const reply = store.applySync(loaded.ydoc, data, socket)
                 if (reply) sendSafe(socket, reply)
             },
             SyncWrite: async () => {
                 if (!(await stillEditor(socket, att))) {
-                    deny(socket, 'read-only')
+                    deny(store, socket, 'read-only')
                     return
                 }
                 const loaded = await loadDoc(att.type, att.key, doc)
                 const max =
                     docHooksOf(att.type, doc)?.maxBytes ?? DEFAULT_DOC_MAX_BYTES
                 if (loaded.bytes + data.byteLength > max) {
-                    deny(socket, 'doc-full')
+                    deny(store, socket, 'doc-full')
                     return
                 }
-                const reply = applySync(loaded.ydoc, data, socket)
+                const reply = store.applySync(loaded.ydoc, data, socket)
                 if (reply) sendSafe(socket, reply)
             },
             Awareness: async (awareness) => {
                 if (data.byteLength > MAX_AWARENESS_FRAME) return
-                att.aw = trackAwareness(att.aw, awareness.update)
+                att.aw = store.trackAwareness(att.aw, awareness.update)
                 socket.serializeAttachment(att)
                 relay(socket, doc, data)
             },
@@ -363,8 +364,11 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
                     JSON.stringify({ type: att.type, key: att.key })
                 )
             }
-            const loaded = await loadDoc(att.type, att.key, socketDoc)
-            sendSafe(server, syncStep1Frame(loaded.ydoc))
+            const [store, loaded] = await Promise.all([
+                loadDocStore(),
+                loadDoc(att.type, att.key, socketDoc),
+            ])
+            sendSafe(server, store.syncStep1Frame(loaded.ydoc))
             // Ask the others to announce their awareness, so the newcomer sees carets now, not at the next renewal.
             const others = state
                 .getWebSockets(docTag(socketDoc))
@@ -421,10 +425,13 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
             if (caps) broadcastPresence(caps, socket)
             return
         }
-        const removal = att.aw ? awarenessRemovalFrame(att.aw) : undefined
-        if (removal && att.doc !== undefined) {
-            for (const other of state.getWebSockets(docTag(att.doc))) {
-                if (other !== socket) sendSafe(other, removal)
+        if (att.aw && att.doc !== undefined) {
+            const store = await loadDocStore()
+            const removal = store.awarenessRemovalFrame(att.aw)
+            if (removal) {
+                for (const other of state.getWebSockets(docTag(att.doc))) {
+                    if (other !== socket) sendSafe(other, removal)
+                }
             }
         }
     }
@@ -456,7 +463,10 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
             }
             const persist = docHooksOf(room.type, doc)?.persist
             if (persist) {
-                const loaded = await loadDoc(room.type, room.key, doc)
+                const [store, loaded] = await Promise.all([
+                    loadDocStore(),
+                    loadDoc(room.type, room.key, doc),
+                ])
                 // Cleared before the hook runs: edits during the await schedule the next run.
                 deleteMeta(state, key)
                 try {
@@ -465,7 +475,7 @@ export function createRoomCore<D extends AnyLiveRoomsDecl, Env>({
                             room: refOf(room.type, room.key),
                             doc,
                             text: loaded.ydoc.getText(doc).toString(),
-                            state: Y.encodeStateAsUpdate(loaded.ydoc),
+                            state: store.Y.encodeStateAsUpdate(loaded.ydoc),
                         },
                         { env, now }
                     )

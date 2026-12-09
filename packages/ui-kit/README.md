@@ -50,9 +50,18 @@ minimumReleaseAgeExcludes = ["@alecsibilia/ui-kit", "@alecsibilia/oxlint-plugin-
 
 List both names: Bun ignores a scope wildcard such as `@alecsibilia/*`. Up to a 5-day release age, nothing else needs excluding: the kit pins only third-party versions older than 5 days (its check enforces it).
 
-Peer dependencies are pinned exactly, at the versions above, where the kit depends on their internals (Solid's for client navigation's hydration reset); `vite` is `^8.4.1`. The tooling peers are optional for code that doesn't build or deploy. Yjs and CodeMirror are kit dependencies, reached only through browser-only subpaths.
+Peer dependencies are pinned at the versions above where the kit depends on their internals (Solid's for hydration reset); `vite` is `^8.4.1`. Tooling peers are optional when not building or deploying.
 
-The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: pages, islands and views are on the kit's closed set, so a raw HTML tag there is a type error. An **app component**, an app's own styled view part in `src/components/<name>.component.tsx`, switches to the `/ui/html` JSX source with the per-file pragma `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML and SVG tags with real element types, app stylesheet classes (`class`) over token variables (the app's values in `src/theme.css`), no `style`. Lint (`ui-kit/html-jsx-only-in-components`) keeps that source in `src/components/`.
+Optional peer dependencies for `@alecsibilia/ui-kit/elements/editor` (and live room docs):
+
+```bash
+bun add @codemirror/commands@6.11.2 @codemirror/lang-javascript@6.2.5 \
+    @codemirror/language@6.13.1 @codemirror/state@6.7.6 @codemirror/view@6.44.2 \
+    @lezer/highlight@1.2.5 lib0@0.2.120 y-codemirror.next@0.3.6 \
+    y-protocols@1.0.7 yjs@13.6.33
+```
+
+The app's `tsconfig.json` sets `"jsx": "preserve"` and `"jsxImportSource": "@alecsibilia/ui-kit/ui"`: raw HTML tags in pages, islands and views are type errors. An **app component** (`src/components/<name>.component.tsx`) switches to `/ui/html` with `/** @jsxImportSource @alecsibilia/ui-kit/ui/html */`: plain HTML/SVG tags, `class` over token variables (`src/theme.css`), no `style` (`ui-kit/html-jsx-only-in-components`).
 
 ## Subpaths
 
@@ -65,7 +74,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`) |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
 | `/ui/chart` | server and browser | SVG chart parts (`ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine`, `ChartRule`; `ChartHandle`, a draggable ARIA slider for islands, in a `ChartFrame` with `interactive`), keyed by `id`, series tokens `--ui-chart-1` to `--ui-chart-12` |
-| `/ui/code-editor`, `/ui/collab-text` | browser only | CodeMirror surfaces (lazy islands only) |
+| `/elements/editor` | browser only | CodeMirror 6 and Yjs surfaces (`CodeEditorSurface`, `CollabTextSurface`, `<CollabText doc send>`), lazy islands only (optional peers) |
 | `/tasks` | browser only | `defineBrowserTask`, the default export of a `src/browser-tasks/` chunk (Effect allowed) |
 | `/client` | browser only | `startIslands`: the hydration pass, lazy island wake, client navigation |
 | `/render` | server only | `createPageRenderer` (drops scripts on a page with no island) |
@@ -73,7 +82,6 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/live` | everywhere | `declareLiveRooms`, typed room and doc refs, the wire protocol |
 | `/live/server` | Worker and Durable Object | `createLiveRooms` (the Worker route and the room class), hook types, `isAllowedOrigin` |
 | `/live/cursors` | browser island | `<LiveCursors room>` |
-| `/live/collab` | browser only | `<CollabText doc send>` (Yjs) |
 | `/worker` | Worker | `createWorker`, `defineServerApp`: the request prelude, security headers and CSP, the 404 split, page status probes, the sessions cron |
 | `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
 | `/build` | Bun | The `ui-kit` command |
@@ -207,7 +215,7 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
-**Security table (optional)** (`src/security.ts`): the app's Content Security Policy options, `defineSecurity({ cspHosts, wasm, blobWorkers })` from `/logic`, passed as `defineServerApp({ security })`; `ui-kit prerender` reads the same file. `cspHosts` adds exact `https://` origins to the kit defaults per list (`script`, `connect`, `img`, `style`, `font`, `frame`); `wasm` and `blobWorkers` allow WASM and `blob:` workers. In full: [ui-kit-server.md](docs/ui-kit-server.md#security-table).
+**Security table (optional)** (`src/security.ts`): `defineSecurity({ cspHosts, wasm, blobWorkers, prerenderedInlineStyles })` from `/logic`, passed to `defineServerApp({ security })` and read by `ui-kit prerender`. `cspHosts` adds exact `https://` origins per list (`script`, `connect`, `img`, `style`, `font`, `frame`); `wasm`, `blobWorkers` and `prerenderedInlineStyles` opt into WASM, `blob:` workers, and prerendered inline styles (default `false`; SSR stays strict). In full: [ui-kit-server.md](docs/ui-kit-server.md#security-table).
 
 **8. Vite and Alchemy.**
 
@@ -265,14 +273,14 @@ A file dropped before the page is ready opens in the browser: an accepted limit.
 
 ## The UI kit advocate
 
-The package ships a Claude Code subagent, the **UI kit advocate** (`agents/ui-kit-advocate.md`). It reviews a plan (a spec or its tickets) against the kit, never code: blockers, then questions, each with a fix. Each run it reads this README and the `docs/ui-kit-*.md` guides from the installed `node_modules/@alecsibilia/ui-kit/`.
+The package ships the **UI kit advocate** (`agents/ui-kit-advocate.md`), a Claude Code subagent that reviews plans against the installed README and `docs/ui-kit-*.md` guides:
 
 ```bash
-bunx ui-kit advocate install # copies it to .claude/agents/ui-kit-advocate.md
-bunx ui-kit advocate install --force # replaces a copy that differs (after a kit upgrade)
+bunx ui-kit advocate install          # copies to .claude/agents/ui-kit-advocate.md
+bunx ui-kit advocate install --force  # overwrites after a kit upgrade
 ```
 
-In a new Claude Code session, ask it to "run the ui-kit-advocate subagent on issue #123", or run `/luca-spec-check`.
+Run it via the `ui-kit-advocate` subagent or `/luca-spec-check`.
 
 ## Testing
 

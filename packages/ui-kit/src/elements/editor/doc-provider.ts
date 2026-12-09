@@ -38,12 +38,12 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as syncProtocol from 'y-protocols/sync'
 import type * as Y from 'yjs'
 
+import { LIVE_CLOSE, LIVE_PING, LIVE_TIMING } from '../../live/protocol.ts'
 import {
     jitteredDelay,
     socketUrl,
     STABLE_OPEN_MS,
 } from '../../runtime/subscription-runner.ts'
-import { LIVE_CLOSE, LIVE_PING, LIVE_TIMING } from '../protocol.ts'
 
 const MSG_SYNC = 0
 const MSG_AWARENESS = 1

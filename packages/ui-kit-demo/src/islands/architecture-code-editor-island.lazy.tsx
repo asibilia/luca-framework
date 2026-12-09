@@ -1,4 +1,4 @@
-import { CodeEditorSurface } from '@alecsibilia/ui-kit/ui/code-editor'
+import { CodeEditorSurface } from '@alecsibilia/ui-kit/elements/editor'
 import type { IslandComponentProps } from '@alecsibilia/ui-kit/view'
 
 import type { ArchitectureMsg } from '../models/architecture.model.ts'
@@ -18,7 +18,7 @@ export interface CodeEditorIslandProps {
 
 /**
  * Lazy client-only island that dynamically brings in CodeMirror 6 via
- * `@alecsibilia/ui-kit/ui/code-editor` ONLY when a snippet becomes visible on `/architecture`.
+ * `@alecsibilia/ui-kit/elements/editor` ONLY when a snippet becomes visible on `/architecture`.
  * Zero bytes of CodeMirror are loaded on the `/` Live Demo route. The island
  * stays mounted while the user steps between snippets; the surface rebuilds
  * its editor when the snippet id changes.

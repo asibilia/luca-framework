@@ -109,7 +109,7 @@ Tests:
 
 A live room declaration and its typed refs and wire protocol; the client room hub, the `presence` and `roomSaved` subscriptions, the collaborative doc provider and its status, and the LiveCursors engine; the server side: the Worker route, the room's presence and cursors, collaborative docs, and the startup checks.
 
-Reached by: `@alecsibilia/ui-kit/live`, `/live/server`, `/live/cursors` and `/live/collab`.
+Reached by: `@alecsibilia/ui-kit/live`, `/live/server`, `/live/cursors` and `/elements/editor`.
 
 Tests:
 
@@ -117,7 +117,7 @@ Tests:
 - `packages/ui-kit/src/live/protocol.test.ts`
 - `packages/ui-kit/src/runtime/room-hub.test.ts`
 - `packages/ui-kit/src/logic/subscriptions.test.ts`
-- `packages/ui-kit/src/live/collab/doc-provider.test.ts`
+- `packages/ui-kit/src/elements/editor/doc-provider.test.ts`
 - `packages/ui-kit/src/live/collab-status.test.ts`
 - `packages/ui-kit/src/live/cursors/cursor-engine.test.ts`
 - `packages/ui-kit/src/live/cursors/index.test.ts` (renders `<LiveCursors>` as an SVG overlay with presentation attributes and no `style` attribute, through `packages/ui-kit/testing/view-probe/live-cursors.view.probe.tsx`)

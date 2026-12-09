@@ -16,7 +16,7 @@ import {
     manualClock,
     type FakeClientSocket,
 } from '../../../testing/live-client-fakes.ts'
-import { LIVE_TIMING } from '../protocol.ts'
+import { LIVE_TIMING } from '../../live/protocol.ts'
 
 /**
  * The collaborative doc provider: the y-websocket wire format, and no

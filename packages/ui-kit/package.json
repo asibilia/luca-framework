@@ -56,15 +56,10 @@
             "types": "./src/ui/chart/index.ts",
             "default": "./src/ui/chart/index.ts"
         },
-        "./ui/code-editor": {
-            "types": "./src/ui/code-editor/index.tsx",
+        "./elements/editor": {
+            "types": "./src/elements/editor/index.ts",
             "workerd": "./guards/browser-only.js",
-            "default": "./src/ui/code-editor/index.tsx"
-        },
-        "./ui/collab-text": {
-            "types": "./src/ui/collab-text/index.tsx",
-            "workerd": "./guards/browser-only.js",
-            "default": "./src/ui/collab-text/index.tsx"
+            "default": "./src/elements/editor/index.ts"
         },
         "./tasks": {
             "types": "./src/tasks/index.ts",
@@ -108,11 +103,6 @@
             "types": "./src/live/cursors/index.tsx",
             "workerd": "./guards/browser-only.js",
             "default": "./src/live/cursors/index.tsx"
-        },
-        "./live/collab": {
-            "types": "./src/live/collab/index.tsx",
-            "workerd": "./guards/browser-only.js",
-            "default": "./src/live/collab/index.tsx"
         },
         "./worker": {
             "types": "./src/worker/index.ts",
@@ -192,36 +182,52 @@
         "test": "bun test",
         "typecheck": "bunx --bun tsc --noEmit -p ."
     },
-    "dependencies": {
+    "peerDependencies": {
+        "@alchemy.run/cloudflare": "2.0.0-beta.87",
         "@codemirror/commands": "6.11.2",
         "@codemirror/lang-javascript": "6.2.5",
         "@codemirror/language": "6.13.1",
         "@codemirror/state": "6.7.6",
         "@codemirror/view": "6.44.2",
-        "@lezer/highlight": "1.2.5",
-        "lib0": "0.2.120",
-        "y-codemirror.next": "0.3.6",
-        "y-protocols": "1.0.7",
-        "yjs": "13.6.33"
-    },
-    "peerDependencies": {
-        "@alchemy.run/cloudflare": "2.0.0-beta.87",
         "@effect/platform-node": "4.1.7",
+        "@lezer/highlight": "1.2.5",
         "@solidjs/compiler": "2.0.3",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.4",
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
         "happy-dom": "20.0.11",
+        "lib0": "0.2.120",
         "solid-js": "2.0.4",
         "vite": "^8.4.1",
-        "wrangler": "4.158.0"
+        "wrangler": "4.158.0",
+        "y-codemirror.next": "0.3.6",
+        "y-protocols": "1.0.7",
+        "yjs": "13.6.33"
     },
     "peerDependenciesMeta": {
         "@alchemy.run/cloudflare": {
             "optional": true
         },
+        "@codemirror/commands": {
+            "optional": true
+        },
+        "@codemirror/lang-javascript": {
+            "optional": true
+        },
+        "@codemirror/language": {
+            "optional": true
+        },
+        "@codemirror/state": {
+            "optional": true
+        },
+        "@codemirror/view": {
+            "optional": true
+        },
         "@effect/platform-node": {
+            "optional": true
+        },
+        "@lezer/highlight": {
             "optional": true
         },
         "@solidjs/compiler": {
@@ -236,16 +242,34 @@
         "happy-dom": {
             "optional": true
         },
+        "lib0": {
+            "optional": true
+        },
         "vite": {
             "optional": true
         },
         "wrangler": {
             "optional": true
+        },
+        "y-codemirror.next": {
+            "optional": true
+        },
+        "y-protocols": {
+            "optional": true
+        },
+        "yjs": {
+            "optional": true
         }
     },
     "devDependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.87",
+        "@codemirror/commands": "6.11.2",
+        "@codemirror/lang-javascript": "6.2.5",
+        "@codemirror/language": "6.13.1",
+        "@codemirror/state": "6.7.6",
+        "@codemirror/view": "6.44.2",
         "@effect/platform-node": "4.1.7",
+        "@lezer/highlight": "1.2.5",
         "@solidjs/compiler": "2.0.3",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.4",
@@ -253,10 +277,14 @@
         "alchemy": "2.0.0-beta.87",
         "effect": "4.2.0",
         "happy-dom": "20.0.11",
+        "lib0": "0.2.120",
         "solid-js": "2.0.4",
         "typescript": "catalog:",
         "vite": "8.4.1",
-        "wrangler": "4.158.0"
+        "wrangler": "4.158.0",
+        "y-codemirror.next": "0.3.6",
+        "y-protocols": "1.0.7",
+        "yjs": "13.6.33"
     },
     "publishConfig": {
         "access": "public"

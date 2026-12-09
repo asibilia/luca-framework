@@ -17,11 +17,11 @@ import {
 import { EditorState, RangeSetBuilder } from '@codemirror/state'
 import {
     Decoration,
+    drawSelection,
     EditorView,
     highlightActiveLine,
     keymap,
     lineNumbers,
-    drawSelection,
     ViewPlugin,
     type DecorationSet,
     type ViewUpdate,
@@ -36,108 +36,118 @@ import {
     type Element as SolidElement,
 } from 'solid-js'
 
-import { Badge, Button } from '../index.ts'
-
-const highlightStyle = HighlightStyle.define([
-    {
-        tag: [t.keyword, t.modifier, t.operatorKeyword, t.controlKeyword],
-        color: '#c792ea',
-    },
-    { tag: [t.string, t.special(t.string), t.regexp], color: '#a5d6a7' },
-    { tag: [t.number, t.bool, t.null, t.atom], color: '#f78c6c' },
-    {
-        tag: [t.lineComment, t.blockComment],
-        color: '#6b7589',
-        fontStyle: 'italic',
-    },
-    {
-        tag: [t.function(t.variableName), t.function(t.propertyName)],
-        color: '#7aa2ff',
-    },
-    { tag: [t.typeName, t.className, t.namespace], color: '#ffcb6b' },
-    { tag: t.tagName, color: '#f07178' },
-    { tag: t.angleBracket, color: '#89a0c4' },
-    { tag: t.attributeName, color: '#ffcb6b' },
-    { tag: [t.propertyName, t.definition(t.variableName)], color: '#82aaff' },
-    { tag: [t.operator, t.punctuation, t.bracket], color: '#9aa3b5' },
-])
-
-const editorTheme = EditorView.theme(
-    {
-        '&': {
-            color: '#e6e8ee',
-            backgroundColor: '#0b0d11',
-            width: '100%',
-            minWidth: '0',
-            fontSize: '12.5px',
-        },
-        '&.cm-focused': { outline: 'none' },
-        '.cm-content:focus, .cm-content:focus-visible': { outline: 'none' },
-        '.cm-scroller': {
-            fontFamily:
-                'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            lineHeight: '20px',
-            overflowX: 'auto',
-            overflowY: 'visible',
-        },
-        '.cm-content': { caretColor: '#e6e8ee', padding: '8px 0' },
-        '.cm-cursor': { borderLeftColor: '#e6e8ee' },
-        '.cm-gutters': {
-            backgroundColor: '#0b0d11',
-            color: '#5b6475',
-            border: 'none',
-        },
-        '.cm-activeLine': { backgroundColor: '#ffffff08' },
-        '.cm-activeLineGutter': {
-            backgroundColor: 'transparent',
-            color: '#9aa3b5',
-        },
-        '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
-            { backgroundColor: '#2d4fa8aa' },
-        '.cm-feedback-line': {
-            backgroundColor: '#e0a93b24',
-            boxShadow: 'inset 3px 0 0 #e0a93b',
-            fontWeight: '700',
-        },
-        '.cm-feedback-line span': {
-            color: '#ffd37a !important',
-            fontStyle: 'normal !important',
-        },
-    },
-    { dark: true }
-)
+import { Badge, Button } from '../../ui/index.ts'
 
 const FEEDBACK_LINE_RE = /\/\/\s*FEEDBACK:|\{\/\*\s*FEEDBACK:/
-const feedbackMark = Decoration.line({ class: 'cm-feedback-line' })
 
-function feedbackDecorations(view: EditorView): DecorationSet {
-    const builder = new RangeSetBuilder<Decoration>()
-    for (const { from, to } of view.visibleRanges) {
-        for (let pos = from; pos <= to;) {
-            const line = view.state.doc.lineAt(pos)
-            if (FEEDBACK_LINE_RE.test(line.text)) {
-                builder.add(line.from, line.from, feedbackMark)
-            }
-            pos = line.to + 1
-        }
-    }
-    return builder.finish()
+function createHighlightStyle(): HighlightStyle {
+    return HighlightStyle.define([
+        {
+            tag: [t.keyword, t.modifier, t.operatorKeyword, t.controlKeyword],
+            color: '#c792ea',
+        },
+        { tag: [t.string, t.special(t.string), t.regexp], color: '#a5d6a7' },
+        { tag: [t.number, t.bool, t.null, t.atom], color: '#f78c6c' },
+        {
+            tag: [t.lineComment, t.blockComment],
+            color: '#6b7589',
+            fontStyle: 'italic',
+        },
+        {
+            tag: [t.function(t.variableName), t.function(t.propertyName)],
+            color: '#7aa2ff',
+        },
+        { tag: [t.typeName, t.className, t.namespace], color: '#ffcb6b' },
+        { tag: t.tagName, color: '#f07178' },
+        { tag: t.angleBracket, color: '#89a0c4' },
+        { tag: t.attributeName, color: '#ffcb6b' },
+        {
+            tag: [t.propertyName, t.definition(t.variableName)],
+            color: '#82aaff',
+        },
+        { tag: [t.operator, t.punctuation, t.bracket], color: '#9aa3b5' },
+    ])
 }
 
-const feedbackPlugin = ViewPlugin.fromClass(
-    class {
-        decorations: DecorationSet
-        constructor(view: EditorView) {
-            this.decorations = feedbackDecorations(view)
-        }
-        update(update: ViewUpdate) {
-            if (update.docChanged || update.viewportChanged) {
-                this.decorations = feedbackDecorations(update.view)
+function createEditorTheme() {
+    return EditorView.theme(
+        {
+            '&': {
+                color: '#e6e8ee',
+                backgroundColor: '#0b0d11',
+                width: '100%',
+                minWidth: '0',
+                fontSize: '12.5px',
+            },
+            '&.cm-focused': { outline: 'none' },
+            '.cm-content:focus, .cm-content:focus-visible': { outline: 'none' },
+            '.cm-scroller': {
+                fontFamily:
+                    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                lineHeight: '20px',
+                overflowX: 'auto',
+                overflowY: 'visible',
+            },
+            '.cm-content': { caretColor: '#e6e8ee', padding: '8px 0' },
+            '.cm-cursor': { borderLeftColor: '#e6e8ee' },
+            '.cm-gutters': {
+                backgroundColor: '#0b0d11',
+                color: '#5b6475',
+                border: 'none',
+            },
+            '.cm-activeLine': { backgroundColor: '#ffffff08' },
+            '.cm-activeLineGutter': {
+                backgroundColor: 'transparent',
+                color: '#9aa3b5',
+            },
+            '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
+                { backgroundColor: '#2d4fa8aa' },
+            '.cm-feedback-line': {
+                backgroundColor: '#e0a93b24',
+                boxShadow: 'inset 3px 0 0 #e0a93b',
+                fontWeight: '700',
+            },
+            '.cm-feedback-line span': {
+                color: '#ffd37a !important',
+                fontStyle: 'normal !important',
+            },
+        },
+        { dark: true }
+    )
+}
+
+function createFeedbackPlugin() {
+    const feedbackMark = Decoration.line({ class: 'cm-feedback-line' })
+
+    const feedbackDecorations = (view: EditorView): DecorationSet => {
+        const builder = new RangeSetBuilder<Decoration>()
+        for (const { from, to } of view.visibleRanges) {
+            for (let pos = from; pos <= to;) {
+                const line = view.state.doc.lineAt(pos)
+                if (FEEDBACK_LINE_RE.test(line.text)) {
+                    builder.add(line.from, line.from, feedbackMark)
+                }
+                pos = line.to + 1
             }
         }
-    },
-    { decorations: (v) => v.decorations }
-)
+        return builder.finish()
+    }
+
+    return ViewPlugin.fromClass(
+        class {
+            decorations: DecorationSet
+            constructor(view: EditorView) {
+                this.decorations = feedbackDecorations(view)
+            }
+            update(update: ViewUpdate) {
+                if (update.docChanged || update.viewportChanged) {
+                    this.decorations = feedbackDecorations(update.view)
+                }
+            }
+        },
+        { decorations: (v) => v.decorations }
+    )
+}
 
 /**
  * The page's CSP nonce, read from a nonce'd script the server rendered
@@ -168,8 +178,9 @@ export interface CodeEditorSurfaceProps {
  * highlighting, Tab/Shift-Tab indentation, Escape-then-Tab keyboard exit,
  * `+ // FEEDBACK:` insertion, Reset, and Copy actions.
  *
- * Exported exclusively via `@alecsibilia/ui-kit/ui/code-editor` so it stays isolated inside
- * lazy client `<Island>` chunks and never bloats the main app bundle.
+ * Exported exclusively via `@alecsibilia/ui-kit/elements/editor` so it stays
+ * isolated inside lazy client `<Island>` chunks and never bloats the main app
+ * bundle.
  */
 export function CodeEditorSurface(props: CodeEditorSurfaceProps): SolidElement {
     const [copied, setCopied] = createSignal(false)
@@ -182,10 +193,10 @@ export function CodeEditorSurface(props: CodeEditorSurfaceProps): SolidElement {
      * `snippetId` changes (the surface stays mounted; only the editor, its
      * history and line numbering are rebuilt for the new file).
      *
-     * CSP: CodeMirror injects its theme as a `<style>` element (or a
-     * constructed stylesheet where `adoptedStyleSheets` exists, which CSP does
-     * not govern). `EditorView.cspNonce` stamps that element with the page
-     * nonce, so a strict `style-src 'self' 'nonce-…'` allows it.
+     * CSP: CodeMirror injects its theme as a `<style>` element. On SSR pages,
+     * `EditorView.cspNonce` stamps that element with the page nonce so a strict
+     * `style-src 'self' 'nonce-…'` allows it. Prerendered pages have no nonce
+     * and need `prerenderedInlineStyles: true` in `src/security.ts`.
      */
     const mount = (parent: HTMLDivElement): void => {
         // One-time capture of the snippet this editor is built for (re-run on
@@ -214,10 +225,10 @@ export function CodeEditorSurface(props: CodeEditorSurfaceProps): SolidElement {
                     indentUnit.of('  '),
                     EditorState.tabSize.of(2),
                     javascript({ jsx: true, typescript: true }),
-                    syntaxHighlighting(highlightStyle),
-                    editorTheme,
+                    syntaxHighlighting(createHighlightStyle()),
+                    createEditorTheme(),
                     ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
-                    feedbackPlugin,
+                    createFeedbackPlugin(),
                     keymap.of([
                         {
                             key: 'Escape',

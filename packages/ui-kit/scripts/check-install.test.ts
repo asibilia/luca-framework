@@ -5,6 +5,8 @@ import { describe, expect, test } from 'bun:test'
 import {
     consumerBunfig,
     consumerManifest,
+    EDITOR_PEERS,
+    EDITOR_SUBPATH,
     publicSubpaths,
     thirdPartyPins,
     youngPins,
@@ -106,11 +108,43 @@ describe('publicSubpaths', () => {
         expect(subpaths).toContain('./ui/html/jsx-runtime')
     })
 
-    test('imports the kit /ui/chart subpath', async () => {
+    test('imports the kit /ui/chart and /elements/editor subpaths, not the removed editor subpaths', async () => {
         const manifest = await Bun.file(
             join(import.meta.dir, '..', 'package.json')
         ).json()
-        expect(publicSubpaths(manifest.exports)).toContain('./ui/chart')
+        const subpaths = publicSubpaths(manifest.exports)
+        expect(subpaths).toContain('./ui/chart')
+        expect(subpaths).toContain(EDITOR_SUBPATH)
+        expect(subpaths).not.toContain('./ui/code-editor')
+        expect(subpaths).not.toContain('./ui/collab-text')
+        expect(subpaths).not.toContain('./live/collab')
+    })
+})
+
+describe('optional editor peers', () => {
+    test('CodeMirror and Yjs are optional peerDependencies, never dependencies', async () => {
+        const manifest = await Bun.file(
+            join(import.meta.dir, '..', 'package.json')
+        ).json()
+        for (const pkg of EDITOR_PEERS) {
+            expect(manifest.dependencies?.[pkg]).toBeUndefined()
+            expect(manifest.peerDependencies?.[pkg]).toBeDefined()
+            expect(manifest.peerDependenciesMeta?.[pkg]).toEqual({
+                optional: true,
+            })
+        }
+    })
+
+    test('the README documents the exact pinned versions for @alecsibilia/ui-kit/elements/editor', async () => {
+        const manifest = await Bun.file(
+            join(import.meta.dir, '..', 'package.json')
+        ).json()
+        const readme = await Bun.file(new URL('README.md', KIT_DIR)).text()
+        expect(readme).toContain('@alecsibilia/ui-kit/elements/editor')
+        for (const pkg of EDITOR_PEERS) {
+            const version = manifest.peerDependencies[pkg]
+            expect(readme).toContain(`${pkg}@${version}`)
+        }
     })
 })
 

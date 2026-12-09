@@ -10,8 +10,8 @@ export type SolidOutput = 'ssr' | 'dom'
  * runtime that has no Solid build step (plain Bun: `bun test`, `bun run`).
  *
  * The published kit keeps its views as `.jsx` (`/view`, `/ui`, and the
- * browser-only `/ui/code-editor`, `/ui/collab-text`, `/live/cursors`,
- * `/live/collab`) so the app's Vite build compiles them with its own Solid
+ * browser-only `/elements/editor` and `/live/cursors`) so the app's Vite build
+ * compiles them with its own Solid
  * settings. Bun can't run Solid JSX on its own; `solid-preload.ts` uses this
  * to compile it on load. Output is server-side (`ssr`, hydratable) unless
  * `generate` says `dom` (what `dom-preload.ts` asks for).

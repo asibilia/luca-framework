@@ -1,6 +1,5 @@
-import { CodeEditor } from "@alecsibilia/ui-kit/ui/code-editor";
-import { CollabText } from "@alecsibilia/ui-kit/live/collab";
+import { CodeEditorSurface, CollabText } from "@alecsibilia/ui-kit/elements/editor";
 import { ChartFrame } from "@alecsibilia/ui-kit/ui/chart";
 export default function ChartIsland() {
-  return <ChartFrame><CodeEditor collab={CollabText} /></ChartFrame>;
+  return <ChartFrame><CodeEditorSurface collab={CollabText} /></ChartFrame>;
 }

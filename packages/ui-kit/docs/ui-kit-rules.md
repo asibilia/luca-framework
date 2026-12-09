@@ -73,7 +73,7 @@ Custom domains: on `prod`, an app-owned `Alchemy.Stack` calls `uiKitWorker` with
 - **Reads never write.** A GET-shaped read (page render, query, poll) doesn't write to D1 or R2. Writes happen only in mutations, so speculative prefetch is safe.
 - **Unknown paths.** A page path missing from the table gets the table's `NotFound` page, status 404, no data queries. Asset-shaped paths and unknown `/_server/*` ids get a short static 404 with no render. Worker and `vite dev` share one classifier.
 - **Hashed build assets** are served `Cache-Control: public, max-age=31536000, immutable`.
-- **CSP.** Per-request pages use a nonce for scripts and styles, with no `'unsafe-inline'` anywhere; prerendered pages use script hashes written into `_headers` at build and still allow `style-src 'unsafe-inline'` for CodeMirror. Both build their policy from the app's `src/security.ts` (`defineSecurity({ cspHosts, wasm, blobWorkers })`), or the kit defaults without it. The kit writes every CSP, browser task workers' too, and an app's `public/_headers` may not set one ([server](ui-kit-server.md#security-table)).
+- **CSP.** Strict by default on every page, with no `'unsafe-inline'` anywhere: SSR pages use a per-request nonce for scripts and styles, and prerendered pages use script hashes with `style-src 'self'` in `_headers`. Both read `src/security.ts` (`defineSecurity({ cspHosts, wasm, blobWorkers, prerenderedInlineStyles })`) or kit defaults; `prerenderedInlineStyles: true` opts prerendered pages only into `style-src 'self' 'unsafe-inline'` (e.g. `/elements/editor`). The kit writes every CSP, worker scripts' too; `public/_headers` may not set one ([server](ui-kit-server.md#security-table)).
 - **Prerender** pages that don't change per request (`render: "prerender"`); per-request SSR only where needed.
 - **Live updates** use a Durable Object channel or a live room, not polling.
 - **Client-only code** (lazy islands, CodeMirror, `?raw` sources) never lands in the server bundle or the shared client entry.
@@ -120,4 +120,4 @@ Every rule a machine can check is checked by lint, not review: `packages/oxlint-
 - **Skip:** the suggestion breaks a rule above (say which).
 - **Ask the owner:** a real design trade-off these rules don't settle.
 
-Each review round also asks what the kit makes app authors do, and whether it is sane: one obvious way to read, write and share state; a page whose rendering an author can predict; known costs on Workers; familiar patterns (Elm/Foldkit, Remix, SolidStart, Astro, LiveView), with anything unprecedented earning its place; and an escape hatch for what the kit doesn't cover. The answers live in [architecture](ui-kit-architecture.md).
+Each review round also asks whether the kit stays sane: one way to read, write and share state; predictable rendering; known Workers costs; familiar patterns (Elm/Foldkit, Remix, SolidStart, Astro, LiveView); and clear escape hatches ([architecture](ui-kit-architecture.md)).
