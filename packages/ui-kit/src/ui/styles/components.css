@@ -291,6 +291,43 @@
   padding: 5px 10px;
 }
 
+/* Large: a 52 px call to action. */
+.ui-button--lg {
+  min-height: 52px;
+  padding: 12px 20px;
+  font-size: 1.06rem;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+}
+
+.ui-button--full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Edge: a 3 px darker bottom border, kept on hover, so the button looks pressable. */
+.ui-button--edge,
+.ui-button--edge:hover:not(:disabled) {
+  border-bottom-width: 3px;
+  border-bottom-color: var(--border-strong);
+}
+
+.ui-button--primary.ui-button--edge,
+.ui-button--primary.ui-button--edge:hover:not(:disabled) {
+  border-bottom-color: var(--accent-edge);
+}
+
+.ui-button--danger.ui-button--edge,
+.ui-button--danger.ui-button--edge:hover:not(:disabled) {
+  border-bottom-color: var(--danger);
+}
+
+.ui-button--edge:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
 .ui-stat {
   background: var(--bg-surface);
   border: 1px solid var(--border);

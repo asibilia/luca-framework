@@ -2,16 +2,41 @@
 
 import { Show, untrack, type Element as SolidElement } from 'solid-js'
 
-export function Button(props: {
-    readonly variant?: 'default' | 'primary' | 'danger' | 'ghost'
-    readonly size?: 'md' | 'sm'
-    readonly disabled?: boolean
-    readonly onClick?: () => void
-    readonly testId?: string
-    /** Names this part for the `focus({ id })` Command. */
-    readonly focusId?: string
-    readonly children: SolidElement
-}): SolidElement {
+/** A button's size, full width and bottom edge, shared by `SubmitButton`. */
+type ButtonShape = {
+    /** `sm` is compact, `md` (the default) the usual height, `lg` 52 px. */
+    readonly size?: 'sm' | 'md' | 'lg'
+    /** Fills its container's width. */
+    readonly fullWidth?: boolean
+    /**
+     * A 3 px bottom edge in a darker color, so the button looks pressable:
+     * `--accent-edge` on primary, `--border-strong` on default, `--danger`
+     * on danger.
+     */
+    readonly edge?: boolean
+}
+
+/** The size, width and edge classes of a `ButtonShape`. */
+function shapeClasses(props: ButtonShape) {
+    return {
+        'ui-button--sm': props.size === 'sm',
+        'ui-button--lg': props.size === 'lg',
+        'ui-button--full': props.fullWidth === true,
+        'ui-button--edge': props.edge === true,
+    }
+}
+
+export function Button(
+    props: ButtonShape & {
+        readonly variant?: 'default' | 'primary' | 'danger' | 'ghost'
+        readonly disabled?: boolean
+        readonly onClick?: () => void
+        readonly testId?: string
+        /** Names this part for the `focus({ id })` Command. */
+        readonly focusId?: string
+        readonly children: SolidElement
+    }
+): SolidElement {
     return (
         <button
             type="button"
@@ -24,8 +49,8 @@ export function Button(props: {
                     'ui-button--primary': props.variant === 'primary',
                     'ui-button--danger': props.variant === 'danger',
                     'ui-button--ghost': props.variant === 'ghost',
-                    'ui-button--sm': props.size === 'sm',
                 },
+                shapeClasses(props),
             ]}
             onClick={() => props.onClick?.()}
         >
@@ -174,14 +199,16 @@ export function TextInput(props: {
 }
 
 /** The form's submit button; `disabled` while the submission runs. */
-export function SubmitButton(props: {
-    readonly variant?: 'primary' | 'default' | 'danger'
-    readonly disabled?: boolean
-    readonly testId?: string
-    /** Names this part for the `focus({ id })` Command. */
-    readonly focusId?: string
-    readonly children: SolidElement
-}): SolidElement {
+export function SubmitButton(
+    props: ButtonShape & {
+        readonly variant?: 'primary' | 'default' | 'danger'
+        readonly disabled?: boolean
+        readonly testId?: string
+        /** Names this part for the `focus({ id })` Command. */
+        readonly focusId?: string
+        readonly children: SolidElement
+    }
+): SolidElement {
     return (
         <button
             type="submit"
@@ -195,6 +222,7 @@ export function SubmitButton(props: {
                         !props.variant || props.variant === 'primary',
                     'ui-button--danger': props.variant === 'danger',
                 },
+                shapeClasses(props),
             ]}
         >
             {props.children}

@@ -48,6 +48,63 @@ describe('components.css follows the scheme', () => {
     })
 })
 
+describe('workbench.css: the form fields, tabs and bottom bar follow the scheme', () => {
+    const css = read('src/ui/styles/workbench.css').replace(
+        /\/\*[^]*?\*\//g,
+        ''
+    )
+    /** The declarations of every rule whose selector list is exactly `selector`. */
+    const rules = (selector: string) =>
+        [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+            .filter((m) => m[1]?.trim() === selector)
+            .map((m) => m[2] ?? '')
+            .join(';')
+
+    const parts = [
+        '.ui-input',
+        '.ui-input:focus',
+        '.ui-field--invalid .ui-input',
+        '.ui-textarea',
+        '.ui-textarea:focus',
+        '.ui-tab',
+        '.ui-tab:hover',
+        '.ui-tab--active',
+        '.ui-tabs',
+        '.ui-bottom-bar',
+    ]
+
+    it.each(parts)('%s has no hex or rgb color literal', (selector) => {
+        const body = rules(selector)
+        expect(body).not.toBe('')
+        expect({ selector, body }).not.toEqual({
+            selector,
+            body: expect.stringMatching(/#[0-9a-fA-F]{3,8}\b|rgba?\(/),
+        })
+    })
+
+    it('a text input and a text area draw their background from --bg-input', () => {
+        expect(rules('.ui-input')).toContain('background: var(--bg-input)')
+        expect(rules('.ui-textarea')).toContain('background: var(--bg-input)')
+    })
+
+    it('the active tab border and the bottom bar mix tokens with transparent', () => {
+        expect(rules('.ui-tab--active')).toContain(
+            'color-mix(in srgb, var(--accent) 35%, transparent)'
+        )
+        expect(rules('.ui-bottom-bar')).toContain(
+            'color-mix(in srgb, var(--bg-elevated) 94%, transparent)'
+        )
+    })
+
+    it('the theme guide names --bg-input for the workbench.css form fields', () => {
+        const paragraph = read('docs/ui-kit-theme.md')
+            .split(/\n\s*\n/)
+            .find((p) => p.includes('workbench.css'))
+        expect(paragraph).toContain('--bg-input')
+        expect(paragraph).toContain('.ui-bottom-bar')
+    })
+})
+
 describe('the theme in the docs', () => {
     it('the testing guide documents request on the Views, server markup line', () => {
         const line = read('docs/ui-kit-testing.md')

@@ -1,4 +1,8 @@
-/* Navigation, forms, code blocks, the workbench strip and live rooms. */
+/*
+ * Navigation, forms, code blocks, the workbench strip and live rooms.
+ * The code workbench (code blocks, the code editor) stays dark in both
+ * schemes; the form fields, tabs and bottom bar read tokens.
+ */
 /* ---- Architecture layout grid ---- */
 .ui-grid--cols-arch {
   grid-template-columns: minmax(0, 1fr) 330px;
@@ -215,11 +219,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  background: rgba(18, 23, 34, 0.94);
+  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px color-mix(in srgb, black 45%, transparent);
 }
 
 .ui-bottom-bar-group {
@@ -243,7 +247,7 @@
   border-color: rgba(224, 169, 59, 0.55);
 }
 
-/* ---- TextArea ---- */
+/* ---- TextArea: reads tokens and follows the scheme ---- */
 .ui-field {
   display: flex;
   flex-direction: column;
@@ -265,7 +269,7 @@
   padding: 9px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
-  background: #090c11;
+  background: var(--bg-input);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 0.85rem;
@@ -299,7 +303,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- Links, tabs, forms (round 4) ---- */
+/* ---- Links, tabs, forms (round 4): these read tokens and follow the scheme ---- */
 .ui-link {
   color: var(--accent);
   text-decoration: underline;
@@ -332,7 +336,7 @@
 .ui-tab--active {
   color: var(--accent);
   background: var(--accent-soft);
-  border-color: rgba(56, 189, 248, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .ui-form {
@@ -351,7 +355,7 @@
   padding: 8px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
-  background: #090c11;
+  background: var(--bg-input);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 0.9rem;
@@ -363,7 +367,7 @@
 }
 
 .ui-field--invalid .ui-input {
-  border-color: #f87171;
+  border-color: var(--danger);
 }
 
 /* ---- Select, SegmentedControl, Slider ---- */
