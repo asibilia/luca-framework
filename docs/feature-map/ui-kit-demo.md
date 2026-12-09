@@ -1,23 +1,23 @@
 # UI kit demo
 
-The UI kit's demo app (`packages/ui-kit-demo`, `@luca/ui-kit-demo`, private): a gear planner on the kit, laid out layer-first (`src/{lib,schemas,models,commands,page-models,queries,mutations,views,islands,pages}/`, `src/server/{functions,programs,services}/`, `worker/`). Its tests sit beside the code they test. Server tests run the demo's programs over the kit's fake bindings (`tests/support/fake-app-env.ts`: D1 over in-memory SQLite with the kit's and the demo's migrations, R2, the rate limiters). Checks that need Solid's client build spawn a `*.probe.ts` beside the test under `bun --conditions=browser`. Tests that build the app, run workerd or spawn `tsc` are `tests/*.e2e.test.ts`.
+The UI kit's demo app (`packages/ui-kit/examples/demo`, `@luca/ui-kit-demo`, private): a gear planner on the kit, laid out layer-first (`src/{lib,schemas,models,commands,page-models,queries,mutations,views,islands,pages}/`, `src/server/{functions,programs,services}/`, `worker/`). Its tests sit beside the code they test. Server tests run the demo's programs over the kit's fake bindings (`tests/support/fake-app-env.ts`: D1 over in-memory SQLite with the kit's and the demo's migrations, R2, the rate limiters). Checks that need Solid's client build spawn a `*.probe.ts` beside the test under `bun --conditions=browser`. Tests that build the app, run workerd or spawn `tsc` are `tests/*.e2e.test.ts`.
 
 ## Planner
 
 The gear planner: drafts over the plan query, autosave and save conflicts, availability from the character query, the Break / Fix control, the help modal, the plan page's head, the agent actions, and the planner's server programs over D1 and their read cache policies.
 
-Reached by: `/` (the live demo page) and `/plans/<plan id>`, in `bun run dev` in `packages/ui-kit-demo`.
+Reached by: `/` (the live demo page) and `/plans/<plan id>`, in `bun run dev` in `packages/ui-kit/examples/demo`.
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/planner.model.test.ts`
-- `packages/ui-kit-demo/src/models/planner-availability.model.test.ts`
-- `packages/ui-kit-demo/src/models/planner-agent.model.test.ts`
-- `packages/ui-kit-demo/src/models/planner-help-modal.model.test.ts`
-- `packages/ui-kit-demo/src/models/character-source.model.test.ts`
-- `packages/ui-kit-demo/src/models/plan-detail.model.test.ts`
-- `packages/ui-kit-demo/src/server/programs/planner.programs.test.ts`
-- `packages/ui-kit-demo/src/server/functions/planner.server.test.ts`
+- `packages/ui-kit/examples/demo/src/models/planner.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/planner-availability.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/planner-agent.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/planner-help-modal.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/character-source.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/plan-detail.model.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/planner.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/server/functions/planner.server.test.ts`
 
 ## Upgrade explorer
 
@@ -27,8 +27,8 @@ Reached by: the upgrade explorer island on `/`.
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/live-demo-upgrade-explorer.model.test.ts`
-- `packages/ui-kit-demo/src/browser-tasks/live-demo-upgrade-rank.task.lazy.test.ts`
+- `packages/ui-kit/examples/demo/src/models/live-demo-upgrade-explorer.model.test.ts`
+- `packages/ui-kit/examples/demo/src/browser-tasks/live-demo-upgrade-rank.task.lazy.test.ts`
 
 ## Telemetry
 
@@ -38,8 +38,8 @@ Reached by: the telemetry panel on `/`.
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/telemetry.model.test.ts`
-- `packages/ui-kit-demo/src/server/programs/telemetry.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/models/telemetry.model.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/telemetry.programs.test.ts`
 
 ## Live feed
 
@@ -49,11 +49,11 @@ Reached by: the live feed panel on `/` (a WebSocket to `/live/feed`).
 
 Tests:
 
-- `packages/ui-kit-demo/src/lib/live-feed.test.ts`
-- `packages/ui-kit-demo/src/models/live-feed.model.test.ts`
-- `packages/ui-kit-demo/src/server/programs/live-feed.programs.test.ts`
-- `packages/ui-kit-demo/src/server/functions/live-feed.server.test.ts`
-- `packages/ui-kit-demo/worker/feed-channel.test.ts`
+- `packages/ui-kit/examples/demo/src/lib/live-feed.test.ts`
+- `packages/ui-kit/examples/demo/src/models/live-feed.model.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/live-feed.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/server/functions/live-feed.server.test.ts`
+- `packages/ui-kit/examples/demo/worker/feed-channel.test.ts`
 
 ## Architecture workbench
 
@@ -63,8 +63,8 @@ Reached by: `/architecture` (prerendered).
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/architecture.model.test.ts`
-- `packages/ui-kit-demo/src/server/programs/architecture.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/models/architecture.model.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/architecture.programs.test.ts`
 
 ## Account
 
@@ -74,9 +74,9 @@ Reached by: `/sign-in` and `/account`.
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/account.model.test.ts`
-- `packages/ui-kit-demo/src/server/programs/account.programs.test.ts`
-- `packages/ui-kit-demo/src/server/functions/account.server.test.ts`
+- `packages/ui-kit/examples/demo/src/models/account.model.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/account.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/server/functions/account.server.test.ts`
 
 ## Plan collaboration and presence
 
@@ -86,11 +86,11 @@ Reached by: `/plans/<plan id>` (presence badge, live cursors, the notes editor, 
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/presence.model.test.ts`
-- `packages/ui-kit-demo/src/models/plan-notes.model.test.ts`
-- `packages/ui-kit-demo/src/models/plan-members.model.test.ts`
-- `packages/ui-kit-demo/src/server/room-hooks.test.ts`
-- `packages/ui-kit-demo/src/server/functions/plan-collab.server.test.ts`
+- `packages/ui-kit/examples/demo/src/models/presence.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/plan-notes.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/plan-members.model.test.ts`
+- `packages/ui-kit/examples/demo/src/server/room-hooks.test.ts`
+- `packages/ui-kit/examples/demo/src/server/functions/plan-collab.server.test.ts`
 
 ## Shell and routing
 
@@ -100,11 +100,11 @@ Reached by: every page's navigation bar and links.
 
 Tests:
 
-- `packages/ui-kit-demo/src/models/shell.model.test.ts`
-- `packages/ui-kit-demo/src/models/shell-navigation.model.test.ts`
-- `packages/ui-kit-demo/src/models/shell-hydration-ids.model.test.ts`
-- `packages/ui-kit-demo/src/views/shell-keyed-rows.test.ts`
-- `packages/ui-kit-demo/src/site.test.ts`
+- `packages/ui-kit/examples/demo/src/models/shell.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/shell-navigation.model.test.ts`
+- `packages/ui-kit/examples/demo/src/models/shell-hydration-ids.model.test.ts`
+- `packages/ui-kit/examples/demo/src/views/shell-keyed-rows.test.ts`
+- `packages/ui-kit/examples/demo/src/site.test.ts`
 
 ## Theme switch
 
@@ -114,30 +114,30 @@ Reached by: the theme switch on one of the demo's pages.
 
 Tests:
 
-- `packages/ui-kit-demo/src/server/programs/account-theme.programs.test.ts`
-- `packages/ui-kit-demo/src/document.test.ts` (the theme file, its import and `ui-kit check` on the demo)
+- `packages/ui-kit/examples/demo/src/server/programs/account-theme.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/document.test.ts` (the theme file, its import and `ui-kit check` on the demo)
 
 ## Hosting and the Worker
 
 The resource declaration (`src/resources.ts`) as the one source for the local workerd config, Alchemy and the app's bindings; the Alchemy pin and no deploy scripts; no module-level state in server code; and the server app: `/plans/<unknown>` is a 404, `/account` redirects to sign-in, the route guard moves the old `/plan/<id>` to `/plans/<id>` with a 301 (and never sees a no-JS form submit), and how the demo's paths are classified.
 
-Reached by: `bun run dev`, `bun run build` and `bun run preview` in `packages/ui-kit-demo`, and `alchemy.run.ts`.
+Reached by: `bun run dev`, `bun run build` and `bun run preview` in `packages/ui-kit/examples/demo`, and `alchemy.run.ts`.
 
 Tests:
 
-- `packages/ui-kit-demo/src/resources.test.ts`
-- `packages/ui-kit-demo/worker/server-app.test.ts`
+- `packages/ui-kit/examples/demo/src/resources.test.ts`
+- `packages/ui-kit/examples/demo/worker/server-app.test.ts`
 
 ## End-to-end checks
 
 Slow checks: the closed kit (`tsc` on probe files that must fail), the client bundle after a build, and the built Worker and the kit's dev middleware through the demo. The Playwright client navigation run (`tests/e2e/client-nav.e2e.ts`) is not part of `bun test`: it runs against `bun run dev` (port 5400) or a preview (5401).
 
-Reached by: `bun test packages/ui-kit-demo/tests`.
+Reached by: `bun test packages/ui-kit/examples/demo/tests`.
 
 Tests:
 
-- `packages/ui-kit-demo/tests/closed-kit.e2e.test.ts`
-- `packages/ui-kit-demo/tests/closed-kit-app-components.e2e.test.ts`
-- `packages/ui-kit-demo/tests/client-bundle.e2e.test.ts`
-- `packages/ui-kit-demo/tests/local-d1-file.e2e.test.ts` (`ui-kit preview` with `UI_KIT_D1_FILE_DB`: the built demo's `env.DB` is the given sqlite file)
-- `packages/ui-kit-demo/tests/worker-entry.e2e.test.ts` (also: the built `_headers` has a CSP rule, with `script-src 'self'`, for each browser-task worker script the demo builds)
+- `packages/ui-kit/examples/demo/tests/closed-kit.e2e.test.ts`
+- `packages/ui-kit/examples/demo/tests/closed-kit-app-components.e2e.test.ts`
+- `packages/ui-kit/examples/demo/tests/client-bundle.e2e.test.ts`
+- `packages/ui-kit/examples/demo/tests/local-d1-file.e2e.test.ts` (`ui-kit preview` with `UI_KIT_D1_FILE_DB`: the built demo's `env.DB` is the given sqlite file)
+- `packages/ui-kit/examples/demo/tests/worker-entry.e2e.test.ts` (also: the built `_headers` has a CSP rule, with `script-src 'self'`, for each browser-task worker script the demo builds)

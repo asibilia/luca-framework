@@ -28,7 +28,7 @@ describe('the kit pack', () => {
         })
     })
 
-    it('fails a tarball missing an export target, shipping a test or src/, or with a workspace range', () => {
+    it('fails a tarball missing an export target, shipping a test, src/, or examples/, or with a workspace range', () => {
         const manifest = {
             exports: {
                 './a': { types: './dist/a.d.ts', default: './dist/a.js' },
@@ -42,7 +42,12 @@ describe('the kit pack', () => {
         expect(
             packProblems({
                 manifest,
-                files: ['dist/a.js', 'dist/a.test.ts', 'src/a.ts'],
+                files: [
+                    'dist/a.js',
+                    'dist/a.test.ts',
+                    'src/a.ts',
+                    'examples/demo/package.json',
+                ],
                 shipsSource: false,
                 required: [],
             })
@@ -50,6 +55,7 @@ describe('the kit pack', () => {
             'export target ./dist/a.d.ts is not in the package',
             'dist/a.test.ts ships (tests, probes, checks and fixtures never do)',
             'src/a.ts ships (the kit ships dist/, not src/)',
+            'examples/demo/package.json ships (examples never ship in the tarball)',
             'dependencies.other: workspace:* is unresolved',
         ])
     })

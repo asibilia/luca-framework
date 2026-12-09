@@ -29,7 +29,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: 'Views only bind model getters to @alecsibilia/ui-kit/ui components and dispatch Messages — zero solid-js imports, zero createEffect, zero raw HTML tags.',
         snippet: makeSnippet(
             'planner-workspace',
-            'packages/ui-kit-demo/src/views/planner-workspace.tsx',
+            'packages/ui-kit/examples/demo/src/views/planner-workspace.tsx',
             plannerWorkspaceSource,
             { start: 'export function PlannerWorkspace(', maxLines: 110 }
         ),
@@ -40,7 +40,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         title: 'Closed UI Kit Type Boundary',
         layer: LayerCategory.ClosedUI,
         controlsOnDemo:
-            'Compile-time enforcement across every .tsx file in packages/ui-kit-demo.',
+            'Compile-time enforcement across every .tsx file in packages/ui-kit/examples/demo.',
         why: "Setting jsxImportSource: '@alecsibilia/ui-kit/ui' with an empty JSX.IntrinsicElements makes raw <div>/<span>/<button> a TypeScript error, guarded by closed-kit.test.ts.",
         snippet: makeSnippet(
             'closed-jsx-runtime',
@@ -58,7 +58,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: "Thin 'use server' wrappers delegate every request to pure Effect programs via runEffectResult({ effect: program, layer: AppLiveLayer }), keeping server code out of client bundles.",
         snippet: makeSnippet(
             'planner-server',
-            'packages/ui-kit-demo/src/server/functions/planner.server.ts',
+            'packages/ui-kit/examples/demo/src/server/functions/planner.server.ts',
             plannerServerSource
         ),
     },
@@ -72,7 +72,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: 'Context.Service + Layer compose dependencies cleanly and swap out for 0ms fake Layers in unit tests; Schema.decodeUnknownEffect validates untrusted inputs.',
         snippet: makeSnippet(
             'effect-services',
-            'packages/ui-kit-demo/src/server/services/planner.services.ts',
+            'packages/ui-kit/examples/demo/src/server/services/planner.services.ts',
             servicesSource,
             { start: 'export class CharacterRepo', maxLines: 135 }
         ),
@@ -111,7 +111,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: 'Even lazy islands follow the exact same rules: createModel + @alecsibilia/ui-kit/ui, zero solid-js imports, zero raw HTML tags.',
         snippet: makeSnippet(
             'dps-island',
-            'packages/ui-kit-demo/src/islands/live-demo-dps-chart-island.lazy.tsx',
+            'packages/ui-kit/examples/demo/src/islands/live-demo-dps-chart-island.lazy.tsx',
             dpsIslandSource
         ),
     },
@@ -145,7 +145,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         why: 'Pure reducers + pure Command values let us verify complex async races synchronously without jsdom, flaky timers, or component mounting.',
         snippet: makeSnippet(
             'story-tests',
-            'packages/ui-kit-demo/src/models/planner.model.test.ts',
+            'packages/ui-kit/examples/demo/src/models/planner.model.test.ts',
             plannerModelTestSource,
             { start: "describe('planner.model", maxLines: 105 }
         ),
@@ -156,7 +156,7 @@ export const ARCHITECTURE_MORE_STEPS: readonly ArchitectureStepSpec[] = [
         title: '"Dumb JSX" as Lint Rules (the ui-kit oxlint plugin)',
         layer: LayerCategory.ClosedUI,
         controlsOnDemo:
-            "Every .tsx file under packages/ui-kit-demo/src — no ?:, &&, ||, ??, ===, !==, !, matchTag() or block-bodied callbacks inside JSX, no <Show>/<Errored>, every <For> keyed by a stable id, and no destructuring of props or handler params (Solid's reactivity trap).",
+            "Every .tsx file under packages/ui-kit/examples/demo/src — no ?:, &&, ||, ??, ===, !==, !, matchTag() or block-bodied callbacks inside JSX, no <Show>/<Errored>, every <For> keyed by a stable id, and no destructuring of props or handler params (Solid's reactivity trap).",
         why: "JSX only reads state and sends Messages. Decisions move into .model.ts selectors (slotBadge, feedStatusBadge, submitButtonLabel, ...) or kit parts (<Match>, <Query error>); <Show> is not available to app code, and <For> must be keyed by a stable id so rebuilt arrays never remount rows. Destructuring props, <Match>/<Query> case params or JSX callback params reads them once and silently drops later updates, so it is banned too (like eslint-plugin-solid's no-destructure) — read props.x / s.x instead. The rules live in the kit's oxlint plugin (@alecsibilia/oxlint-plugin-ui-kit: no-logic-in-jsx, no-destructure-props, no-show-or-errored, for-requires-keyed, ...), run in editors and in `bun run lint`, and each one proves the banned forms are caught with invalid fixtures.",
         snippet: makeSnippet(
             'dumb-jsx-lint',

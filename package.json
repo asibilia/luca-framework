@@ -26,7 +26,8 @@
   "type": "module",
   "workspaces": {
     "packages": [
-      "packages/*"
+      "packages/*",
+      "packages/ui-kit/examples/*"
     ],
     "catalog": {
       "typescript": "7.0.2",

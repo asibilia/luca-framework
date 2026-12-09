@@ -1,11 +1,11 @@
 {
-    "$schema": "../../node_modules/oxlint/configuration_schema.json",
+    "$schema": "../../../../node_modules/oxlint/configuration_schema.json",
     // The demo's lint: luca's root rules plus the UI kit's preset, scoped
     // by folder (layer-first). oxlint reads this nested config for every
-    // file under packages/ui-kit-demo when `bun run lint` runs at the root.
+    // file under packages/ui-kit/examples/demo when `bun run lint` runs at the root.
     "extends": [
-        "../../.oxlintrc.json",
-        "../../node_modules/@alecsibilia/oxlint-plugin-ui-kit/recommended.json"
+        "../../../../.oxlintrc.json",
+        "../../../../node_modules/@alecsibilia/oxlint-plugin-ui-kit/recommended.json"
     ],
     "settings": {
         "ui-kit": {

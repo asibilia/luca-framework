@@ -2,7 +2,7 @@
 
 The rules every app built on the UI kit (`packages/ui-kit`, `@alecsibilia/ui-kit`) follows, and the rules the kit itself keeps. A review finding is judged against this page: when a finding conflicts with a rule, the rule wins, unless the finding shows the rule breaks rule 1 of the priority order.
 
-**Scope.** The kit is a framework for future apps, not features for one app. Decisions are kit capabilities and hooks; app policy (who may edit a room, what a user is) stays in apps. The demo (`packages/ui-kit-demo`) exists only to prove the kit.
+**Scope.** The kit is a framework for future apps, not features for one app. Decisions are kit capabilities and hooks; app policy (who may edit a room, what a user is) stays in apps. The demo (`packages/ui-kit/examples/demo`) exists only to prove the kit.
 
 **Where it comes from.** The armory planner moved to the CAFE stack (Cloudflare, Alchemy, Foldkit, Effect 4). The kit swaps Foldkit for Solid 2 but keeps its structure. It was built in a private spike repo and moved here.
 

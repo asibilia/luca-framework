@@ -63,7 +63,7 @@ The demo has two sections. `"app"` is `/` and `/plans/:planId`: the plan's prese
 Solid 2 hydrates server HTML once per document (`_$HY.done`; solidjs/solid#3845, closed as intended). The kit owns the reset in one file, `packages/ui-kit/src/client/hydration-reset.ts`, for the one safe case: DOM parsed from a response, inserted and claimed in the same task, with freshly serialized data under fresh ids. Astro's Solid renderer ships the same reset. It is pinned:
 
 - `packages/ui-kit/src/client/hydration-reset.test.ts` reads the installed Solid and fails loudly if any line the reset relies on moves (the `hydrate()` gate, `done` set after the drain, per-pass state, the serialized-data and module maps keyed by id), or if the installed versions differ from `SOLID_HYDRATION_PIN` (Solid 2.0.4, `@solidjs/web` 2.0.4). The kit's peer dependencies pin the same versions.
-- `packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts` (Playwright, against a running server) checks that after a client navigation no new-page island node is replaced and every island binds the same handlers as on a direct load.
+- `packages/ui-kit/examples/demo/tests/e2e/client-nav.e2e.ts` (Playwright, against a running server) checks that after a client navigation no new-page island node is replaced and every island binds the same handlers as on a direct load.
 - **If it breaks**, remove the `navigation: { client: ... }` sections from the table: every link is a full load again, and layer 1 still applies.
 
 App code may not touch `_$HY`, `hydrate`, `<Hydration>` or `<NoHydration>` (`ui-kit/no-late-hydration`). No upstream Solid issue for now (owner).
@@ -77,7 +77,7 @@ App code may not touch `_$HY`, `hydrate`, `<Hydration>` or `<NoHydration>` (`ui-
 
 ## Testing
 
-- Browser check: `bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts` against `bun run dev` (5400), or `TARGET=preview` against `bun run preview` (5401). Playwright is not a repo dependency: it is imported from `PLAYWRIGHT` (a path to `playwright/index.mjs`) or Bun's global install. It checks hydration parity, persistence (the plan presence socket isn't reopened, the trace survives), head and title, Back / Forward with scroll, 20+ navigations without leaks, both sections, and that JS off stays full loads.
+- Browser check: `bun packages/ui-kit/examples/demo/tests/e2e/client-nav.e2e.ts` against `bun run dev` (5400), or `TARGET=preview` against `bun run preview` (5401). Playwright is not a repo dependency: it is imported from `PLAYWRIGHT` (a path to `playwright/index.mjs`) or Bun's global install. It checks hydration parity, persistence (the plan presence socket isn't reopened, the trace survives), head and title, Back / Forward with scroll, 20+ navigations without leaks, both sections, and that JS off stays full loads.
 - In e2e clicks, emulate `reducedMotion: "reduce"` (it turns both transitions off), or wait until `document.activeViewTransition` is null.
 - Unit: `packages/ui-kit/src/client/hydration-pass.test.ts` (one pass per page; page models start after it) and `hydration-reset.test.ts`.
 

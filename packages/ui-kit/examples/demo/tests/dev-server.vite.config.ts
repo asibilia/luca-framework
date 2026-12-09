@@ -10,7 +10,7 @@ import { resources } from '../src/resources.ts'
  * a running `bun run dev`.
  */
 export default defineConfig({
-    server: { fs: { allow: ['../..'] } },
+    server: { fs: { allow: ['../../../..'] } },
     plugins: [
         uiKit({
             resources,

@@ -24,7 +24,7 @@ This document defines the coding standards and patterns for the Luca Framework c
 
 ## Overview
 
-Luca Framework is a **TypeScript monorepo** using **Bun** as the runtime. Its Luca packages are `packages/engine` (the engine that drives a run, and the `luca` command) and `packages/board` (the Paseo plugin `luca-board`), both private, and `packages/luca`, the publish package `@alecsibilia/luca` that copies in the engine's source and the board's folder at pack time. The UI kit is `packages/ui-kit` (`@alecsibilia/ui-kit`), `packages/oxlint-plugin-ui-kit` and the private `packages/ui-kit-demo`; its own conventions (Effect Schema, Effect `Context.Service` classes, Solid, layer-first apps) are in the `packages/ui-kit/docs/ui-kit-*.md` guides. It follows strict patterns for consistency, type safety, and maintainability.
+Luca Framework is a **TypeScript monorepo** using **Bun** as the runtime. Its Luca packages are `packages/engine` (the engine that drives a run, and the `luca` command) and `packages/board` (the Paseo plugin `luca-board`), both private, and `packages/luca`, the publish package `@alecsibilia/luca` that copies in the engine's source and the board's folder at pack time. The UI kit is `packages/ui-kit` (`@alecsibilia/ui-kit`), `packages/oxlint-plugin-ui-kit` and the private `packages/ui-kit/examples/demo`; its own conventions (Effect Schema, Effect `Context.Service` classes, Solid, layer-first apps) are in the `packages/ui-kit/docs/ui-kit-*.md` guides. It follows strict patterns for consistency, type safety, and maintainability.
 
 ### Tech Stack
 
@@ -44,7 +44,7 @@ Luca Framework is a **TypeScript monorepo** using **Bun** as the runtime. Its Lu
 bun install                                  # Install dependencies
 bunx --bun tsc --noEmit                      # Type check (leaves out packages/board)
 bunx --bun tsc --noEmit -p packages/board    # Type check the board
-bunx --bun tsc --noEmit -p packages/ui-kit   # ...and the UI kit (and -p packages/ui-kit-demo, -p packages/oxlint-plugin-ui-kit)
+bunx --bun tsc --noEmit -p packages/ui-kit   # ...and the UI kit (and -p packages/ui-kit/examples/demo, -p packages/oxlint-plugin-ui-kit)
 bun test packages                            # Run the tests
 bun run lint                                 # Lint, and check the format
 bun run lint:fix                             # Fix what the lint can, then format
@@ -126,8 +126,8 @@ packages/
   luca/             # The publish package @alecsibilia/luca: no source of its own
     scripts/        # Pack-time copy of the engine and board, and the pack check
   ui-kit/           # @alecsibilia/ui-kit: one folder per subpath under src/
+    examples/demo/  # The kit's demo app (private), layer-first
   oxlint-plugin-ui-kit/  # Its lint rules (ui-kit/*), fixtures and preset
-  ui-kit-demo/      # The kit's demo app (private), layer-first
 .changeset/         # Changesets, in pre mode alpha
 docs/               # Documentation
 .luca/config.json   # Engine config: checks, test patterns, rule files, memory vault
@@ -300,7 +300,7 @@ tickets.sort((a, b) => a.started_seq - b.started_seq) // mutates; use sortBy
 
 ## Verification
 
-The engine's gates are the checks in `.luca/config.json`: the fast tests (`bun test packages scripts --path-ignore-patterns='**/*.e2e.test.ts'`), the slow tests (`bun test .e2e.test`, run at the final review), the type checks (`bunx --bun tsc --noEmit`, and `-p` for `packages/board`, `packages/ui-kit`, `packages/ui-kit-demo` and `packages/oxlint-plugin-ui-kit`), and the linter (`bun run lint`, which also runs the format check, the file size check, the private path check and the UI kit's structure check). All of them must pass. New behavior comes with tests.
+The engine's gates are the checks in `.luca/config.json`: the fast tests (`bun test packages scripts --path-ignore-patterns='**/*.e2e.test.ts'`), the slow tests (`bun test .e2e.test`, run at the final review), the type checks (`bunx --bun tsc --noEmit`, and `-p` for `packages/board`, `packages/ui-kit`, `packages/ui-kit/examples/demo` and `packages/oxlint-plugin-ui-kit`), and the linter (`bun run lint`, which also runs the format check, the file size check, the private path check and the UI kit's structure check). All of them must pass. New behavior comes with tests.
 
 - **Lint and format.** `bun run lint` runs oxlint (`.oxlintrc.json`), then `oxfmt --check` (`.oxfmtrc.json`). The oxlint rules are the ones ESLint ran here before (`@eslint/js` and typescript-eslint recommended, with `no-unused-vars` and `no-explicit-any` as warnings); oxlint's default `unicorn` and `oxc` plugins are off. Formatting and import order are oxfmt's: luca's Prettier options, and imports sorted in the groups ESLint's `import/order` used. `bun run lint:fix` repeats `oxlint --fix` until nothing more is fixed, then runs `oxfmt`. oxlint reads `// eslint-disable-next-line` and `// oxlint-disable-next-line` comments alike.
 - **File size.** A file an agent writes stays under 5,000 tokens, counted as bytes / 4 (so no more than 20,000 bytes). The limit is strict: a file that is already over it must be split the next time it changes. Lockfiles (`bun.lock`), changelogs, `.changeset/` files, generated files (`packages/engine/src/doctor/v13-files.json`, and the bundled `packages/engine/skills/luca-pr-prep/scripts/pr-story.js`) and binary files are skipped. `scripts/check-file-size.ts` checks it: in the pre-commit hook (`.githooks/pre-commit`, on after `bun install`) for the staged files, and in `bun run lint` for every file changed on the branch. The failure message says how to split each kind of file.

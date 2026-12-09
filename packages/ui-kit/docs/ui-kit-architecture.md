@@ -1,6 +1,6 @@
 # UI kit: the app architecture it imposes
 
-What an app author writes on the UI kit and how a page is rendered. The rules behind it are in [ui-kit-rules.md](ui-kit-rules.md); where files go is in [ui-kit-structure.md](ui-kit-structure.md); the server features and what a request costs on Workers (and why Workers Paid) are in [ui-kit-server.md](ui-kit-server.md). Examples are from the demo, `packages/ui-kit-demo`.
+What an app author writes on the UI kit and how a page is rendered. The rules behind it are in [ui-kit-rules.md](ui-kit-rules.md); where files go is in [ui-kit-structure.md](ui-kit-structure.md); the server features and what a request costs on Workers (and why Workers Paid) are in [ui-kit-server.md](ui-kit-server.md). Examples are from the demo, `packages/ui-kit/examples/demo`.
 
 ## In one paragraph
 

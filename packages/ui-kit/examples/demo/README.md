@@ -1,6 +1,6 @@
 # @luca/ui-kit-demo
 
-The demo app for [`@alecsibilia/ui-kit`](../ui-kit/README.md): a gear planner on Cloudflare Workers that exists only to prove the kit. It uses most of the kit, `/ui/chart` and a browser task (`runTask`) among them. It doesn't use the newer form, file, popover, tooltip and drag parts, the file, clipboard and focus Commands, the `task` and `fileDrop` subscriptions, app components or `src/security.ts` yet; the kit's own tests (`renderHtml`, view probes) cover those. Private; never published. Not deployed yet.
+The demo app for [`@alecsibilia/ui-kit`](../../README.md): a gear planner on Cloudflare Workers that exists only to prove the kit. It uses most of the kit, `/ui/chart`, a browser task (`runTask`), and `src/security.ts` (`prerenderedInlineStyles: true`) among them. It doesn't use the newer form, file, popover, tooltip and drag parts, the file, clipboard and focus Commands, the `task` and `fileDrop` subscriptions or app components yet; the kit's own tests (`renderHtml`, view probes) cover those. Private; never published. Not deployed yet.
 
 ## What each page proves
 
@@ -31,14 +31,14 @@ Deploy is `alchemy.run.ts` (`uiKitApp`, PR previews only), run by a deploy workf
 
 ## Layout
 
-Layer-first, as every app on the kit: [packages/ui-kit/docs/ui-kit-structure.md](../ui-kit/docs/ui-kit-structure.md).
+Layer-first, as every app on the kit: [packages/ui-kit/docs/ui-kit-structure.md](../../docs/ui-kit-structure.md).
 
 ```
 alchemy.run.ts  vite.config.ts  tsconfig.json  .oxlintrc.json
 migrations/     the demo's tables (the kit adds its sessions migration)
 worker/         index.ts (createWorker), server-app.ts (defineServerApp), objects.ts,
                 live.ts (the feed and live room routes), feed-channel.ts (the feed's Durable Object)
-src/            routes.ts islands.ts live-rooms.ts resources.ts site.ts sitemap-sources.ts
+src/            routes.ts islands.ts live-rooms.ts resources.ts security.ts site.ts sitemap-sources.ts
                 app.tsx document.tsx entry-client.tsx entry-server.tsx
                 lib/ schemas/ models/ commands/ page-models/ queries/ mutations/ views/ islands/ pages/
                 server/{functions,programs,services}/  server/{layer,room-hooks,bindings}.ts
@@ -49,6 +49,6 @@ Features (the base names every file starts with) are listed in `.oxlintrc.json` 
 
 ## Tests
 
-- **Next to the code** (`bun test packages/ui-kit-demo` from the repo root): model stories (`src/models/*.model.test.ts`), programs with fake bindings (`src/server/programs/*.programs.test.ts`), the read cache policies, the room hooks, the resource declaration (its page room keys match the routes with `presence: true`), the feed channel and the server app.
+- **Next to the code** (`bun test packages/ui-kit/examples/demo` from the repo root): model stories (`src/models/*.model.test.ts`), programs with fake bindings (`src/server/programs/*.programs.test.ts`), the read cache policies, the room hooks, the resource declaration (its page room keys match the routes with `presence: true`), the feed channel and the server app.
 - **Build checks** (`*.e2e.test.ts`, the repo's `slow_test`): `tests/client-bundle.e2e.test.ts` (no Effect in client chunks but browser task chunks, no `node:*` in client chunks; no island code, `?raw` sources, agent surface or `/ui/chart` parts in the client entry), `tests/closed-kit.e2e.test.ts` (raw tags and raw server functions are type errors; no direct Solid imports), `tests/worker-entry.e2e.test.ts` (the built Worker's and dev server's not-found answers, `Server-Timing` stripped, the feed's Origin check).
-- **Browser check** (Playwright, not part of `bun test`): `bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts` against `bun run dev`, or with `TARGET=preview` against `bun run preview`. It checks client navigation: hydration parity after a swap, persistence, head, Back / Forward, both sections, and JS-off full loads. See [packages/ui-kit/docs/ui-kit-page-transitions.md](../ui-kit/docs/ui-kit-page-transitions.md).
+- **Browser check** (Playwright, not part of `bun test`): `bun packages/ui-kit/examples/demo/tests/e2e/client-nav.e2e.ts` against `bun run dev`, or with `TARGET=preview` against `bun run preview`. It checks client navigation: hydration parity after a swap, persistence, head, Back / Forward, both sections, and JS-off full loads. See [packages/ui-kit/docs/ui-kit-page-transitions.md](../../docs/ui-kit-page-transitions.md).

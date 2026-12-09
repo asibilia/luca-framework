@@ -8,8 +8,8 @@ import {
  * and Playwright). Against `bun run dev` (port 5400) or, with
  * `TARGET=preview`, `bun run preview` (port 5401), from the repo root:
  *
- *   bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts
- *   TARGET=preview bun packages/ui-kit-demo/tests/e2e/client-nav.e2e.ts
+ *   bun packages/ui-kit/examples/demo/tests/e2e/client-nav.e2e.ts
+ *   TARGET=preview bun packages/ui-kit/examples/demo/tests/e2e/client-nav.e2e.ts
  *
  * `DEV_PORT` / `PREVIEW_PORT` change the ports; `BASE` (an origin) wins
  * over both.

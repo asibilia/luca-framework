@@ -1,4 +1,5 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -36,7 +37,9 @@ beforeAll(async () => {
     db.run('PRAGMA journal_mode = WAL')
     db.run(
         readFileSync(
-            join(appDir, '../ui-kit/migrations/0001-sessions.sql'),
+            createRequire(import.meta.url).resolve(
+                '@alecsibilia/ui-kit/migrations/0001-sessions.sql'
+            ),
             'utf8'
         )
     )

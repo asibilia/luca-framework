@@ -8,7 +8,7 @@ Start with `GLOSSARY.md` for the domain words, then read the README of the packa
 | [../packages/engine/README.md](../packages/engine/README.md) | The engine: how a run moves, crash recovery, reviews, stuck work, the `luca-run` command line, memory, tests |
 | [../packages/board/README.md](../packages/board/README.md) | The board, the Paseo plugin `luca-board`: `/luca-run`, the `engine.event` contract, settings, install, develop |
 | [../packages/ui-kit/README.md](../packages/ui-kit/README.md) | The UI kit (`@alecsibilia/ui-kit`): a Solid 2 + Effect 4 kit for Cloudflare Workers apps. Its stack, install, subpaths, a minimal app, testing and lint |
-| [../packages/ui-kit-demo/README.md](../packages/ui-kit-demo/README.md) | The UI kit's demo app: what each page proves, how to run it, its layout and tests |
+| [../packages/ui-kit/examples/demo/README.md](../packages/ui-kit/examples/demo/README.md) | The UI kit's demo app: what each page proves, how to run it, its layout and tests |
 | [agents/](agents/) | How agents use this repo: the [issue tracker](agents/issue-tracker.md), [triage labels](agents/triage-labels.md), and [domain docs](agents/domain.md) |
 | [feature-map/](feature-map/index.md) | The features a user would recognise, how a user reaches each, and the test files that cover it, one page per area. The red check refuses a new test file no page lists (#583, #597) |
 | [guides/coding-standards.md](guides/coding-standards.md) | Coding standards. One of the engine's rule files in `.luca/config.json` |

@@ -12,7 +12,7 @@ import { resources } from './src/resources.ts'
  * and island (and their `?raw` sources) are stubbed out of the Worker.
  */
 export default defineConfig({
-    server: { fs: { allow: ['../..'] } },
+    server: { fs: { allow: ['../../../..'] } },
     plugins: [
         uiKit({
             resources,
