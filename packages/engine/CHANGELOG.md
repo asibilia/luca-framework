@@ -1,5 +1,12 @@
 # @luca/engine
 
+## 14.0.0-alpha.48
+
+### Patch Changes
+
+- 94e4e92: Allow known HTML and SVG element tags, PascalCase component names, and generic types inside code spans during intake criteria checks (#872), while continuing to flag real placeholders.
+- 9a80140: Extend the leftover scan so `leftover_allow` applies to unimported code files as well as markdown (#896), recognize UI-kit and Alchemy convention files (`entry-server.*`, `entry-client.*`, `alchemy.run.*`, `*.services.ts`, `*.component.tsx`, `*.task.lazy.ts`, `*-island.lazy.tsx`, `*.worker.*`, `*.probe.ts(x)`, `src/{site,sitemap-sources,resources,security,browser-tasks}.ts`, `src/document.tsx`, and `worker/{server-app,objects,live}.ts`) as loaded by name (#897), and treat new code files under `fixtures/` and `*.check.ts(x)` type proofs as used (#886).
+
 ## 14.0.0-alpha.47
 
 ### Patch Changes
