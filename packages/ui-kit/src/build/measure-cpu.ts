@@ -33,6 +33,7 @@ import {
     writeLocalConfig,
     LOCAL_STATE_DIR,
 } from '../vite/local-config.ts'
+import { spawnFailure } from '../vite/node-bin.ts'
 
 const INTERVAL_US = 100
 
@@ -216,6 +217,9 @@ async function cold(appDir: string, runs: number, path: string): Promise<void> {
                     WRANGLER_SEND_METRICS: 'false',
                 },
             }
+        )
+        child.on('error', (error) =>
+            console.error(`ui-kit measure-cpu: ${spawnFailure({ bin, error })}`)
         )
         try {
             // The inspector answers once workerd has loaded the Worker; no

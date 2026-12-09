@@ -1,4 +1,5 @@
 import { parseSender } from './email-address.ts'
+import { bucketNameProblem, resourceNamePart } from './resource-names.ts'
 
 import type { AnyLiveRoomsDecl } from '../live/declaration.ts'
 
@@ -227,11 +228,24 @@ export function bindingSpecsOf(
 
 /**
  * Checks a declaration: the sessions database must be a declared D1
- * binding, and no binding name may be declared twice. Returns the problems
- * (empty when none); `uiKitApp` and the Vite plugin fail on any.
+ * binding, no binding name may be declared twice, and every R2 binding must
+ * make a valid bucket name (deployed `<app>-<part>` and local
+ * `<app>-<part>-local`, `resourceNamePart`). Returns the problems (empty
+ * when none); `uiKitApp` and the Vite plugin fail on any.
  */
 export function resourceProblems(resources: ResourcesDecl): string[] {
     const problems: string[] = []
+    for (const binding of Object.keys(resources.r2 ?? {})) {
+        const base = `${resources.name}-${resourceNamePart(binding)}`
+        for (const bucket of [base, `${base}-local`]) {
+            const problem = bucketNameProblem(bucket)
+            if (problem === undefined) continue
+            problems.push(
+                `r2.${binding} makes the bucket name "${bucket}", which ${problem}: an R2 bucket name is 3 to 63 lowercase letters, numbers and dashes, with no dash at the start or end`
+            )
+            break
+        }
+    }
     const seen = new Map<string, string>()
     const groups: [string, Readonly<Record<string, unknown>> | undefined][] = [
         ['d1', resources.d1],

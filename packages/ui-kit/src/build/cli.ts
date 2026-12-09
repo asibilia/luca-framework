@@ -20,6 +20,7 @@ import { prerender } from './prerender.ts'
 import { preview } from './preview.ts'
 import { seoFiles } from './seo-files.ts'
 
+import { nodeBin, spawnFailure } from '../vite/node-bin.ts'
 import { PRERENDER_BUILD_ENV } from '../vite/worker-build.ts'
 
 /**
@@ -46,6 +47,41 @@ const USAGE =
 const FEATURE_USAGE = 'usage: ui-kit feature <name> [--add | --remove [--yes]]'
 
 const ADVOCATE_USAGE = 'usage: ui-kit advocate install [--force]'
+
+/**
+ * `vite build` for the prerender pass, with the `vite` found at or above
+ * the app (`nodeBin`, so a workspace-hoisted one is found). Prints why
+ * when vite is missing, can't be started or fails.
+ *
+ * @returns 0 when the build passed, else the exit code to return
+ */
+function prerenderBuild(appDir: string): number {
+    let vite: string
+    try {
+        vite = nodeBin({ appDir, name: 'vite' })
+    } catch (error) {
+        console.error(
+            `ui-kit prerender: ${error instanceof Error ? error.message : String(error)}`
+        )
+        return 1
+    }
+    const built = spawnSync(vite, ['build'], {
+        cwd: appDir,
+        stdio: 'inherit',
+        env: { ...process.env, [PRERENDER_BUILD_ENV]: 'prerender' },
+    })
+    if (built.error !== undefined) {
+        console.error(
+            `ui-kit prerender: ${spawnFailure({ bin: vite, error: built.error })}`
+        )
+        return 1
+    }
+    if (built.status === 0) return 0
+    console.error(
+        `ui-kit prerender: ${vite} build exited with ${built.status ?? built.signal}`
+    )
+    return built.status ?? 1
+}
 
 /** `ui-kit advocate install [--force]`. */
 function advocate({
@@ -133,13 +169,8 @@ export async function main(args: readonly string[]): Promise<number> {
     const [command, ...rest] = args
     switch (command) {
         case 'prerender': {
-            const vite = resolve(appDir, 'node_modules/.bin/vite')
-            const built = spawnSync(vite, ['build'], {
-                cwd: appDir,
-                stdio: 'inherit',
-                env: { ...process.env, [PRERENDER_BUILD_ENV]: 'prerender' },
-            })
-            if (built.status !== 0) return built.status ?? 1
+            const built = prerenderBuild(appDir)
+            if (built !== 0) return built
             await prerender({ appDir })
             return 0
         }

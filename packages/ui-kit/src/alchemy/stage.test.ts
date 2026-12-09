@@ -28,4 +28,30 @@ describe('stage names', () => {
             r2: { FILES: 'fixture-app-files-pr-12' },
         })
     })
+
+    it('turns an underscore in a binding into a dash, for R2 and D1, on every stage', () => {
+        const names = (stage: string) =>
+            stageResourceNames({
+                name: 'heartgold-website',
+                d1: ['DB', 'GAME_LOGS'],
+                r2: ['DEVICE_FILES'],
+                stage,
+            })
+        expect(names('prod')).toEqual({
+            worker: 'heartgold-website',
+            d1: {
+                DB: 'heartgold-website',
+                GAME_LOGS: 'heartgold-website-game-logs',
+            },
+            r2: { DEVICE_FILES: 'heartgold-website-device-files' },
+        })
+        expect(names('pr-7')).toEqual({
+            worker: 'heartgold-website-pr-7',
+            d1: {
+                DB: 'heartgold-website-pr-7',
+                GAME_LOGS: 'heartgold-website-game-logs-pr-7',
+            },
+            r2: { DEVICE_FILES: 'heartgold-website-device-files-pr-7' },
+        })
+    })
 })

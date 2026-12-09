@@ -1,3 +1,5 @@
+import { resourceNamePart } from '../logic/resource-names.ts'
+
 /**
  * Stage naming for an app's Alchemy stack: `prod` (bare names) and PR
  * previews `pr-<n>` (every resource name gets `-<stage>`). Pure, so tests
@@ -36,7 +38,7 @@ export function stageResourceNames({
 } {
     const suffixed = (binding: string, index: number) =>
         stageName({
-            base: index === 0 ? name : `${name}-${binding.toLowerCase()}`,
+            base: index === 0 ? name : `${name}-${resourceNamePart(binding)}`,
             stage,
         })
     return {
@@ -45,7 +47,7 @@ export function stageResourceNames({
         r2: Object.fromEntries(
             r2.map((b) => [
                 b,
-                stageName({ base: `${name}-${b.toLowerCase()}`, stage }),
+                stageName({ base: `${name}-${resourceNamePart(b)}`, stage }),
             ])
         ),
     }
