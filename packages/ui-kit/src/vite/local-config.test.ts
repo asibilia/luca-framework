@@ -4,11 +4,12 @@ import {
     mkdtempSync,
     readdirSync,
     readFileSync,
+    realpathSync,
     rmSync,
     writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { Database } from 'bun:sqlite'
 import { afterAll, afterEach, describe, expect, it } from 'bun:test'
@@ -16,10 +17,12 @@ import { afterAll, afterEach, describe, expect, it } from 'bun:test'
 import * as localConfig from './local-config.ts'
 
 import { resources } from '../../testing/worker-fixture-app.ts'
+import { preview } from '../build/preview.ts'
 import { defineResources } from '../logic/resources.ts'
 
 // A namespace import: the old tests keep running while `localD1Files` is new.
-const { localD1Files, migrateLocalD1, writeLocalConfig } = localConfig
+const { localD1Files, migrateLocalD1, wranglerBin, writeLocalConfig } =
+    localConfig
 
 const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-local-config-'))
 afterAll(() => rmSync(appDir, { recursive: true, force: true }))
@@ -169,6 +172,136 @@ describe('migrateLocalD1 with a given file', () => {
             expect(applied('DB')).toHaveLength(0)
         } finally {
             rmSync(dir, { recursive: true, force: true })
+        }
+    })
+})
+
+function writeFakeWrangler({
+    root,
+    log,
+}: {
+    readonly root: string
+    readonly log?: string
+}): string {
+    const binDir = join(root, 'node_modules', '.bin')
+    mkdirSync(binDir, { recursive: true })
+    const bin = join(binDir, 'wrangler')
+    const body =
+        log === undefined
+            ? '#!/bin/sh\nexit 0\n'
+            : `#!/bin/sh\nprintf '%s\\t%s\\n' "$(pwd -P)" "$*" >> "${log}"\n`
+    writeFileSync(bin, body, { mode: 0o755 })
+    return bin
+}
+
+describe('wranglerBin', () => {
+    it('finds a wrangler hoisted to a workspace root when appDir is nested', () => {
+        const workspace = mkdtempSync(join(tmpdir(), 'ui-kit-wrangler-hoist-'))
+        try {
+            const hoisted = writeFakeWrangler({ root: workspace })
+            const nestedApp = join(workspace, 'packages', 'website')
+            mkdirSync(nestedApp, { recursive: true })
+            expect(wranglerBin(nestedApp)).toBe(hoisted)
+        } finally {
+            rmSync(workspace, { recursive: true, force: true })
+        }
+    })
+
+    it('prefers an app-local wrangler when both app-local and workspace-root bins exist', () => {
+        const workspace = mkdtempSync(join(tmpdir(), 'ui-kit-wrangler-local-'))
+        try {
+            writeFakeWrangler({ root: workspace })
+            const nestedApp = join(workspace, 'packages', 'website')
+            const local = writeFakeWrangler({ root: nestedApp })
+            expect(wranglerBin(nestedApp)).toBe(local)
+        } finally {
+            rmSync(workspace, { recursive: true, force: true })
+        }
+    })
+
+    it('throws a clear error when no wrangler exists at or above appDir', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'ui-kit-wrangler-missing-'))
+        try {
+            const nestedApp = join(dir, 'packages', 'website')
+            mkdirSync(nestedApp, { recursive: true })
+            const expectedStart = resolve(nestedApp)
+            expect(() => wranglerBin(nestedApp)).toThrow(
+                `wrangler not found: no node_modules/.bin/wrangler`
+            )
+            expect(() => wranglerBin(nestedApp)).toThrow(expectedStart)
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
+    })
+})
+
+describe('hoisted workspace integration', () => {
+    it('runs migrateLocalD1 and preview with a hoisted workspace-root wrangler and nested app cwd', async () => {
+        const workspace = realpathSync(
+            mkdtempSync(join(tmpdir(), 'ui-kit-hoisted-workspace-'))
+        )
+        try {
+            const log = join(workspace, 'wrangler.log')
+            writeFakeWrangler({ root: workspace, log })
+
+            const nestedApp = join(workspace, 'packages', 'website')
+            mkdirSync(join(nestedApp, 'src'), { recursive: true })
+            writeFileSync(
+                join(nestedApp, 'src', 'resources.ts'),
+                [
+                    'export const resources = {',
+                    "    name: 'nested-app',",
+                    "    compatibility: { date: '2026-11-01', flags: ['nodejs_compat'] },",
+                    '    d1: { DB: {} },',
+                    "    sessions: { database: 'DB' },",
+                    '}',
+                    '',
+                ].join('\n')
+            )
+
+            const nestedResources = defineResources({
+                ...base,
+                name: 'nested-app',
+                d1: { DB: {} },
+                sessions: { database: 'DB' },
+            })
+            await migrateLocalD1(
+                writeLocalConfig({
+                    appDir: nestedApp,
+                    resources: nestedResources,
+                })
+            )
+
+            const code = await preview({
+                appDir: nestedApp,
+                args: ['--port', '5499'],
+            })
+            expect(code).toBe(0)
+
+            const entries = readFileSync(log, 'utf8')
+                .trim()
+                .split('\n')
+                .map((line) => {
+                    const [cwd, args] = line.split('\t')
+                    return { cwd, args: args ?? '' }
+                })
+
+            const migrations = entries.filter((e) =>
+                e.args.startsWith('d1 migrations apply DB --local ')
+            )
+            const devRuns = entries.filter(
+                (e) =>
+                    e.args.startsWith('dev -c .ui-kit/wrangler.json ') &&
+                    e.args.includes('--port 5499')
+            )
+
+            expect(migrations).toHaveLength(2)
+            expect(devRuns).toHaveLength(1)
+            for (const entry of entries) {
+                expect(entry.cwd).toBe(nestedApp)
+            }
+        } finally {
+            rmSync(workspace, { recursive: true, force: true })
         }
     })
 })

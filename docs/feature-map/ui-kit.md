@@ -179,7 +179,7 @@ Tests:
 - `packages/ui-kit/src/build/feature-registry.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.e2e.test.ts` (builds a practice app, scaffolds a feature, and runs its scaffolded view test and view probe with `bun test`)
-- `packages/ui-kit/src/vite/local-config.test.ts` (also `localD1Files` and `migrateLocalD1` for a given local D1 file, `UI_KIT_D1_FILE_<binding>`)
+- `packages/ui-kit/src/vite/local-config.test.ts` (also `wranglerBin` hoisted-workspace resolution, and `localD1Files` and `migrateLocalD1` for a given local D1 file, `UI_KIT_D1_FILE_<binding>`)
 - `packages/ui-kit/src/vite/index.test.ts` (the Vite plugin's dev config module: the bindings `vite dev` waits for)
 - `packages/ui-kit/src/vite/dev-platform.test.ts` (a given sqlite file as a Worker sees it: `withLocalD1` from the tooling-only `src/vite/local-d1-client.ts`, which the generated `vite dev` and `ui-kit preview` entries wrap envs with, over `serveLocalD1`; the request encoding; blobs round-trip)
 - `packages/ui-kit/src/vite/dev-platform.e2e.test.ts` (`vite dev` and `ui-kit preview` over a given sqlite file, starting the real local platform: the `sessions` table check, reads and writes, WAL left alone)

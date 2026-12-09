@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import { openSqliteFile } from './local-d1-file.ts'
@@ -198,9 +198,32 @@ export async function useLocalD1Files(
     return files
 }
 
-/** The `wrangler` command in the app (its own dependency). */
+const WRANGLER_BINS: readonly [string, ...string[]] =
+    process.platform === 'win32'
+        ? ['wrangler.cmd', 'wrangler.exe', 'wrangler']
+        : ['wrangler']
+
+/**
+ * The `wrangler` command in the app or a parent workspace's hoisted
+ * `node_modules/.bin`. Walks up from `appDir` so an app-local binary takes
+ * precedence over a workspace-root binary.
+ */
 export function wranglerBin(appDir: string): string {
-    return resolve(appDir, 'node_modules/.bin/wrangler')
+    const start = resolve(appDir)
+    let dir = start
+    for (;;) {
+        for (const name of WRANGLER_BINS) {
+            const candidate = join(dir, 'node_modules', '.bin', name)
+            if (existsSync(candidate)) return candidate
+        }
+        const parent = dirname(dir)
+        if (parent === dir) {
+            throw new Error(
+                `wrangler not found: no node_modules/.bin/${WRANGLER_BINS[0]} at or above "${start}".`
+            )
+        }
+        dir = parent
+    }
 }
 
 /**
@@ -210,10 +233,14 @@ export function wranglerBin(appDir: string): string {
  */
 export async function migrateLocalD1(config: LocalConfig): Promise<void> {
     const files = filesFor({ bindings: config.d1, env: process.env })
-    for (const binding of config.d1) {
-        if (files[binding] !== undefined) continue
+    const toMigrate = config.d1.filter(
+        (binding) => files[binding] === undefined
+    )
+    if (toMigrate.length === 0) return
+    const bin = wranglerBin(config.appDir)
+    for (const binding of toMigrate) {
         await promisify(execFile)(
-            wranglerBin(config.appDir),
+            bin,
             [
                 'd1',
                 'migrations',

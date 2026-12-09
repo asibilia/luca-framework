@@ -2,7 +2,9 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
-import { scanLeftovers } from './leftover-scan'
+import { leftoverPasses, scanLeftovers } from './leftover-scan'
+
+import type { FileChange } from '../git/git-adapter'
 
 describe('scanLeftovers', () => {
     test('a folder with its own git repo is a hit, since git cannot commit it as files', () => {
@@ -102,6 +104,174 @@ describe('scanLeftovers still catches real leftovers (#507)', () => {
     })
 })
 
+/** Scan inputs for added files with optional usage map and `leftover_allow`. */
+const scanInputsFor = ({
+    paths,
+    used_code = Object.fromEntries(paths.map((path) => [path, false])),
+    leftover_allow,
+}: {
+    paths: string[]
+    used_code?: Record<string, boolean>
+    leftover_allow?: string[]
+}) => ({
+    changes: paths.map((path): FileChange => ({ path, change: 'added' })),
+    test_files: [],
+    mention_text: '',
+    used_code,
+    ...(leftover_allow === undefined ? {} : { leftover_allow }),
+})
+
+describe('scanLeftovers and leftover_allow for code files (#896)', () => {
+    test('unused code matching leftover_allow passes and appears in leftoverPasses as config_pattern, while unmatched unused code is flagged', () => {
+        const inputs = scanInputsFor({
+            paths: ['packages/website/src/custom-entry.ts', 'src/stray.ts'],
+            leftover_allow: ['packages/website/src/custom-*.ts'],
+        })
+
+        expect(scanLeftovers(inputs)).toEqual([
+            {
+                path: 'src/stray.ts',
+                reason: 'a new script or module that nothing uses',
+            },
+        ])
+        expect(leftoverPasses(inputs)).toEqual([
+            {
+                path: 'packages/website/src/custom-entry.ts',
+                reason: 'config_pattern',
+            },
+        ])
+    })
+
+    test('used code matching leftover_allow is not listed in leftoverPasses', () => {
+        const inputs = scanInputsFor({
+            paths: ['packages/website/src/custom-entry.ts'],
+            used_code: { 'packages/website/src/custom-entry.ts': true },
+            leftover_allow: ['packages/website/src/**'],
+        })
+
+        expect(scanLeftovers(inputs)).toEqual([])
+        expect(leftoverPasses(inputs)).toEqual([])
+    })
+
+    test('a scratch-named code file is still flagged as scratch even under a broad leftover_allow, and is not in leftoverPasses', () => {
+        const inputs = scanInputsFor({
+            paths: ['src/scratch.ts'],
+            leftover_allow: ['src/**'],
+        })
+
+        expect(scanLeftovers(inputs)).toEqual([
+            { path: 'src/scratch.ts', reason: 'a scratch file' },
+        ])
+        expect(leftoverPasses(inputs)).toEqual([])
+    })
+
+    test('markdown and unused code matching leftover_allow pass together', () => {
+        const inputs = scanInputsFor({
+            paths: [
+                'handbook/guide.md',
+                'packages/website/src/custom-entry.ts',
+            ],
+            leftover_allow: [
+                'handbook/**/*.md',
+                'packages/website/src/custom-*.ts',
+            ],
+        })
+
+        expect(scanLeftovers(inputs)).toEqual([])
+        expect(leftoverPasses(inputs)).toEqual([
+            { path: 'handbook/guide.md', reason: 'config_pattern' },
+            {
+                path: 'packages/website/src/custom-entry.ts',
+                reason: 'config_pattern',
+            },
+        ])
+    })
+})
+
+describe('scanLeftovers and UI-kit / Alchemy conventions (#897)', () => {
+    test('UI-kit convention filenames, paths, and alchemy.run.* pass without being imported', () => {
+        expect(
+            scanUnused([
+                'packages/website/src/entry-server.tsx',
+                'packages/website/src/entry-client.tsx',
+                'packages/website/src/server/services/heroes-db.services.ts',
+                'packages/website/src/components/card.component.tsx',
+                'packages/website/src/browser-tasks/sim.task.lazy.ts',
+                'packages/website/src/browser-tasks/sim.worker.ts',
+                'packages/website/src/components/chart-island.lazy.tsx',
+                'packages/ui-kit/src/view/live.probe.ts',
+                'packages/ui-kit/src/view/card.view.probe.tsx',
+                'packages/website/alchemy.run.ts',
+                'packages/website/src/site.ts',
+                'packages/website/src/sitemap-sources.ts',
+                'packages/website/src/resources.ts',
+                'packages/website/src/security.ts',
+                'packages/website/src/browser-tasks.ts',
+                'packages/website/src/document.tsx',
+                'packages/website/worker/server-app.ts',
+                'packages/website/worker/objects.ts',
+                'packages/website/worker/live.ts',
+            ])
+        ).toEqual([])
+    })
+
+    test('directly-imported non-convention files are still flagged when unused', () => {
+        const paths = [
+            'src/models/unused.model.ts',
+            'src/schemas/unused.schema.ts',
+            'src/views/unused.tsx',
+            'src/lib/unused.ts',
+            'src/nested/security.ts',
+            'src/scratch.ts',
+            'src/unused-helper.ts',
+        ]
+        const hits = scanUnused(paths)
+
+        expect([...new Set(hits.map(({ path }) => path))].sort()).toEqual(
+            [...paths].sort()
+        )
+        for (const path of paths) {
+            expect(hits).toContainEqual({
+                path,
+                reason: 'a new script or module that nothing uses',
+            })
+        }
+    })
+})
+
+describe('scanLeftovers and fixtures/ + *.check.ts(x) (#886)', () => {
+    test('files under fixtures/ at any depth and *.check.ts(x) pass without being imported', () => {
+        expect(
+            scanUnused([
+                'fixtures/a.ts',
+                'packages/pkg/fixtures/case/src/file.ts',
+                'packages/ui-kit/src/view/fixtures/live-rooms.ts',
+                'src/proof.check.ts',
+                'packages/pkg/src/types.check.tsx',
+            ])
+        ).toEqual([])
+    })
+
+    test('non-fixture folders named like fixtures, src/fixtures.ts, and src/scratch.ts are still flagged', () => {
+        const paths = [
+            'packages/app/my-fixtures/unused.ts',
+            'src/fixtures.ts',
+            'src/scratch.ts',
+        ]
+        const hits = scanUnused(paths)
+
+        expect([...new Set(hits.map(({ path }) => path))].sort()).toEqual(
+            [...paths].sort()
+        )
+        for (const path of paths) {
+            expect(hits).toContainEqual({
+                path,
+                reason: 'a new script or module that nothing uses',
+            })
+        }
+    })
+})
+
 describe('the engine README (#507)', () => {
     const readme = () =>
         Bun.file(
@@ -123,16 +293,49 @@ describe('the engine README (#507)', () => {
             '*.config.',
             'entry.server.',
             'entry.client.',
+            'entry-server.',
+            'entry-client.',
             'root.',
             'routes.',
             'middleware.',
+            'alchemy.run.',
+            '*.check.ts',
+            '*.check.tsx',
+            '*.probe.ts',
+            '*.probe.tsx',
+            '*.services.ts',
+            '*.component.tsx',
+            '*.task.lazy.ts',
+            '*-island.lazy.tsx',
+            '*.worker.',
             'app/routes/',
             'pages/',
             'src/app/',
             'src/pages/',
+            'fixtures/',
+            'src/site.ts',
+            'src/sitemap-sources.ts',
+            'src/resources.ts',
+            'src/security.ts',
+            'src/browser-tasks.ts',
+            'src/document.tsx',
+            'worker/server-app.ts',
+            'worker/objects.ts',
+            'worker/live.ts',
         ]
 
         expect(names.filter((name) => !text.includes(name))).toEqual([])
+    })
+
+    test('documents that leftover_allow applies to both markdown and code files', async () => {
+        expect(
+            (await paragraphs()).some(
+                (paragraph) =>
+                    paragraph.includes('leftover_allow') &&
+                    /markdown/i.test(paragraph) &&
+                    /code/i.test(paragraph)
+            )
+        ).toBe(true)
     })
 
     test('documents that a file the repo names (such as in a TOC) is neither unused nor scratch', async () => {

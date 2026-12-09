@@ -1,5 +1,12 @@
 # @alecsibilia/ui-kit
 
+## 0.1.0-alpha.6
+
+### Patch Changes
+
+- 3cab928: Move live cursors to an SVG overlay with presentation attributes (`transform`, `opacity`, `fill`) and remove `style-src-attr 'unsafe-inline'` from the SSR Content-Security-Policy.
+- 7adbe13: `wranglerBin` now walks up from `appDir` to the first existing `node_modules/.bin/wrangler` so `vite dev`, `ui-kit preview`, and `ui-kit measure-cpu` find a `wrangler` binary hoisted to a Bun workspace root while still preferring an app-local binary when present.
+
 ## 0.1.0-alpha.5
 
 ### Patch Changes
