@@ -76,14 +76,14 @@
     },
     "packages/oxlint-plugin-ui-kit": {
       "name": "@alecsibilia/oxlint-plugin-ui-kit",
-      "version": "0.1.0-alpha.6",
+      "version": "0.1.0-alpha.7",
       "peerDependencies": {
         "oxlint": ">=1.94.0",
       },
     },
     "packages/ui-kit": {
       "name": "@alecsibilia/ui-kit",
-      "version": "0.1.0-alpha.6",
+      "version": "0.1.0-alpha.7",
       "bin": {
         "ui-kit": "./bin/ui-kit.js",
       },
@@ -158,7 +158,7 @@
     },
     "packages/ui-kit/examples/demo": {
       "name": "@luca/ui-kit-demo",
-      "version": "0.0.1-alpha.6",
+      "version": "0.0.1-alpha.7",
       "dependencies": {
         "@alecsibilia/ui-kit": "workspace:*",
         "@codemirror/commands": "6.11.2",
