@@ -53,14 +53,22 @@ folder as no text. A folder with its own git repo in it, which git can't
 commit as files, is a leftover scan hit, so the ticket gets stuck with that
 reason.
 
-**Files a tool loads by name are not "unused" (#507).** The leftover scan's
-"a new script or module that nothing uses" skips files a tool or framework
-loads by their name or folder, so nothing imports them: `*.config.{ts,js,mjs,cjs,mts,cts}`
-(vite, vitest, eslint, tailwind, postcss, react-router, astro, next...),
-`entry.server.*` and `entry.client.*`, `root.*`, `routes.*`, `middleware.*`,
-and any file under `app/routes/`, `pages/`, `src/app/`, or `src/pages/`, at
-any depth. The allowlist is `LOADED_BY_NAME` and `ROUTER_FOLDER` in
-`src/gates/leftover-scan.ts`.
+**Files a tool loads by name are not "unused" (#507, #886, #897).** The
+leftover scan's "a new script or module that nothing uses" skips files a tool
+or framework loads by their name or folder, so nothing imports them:
+`*.config.{ts,js,mjs,cjs,mts,cts}` (vite, vitest, eslint, tailwind, postcss,
+react-router, astro, next...), `entry.server.*` and `entry.client.*` (and
+kebab-case `entry-server.*` and `entry-client.*`), `root.*`, `routes.*`,
+`middleware.*`, `alchemy.run.*` (Alchemy CLI deploy entries), `*.check.ts`,
+`*.check.tsx`, `*.probe.ts`, `*.probe.tsx` (type-check and UI-kit probe files),
+`*.services.ts`, `*.component.tsx`, `*.task.lazy.ts`, `*-island.lazy.tsx`,
+`*.worker.*`, any file under `app/routes/`, `pages/`, `src/app/`, `src/pages/`,
+or `fixtures/` at any depth, and UI-kit convention paths
+(`src/site.ts`, `src/sitemap-sources.ts`, `src/resources.ts`,
+`src/security.ts`, `src/browser-tasks.ts`, `src/document.tsx`,
+`worker/server-app.ts`, `worker/objects.ts`, `worker/live.ts`). The allowlist
+is `LOADED_BY_NAME`, `ROUTER_FOLDER`, `FIXTURE_FOLDER`, and
+`UI_KIT_CONVENTION_PATH` in `src/gates/leftover-scan.ts`.
 
 **A file the repo names is neither unused nor scratch (#507).** Before the
 scan, the engine looks for each scratch-named file (`debug.*`, `notes.*`,
@@ -83,21 +91,25 @@ mentions it by its name without the extension, so a helper only tests use
 passes (its `passed` reason is `named_by_repo`). One nothing mentions is
 still flagged.
 
-**Docs the repo asks for pass (#520).** A new markdown file the spec and
-ticket don't name is still let through when it is a `README.md`, sits under
-a `docs` or `adr` folder at any depth, is named by a tracked or newly added
-non-test file (the same look as for scratch-named files, so an index or a
-table of contents counts), or matches a glob pattern in the config's
-optional `leftover_allow`:
+**Docs and allowed code the repo asks for pass (#520, #896).** A new markdown
+file the spec and ticket don't name is still let through when it is a
+`README.md`, sits under a `docs` or `adr` folder at any depth, is named by a
+tracked or newly added non-test file (the same look as for scratch-named
+files, so an index or a table of contents counts), or matches a glob pattern
+in the config's optional `leftover_allow`. `leftover_allow` applies to both
+markdown and unimported code files (scratch-named files are still flagged):
 
 ```json
-{ "checks": { "test": "bun test" }, "leftover_allow": ["handbook/**/*.md"] }
+{
+    "checks": { "test": "bun test" },
+    "leftover_allow": ["handbook/**/*.md", "packages/website/src/custom-entry.ts"]
+}
 ```
 
-Stray markdown next to code, such as `src/plan.md`, is still flagged. The
-`leftover_scan` record lists each file let through in `passed: [{ path,
-reason }]`, with `reason` `doc_place`, `named_by_repo`, or
-`config_pattern`; it is left out when none was.
+Stray markdown next to code, such as `src/plan.md`, and unmatched unimported
+code files are still flagged. The `leftover_scan` record lists each file let
+through in `passed: [{ path, reason }]`, with `reason` `doc_place`,
+`named_by_repo`, or `config_pattern`; it is left out when none was.
 
 **Agents don't write changesets (#507).** In a repo with changesets
 (`.changeset/config.json` when the run branch was made), the engine writes

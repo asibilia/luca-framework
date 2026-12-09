@@ -402,9 +402,10 @@ export const EngineConfigSchema = z.object({
      */
     test_case_timeout_ms: z.number().int().positive().optional(),
     /**
-     * Glob patterns for more new markdown the leftover scan lets through,
-     * beyond doc folders, READMEs, and files the repo names (#520), such as
-     * `design/*.md`; left out, none.
+     * Glob patterns for new markdown or unimported code files the leftover
+     * scan lets through, beyond doc folders, READMEs, files loaded by name,
+     * and files the repo names (#520, #896), such as `design/*.md` or
+     * `packages/website/src/custom-entry.ts`; left out, none.
      */
     leftover_allow: z.array(z.string().min(1)).optional(),
     /**

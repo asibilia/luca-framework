@@ -30,16 +30,30 @@ const MARKDOWN_REASON = 'a new markdown file the spec and ticket do not name'
 
 /**
  * Files a tool or framework loads by name, so nothing imports them: tool
- * configs (`vite.config.ts`, `eslint.config.mjs`), framework entry, root,
- * routes, and middleware files, and anything in a file-based router's
- * folder.
+ * configs (`vite.config.ts`, `eslint.config.mjs`), framework entry
+ * (`entry.server.*`, `entry-server.*`, `entry.client.*`, `entry-client.*`),
+ * root, routes, and middleware files, Alchemy deploy entries
+ * (`alchemy.run.*`), type-check and UI-kit probe files (`*.check.ts(x)`,
+ * `*.probe.ts(x)`), UI-kit convention modules (`*.services.ts`,
+ * `*.component.tsx`, `*.task.lazy.ts`, `*-island.lazy.tsx`, `*.worker.*`),
+ * and anything in a file-based router's folder, a `fixtures/` folder, or a
+ * UI-kit convention path.
  */
 const LOADED_BY_NAME = [
     /\.config\.(ts|js|mjs|cjs|mts|cts)$/i,
-    /^entry\.(server|client)\./i,
+    /^entry[.-](server|client)\./i,
     /^(root|routes|middleware)\./i,
+    /^alchemy\.run\.(ts|js|mjs|cjs|mts|cts)$/i,
+    /\.(check|probe)\.tsx?$/i,
+    /\.(services|task\.lazy)\.ts$/i,
+    /\.component\.tsx$/i,
+    /-island\.lazy\.tsx$/i,
+    /\.worker\.(ts|js|mjs|cjs|mts|cts)$/i,
 ]
 const ROUTER_FOLDER = /(^|\/)(app\/routes|pages|src\/app|src\/pages)\//
+const FIXTURE_FOLDER = /(^|\/)fixtures\//
+const UI_KIT_CONVENTION_PATH =
+    /(^|\/)(src\/(site|sitemap-sources|resources|security|browser-tasks)\.ts|src\/document\.tsx|worker\/(server-app|objects|live)\.ts)$/
 
 /**
  * A changeset an agent wrote: a new markdown file in `.changeset/` other than
@@ -53,7 +67,9 @@ export const isAgentChangeset = ({ path, change }: FileChange): boolean =>
 /** Whether a tool or framework loads this file by its name or folder. */
 const loadedByName = (path: string): boolean =>
     LOADED_BY_NAME.some((pattern) => pattern.test(basename(path))) ||
-    ROUTER_FOLDER.test(path)
+    ROUTER_FOLDER.test(path) ||
+    FIXTURE_FOLDER.test(path) ||
+    UI_KIT_CONVENTION_PATH.test(path)
 
 /** A new code file's name without its extension, as imports name it. */
 export const importStem = (path: string): string =>
@@ -137,6 +153,16 @@ type ScanInputs = {
     leftover_allow?: string[]
 }
 
+/** Whether any glob in `leftover_allow` matches `path`. */
+const matchesAllow = ({
+    path,
+    leftover_allow,
+}: {
+    path: string
+    leftover_allow: string[]
+}): boolean =>
+    leftover_allow.some((pattern) => new Bun.Glob(pattern).match(path))
+
 /** Why a new markdown file the spec and ticket don't name may stay, if it may. */
 const markdownPass = ({
     path,
@@ -149,7 +175,7 @@ const markdownPass = ({
 }): LeftoverPassReason | null => {
     if (inDocPlace(path)) return 'doc_place'
     if (named.includes(path)) return 'named_by_repo'
-    if (leftover_allow.some((pattern) => new Bun.Glob(pattern).match(path))) {
+    if (matchesAllow({ path, leftover_allow })) {
         return 'config_pattern'
     }
     return null
@@ -185,6 +211,29 @@ const fileVerdicts = ({
     return { hits, passes }
 }
 
+/** Every hit and pass for `inputs`, including unused new code files. */
+const verdicts = (
+    inputs: ScanInputs
+): { hits: LeftoverHit[]; passes: LeftoverPass[] } => {
+    const { changes, test_files, used_code, leftover_allow = [] } = inputs
+    const { hits, passes } = fileVerdicts(inputs)
+    const alreadyHit = new Set(hits.map(({ path }) => path))
+    for (const path of newCodeFiles({ changes, test_files })) {
+        if (used_code[path] !== false) continue
+        if (matchesAllow({ path, leftover_allow })) {
+            if (!alreadyHit.has(path)) {
+                passes.push({ path, reason: 'config_pattern' })
+            }
+        } else {
+            hits.push({
+                path,
+                reason: 'a new script or module that nothing uses',
+            })
+        }
+    }
+    return { hits, passes }
+}
+
 /**
  * The leftover scan. Pure: given a worktree's changes, it lists the files the
  * engine must not commit. It runs before every engine commit.
@@ -193,10 +242,12 @@ const fileVerdicts = ({
  * new markdown the spec and ticket don't name, new scripts or modules
  * that nothing uses, and a folder with its own git repo in it (which
  * `git add` can't take as files). A file a tool or framework loads by name
- * (`*.config.*`, `entry.server.*`, a route file) is never "unused", and a
- * scratch-named file the repo names is not scratch. New markdown in a doc
- * place, named by the repo, or matching `leftover_allow` passes (#520; see
- * `leftoverPasses`).
+ * (`*.config.*`, `entry.server.*`, `entry-server.*`, UI-kit conventions,
+ * `alchemy.run.*`, `*.check.ts(x)`, `*.probe.ts(x)`, files under a router
+ * folder or `fixtures/`) is never "unused", and a scratch-named file the
+ * repo names is not scratch. New markdown in a doc place, named by the
+ * repo, or matching `leftover_allow`, and unused new code matching
+ * `leftover_allow`, pass (#520, #896; see `leftoverPasses`).
  *
  * @param mention_text - The spec's and ticket's text; a new markdown file is
  *   fine if it names the file.
@@ -204,35 +255,25 @@ const fileVerdicts = ({
  *   mentions it.
  * @param named - Those of `nameCheckedFiles(...)` whose basename a tracked
  *   or newly added non-test file names (a TOC, `package.json`, a config).
- * @param leftover_allow - The config's glob patterns for more new markdown
- *   to let through.
+ * @param leftover_allow - The config's glob patterns for new markdown or
+ *   unimported code files to let through.
  *
  * @example
  * const hits = scanLeftovers({ changes, test_files, mention_text, used_code, named })
  * if (hits.length > 0) console.error(hits)
  */
-export const scanLeftovers = (inputs: ScanInputs): LeftoverHit[] => {
-    const { changes, test_files, used_code } = inputs
-    const { hits } = fileVerdicts(inputs)
-    for (const path of newCodeFiles({ changes, test_files })) {
-        if (used_code[path] === false) {
-            hits.push({
-                path,
-                reason: 'a new script or module that nothing uses',
-            })
-        }
-    }
-    return hits
-}
+export const scanLeftovers = (inputs: ScanInputs): LeftoverHit[] =>
+    verdicts(inputs).hits
 
 /**
- * The new markdown files `scanLeftovers` let through on the same inputs,
- * each with why (#520), for the journal. Markdown the spec or ticket names
- * isn't listed: it always passed.
+ * The new markdown or unimported code files `scanLeftovers` let through on
+ * the same inputs, each with why (#520, #896), for the journal. Markdown the
+ * spec or ticket names, and code that is used or loaded by name, aren't
+ * listed: they always passed.
  *
  * @example
  * leftoverPasses({ ...inputs, changes: [{ path: 'docs/adr/0001.md', change: 'added' }] })
  * // [{ path: 'docs/adr/0001.md', reason: 'doc_place' }]
  */
 export const leftoverPasses = (inputs: ScanInputs): LeftoverPass[] =>
-    fileVerdicts(inputs).passes
+    verdicts(inputs).passes

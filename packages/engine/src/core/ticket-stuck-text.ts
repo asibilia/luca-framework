@@ -42,11 +42,11 @@ const REASON_LINES: Record<StuckReason, string> = {
 }
 
 /**
- * How to keep a flagged doc the repo wants, for a `leftovers_found` stuck
- * (#520); `retry` is the reply that retries it.
+ * How to keep a flagged file the repo wants, for a `leftovers_found` stuck
+ * (#520, #896); `retry` is the reply that retries it.
  */
 export const leftoverAllowHint = ({ retry }: { retry: string }): string =>
-    `If one is a doc the repo wants, add a pattern for it to \`leftover_allow\` in the repo's \`.luca/config.json\` instead, resume the run (only a resume reads the config again, a plain \`retry\` doesn't), then reply ${retry}.`
+    `If one is a file the repo wants, add a pattern for it to \`leftover_allow\` in the repo's \`.luca/config.json\` instead, resume the run (only a resume reads the config again, a plain \`retry\` doesn't), then reply ${retry}.`
 
 /** What the user could do, per reason; `n` is the ticket. */
 const suggestion = ({

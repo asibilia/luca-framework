@@ -26,9 +26,9 @@ import type { EngineConfig } from './engine-config'
  *   of a test command reads it then, so a new one counts from the next.
  * - `test_case_timeout_ms`: how long one fast test may take (#580). Each run
  *   of a fast test command reads it then, so a new one counts from the next.
- * - `leftover_allow`: more new markdown the leftover scan lets through
- *   (#520). Each scan reads it then, so a run stuck on a leftover can be
- *   unstuck by allowing the file and resuming.
+ * - `leftover_allow`: new markdown or unimported code files the leftover scan
+ *   lets through (#520, #896). Each scan reads it then, so a run stuck on a
+ *   leftover can be unstuck by allowing the file and resuming.
  * - `auto_retry`: whether the engine retries a routine stuck item once by
  *   itself (#705). Only an item stuck after the resume is retried, so
  *   turning it on leaves an item already told to the owner waiting.
