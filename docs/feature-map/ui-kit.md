@@ -187,6 +187,8 @@ Tests:
 - `packages/ui-kit/src/alchemy/wrangler-config.test.ts`
 - `packages/ui-kit/src/alchemy/migrations.test.ts`
 - `packages/ui-kit/src/alchemy/stage.test.ts`
+- `packages/ui-kit/src/logic/resource-names.test.ts` (`resourceNamePart`, a binding as part of a D1 or R2 name, `_` to `-`; and `bucketNameProblem`, Cloudflare's bucket name rule)
+- `packages/ui-kit/src/vite/node-bin.test.ts` (`nodeBin`: `vite` and `wrangler` hoisted to a workspace root; `ui-kit prerender` runs a hoisted `vite` and prints why, with the path, when it can't)
 - `packages/ui-kit/src/alchemy/worker.test.ts`
 - `packages/ui-kit/scripts/check-install.test.ts`
 - `packages/ui-kit/src/test/solid-jsx.test.ts`
