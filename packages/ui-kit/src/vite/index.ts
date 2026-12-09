@@ -102,6 +102,22 @@ function middlewareStub(appDir: string): string {
     return file
 }
 
+/**
+ * The kit's package name, kept out of Vite's dep optimiser in every
+ * environment (#946). The published kit ships its Solid views as `.jsx`
+ * (`dist/view/*.jsx`, `dist/ui/**`), for the app's Solid compiler to
+ * compile with the app's settings (DOM or SSR, hydration, dev). The
+ * optimiser pre-bundles dependencies with its own JSX transform, React's
+ * classic one, so a pre-bundled kit calls `React.createElement` and every
+ * island crashes in `vite dev` ("React is not defined"). Excluded, the kit
+ * goes through the plugin pipeline like the app's own source, as it does in
+ * a build (which never uses the optimiser). Vite matches every subpath
+ * (`@alecsibilia/ui-kit/view`, ...) by this prefix. The kit's own imports
+ * (`solid-js`, `@solidjs/web`, `effect`) still resolve to their
+ * pre-bundled copies, the ones the app gets.
+ */
+const KIT_PACKAGE = '@alecsibilia/ui-kit'
+
 /** `vite dev`: the kit's dev middleware; a build: a pass-through (the Worker owns the request). */
 const MIDDLEWARE_ID = 'virtual:ui-kit/middleware'
 
@@ -163,6 +179,10 @@ export function uiKit(options: UiKitOptions): Plugin[] {
                             : undefined,
                 },
             }
+        },
+        configEnvironment() {
+            // Every environment (the browser's and SSR's): see KIT_PACKAGE.
+            return { optimizeDeps: { exclude: [KIT_PACKAGE] } }
         },
         configResolved(config) {
             root = config.root
