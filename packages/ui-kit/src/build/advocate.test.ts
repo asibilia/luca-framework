@@ -75,6 +75,26 @@ describe('the shipped UI kit advocate', () => {
         )
     })
 
+    it('redirects a kit part only one app would use to an app component', () => {
+        expect(shipped()).toContain(
+            "a new kit part that only one app would use, where the owner's decisions say that markup is an app component in that app"
+        )
+    })
+
+    it('rests that on the owner decision of 2026-12-10 in ui-kit-rules.md', () => {
+        const rules = readFileSync(
+            join(dirname(shippedAdvocate()), '..', 'docs', 'ui-kit-rules.md'),
+            'utf8'
+        )
+        const entry =
+            rules.split('\n').find((line) => line.includes('(2026-12-10)')) ??
+            ''
+        expect(entry).toContain('more than one app would plausibly use')
+        expect(entry).toContain('`.component.css`')
+        expect(entry).toContain('"would other apps want this?"')
+        expect(entry).toContain('Yes: a kit part. No: an app component.')
+    })
+
     it('names every guide it reads by a file the package ships', () => {
         const docs = join(dirname(shippedAdvocate()), '..', 'docs')
         const guides = readdirSync(docs).filter((f) =>
