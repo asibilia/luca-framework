@@ -71,6 +71,8 @@ This table holds the base tokens: the palette, chart series, radii, fonts, spaci
 | `--ui-page-padding-inline` | size | `24px` | `24px` | A `Page`'s side padding |
 | `--ui-page-padding-top` | size | `28px` | `28px` | A `Page`'s top padding |
 | `--ui-page-padding-bottom` | size | `96px` | `96px` | A `Page`'s bottom padding |
+| `--ui-scrollbar-width` | keyword | `auto` | `auto` | The page's, tables', code blocks' and logs' scrollbars (`scrollbar-width`): `none` hides them and their gutter, `thin` narrows them; they still scroll by touch, wheel and keys |
+| `--ui-scrollbar-strip-width` | keyword | `thin` | `thin` | A scrolling `Tabs` strip's scrollbar; set it with `--ui-scrollbar-width` to hide every scrollbar |
 | `--ui-section-gap` | size | `14px` | `14px` | The gap between a `Section`'s heading and its content |
 | `--ui-space-lg` | size | `24px` | `24px` | Spacing step `lg` |
 | `--ui-space-xl` | size | `32px` | `32px` | Spacing step `xl` |

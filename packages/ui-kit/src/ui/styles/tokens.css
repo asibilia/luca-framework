@@ -124,6 +124,9 @@
   /* Page: its padding; a Section's gap under its title. */
   --ui-page-padding-top: 28px;
   --ui-page-padding-bottom: 96px;
+  /* Scrollbars (the page, tables, code, logs) and a scrolling tab strip's: `none` hides them, `thin` narrows them. */
+  --ui-scrollbar-width: auto;
+  --ui-scrollbar-strip-width: thin;
   --ui-page-padding-inline: 24px;
   --ui-section-gap: 14px;
   /* Layout: spacing steps, StackItem bases, Grid. */

@@ -397,6 +397,7 @@ a.ui-button {
 .ui-table-wrap {
   width: 100%;
   overflow-x: auto;
+  scrollbar-width: var(--ui-scrollbar-width);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
@@ -533,6 +534,7 @@ a.ui-button {
   padding: 10px 12px;
   max-height: 290px;
   overflow-y: auto;
+  scrollbar-width: var(--ui-scrollbar-width);
   font-family: var(--font-mono);
   font-size: 0.76rem;
   display: flex;

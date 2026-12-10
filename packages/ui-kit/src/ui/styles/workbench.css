@@ -104,6 +104,7 @@
   margin: 0;
   padding: 10px 0;
   overflow-x: auto;
+  scrollbar-width: var(--ui-scrollbar-width);
   font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 20px;

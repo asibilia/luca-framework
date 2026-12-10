@@ -57,7 +57,7 @@ a.ui-navbar-title {
   flex-wrap: nowrap;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  scrollbar-width: var(--ui-scrollbar-strip-width);
 }
 
 .ui-tabs--scroll > .ui-tab {

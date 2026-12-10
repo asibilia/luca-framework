@@ -663,3 +663,20 @@ describe("#973 addendum (heartgold-plus #1216): tokens keep alpha.14's look", ()
         )
     })
 })
+
+describe('scrollbars: one token hides them on the page and every kit scroller', () => {
+    test.each([
+        ['html', 'var(--ui-scrollbar-width)', 'auto'],
+        ['.ui-table-wrap', 'var(--ui-scrollbar-width)', 'auto'],
+        ['.ui-codelog', 'var(--ui-scrollbar-width)', 'auto'],
+        ['.ui-codeblock-pre', 'var(--ui-scrollbar-width)', 'auto'],
+        // A tab strip keeps its thin bar until the app sets the strip token.
+        ['.ui-tabs--scroll', 'var(--ui-scrollbar-strip-width)', 'thin'],
+    ])(
+        '%s { scrollbar-width: %s } (%s by default)',
+        (selector, now, before) => {
+            expect(declared(selector, 'scrollbar-width')).toBe(now)
+            expect(resolved(now)).toBe(before)
+        }
+    )
+})
