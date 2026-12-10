@@ -16,8 +16,8 @@
   gap: 16px;
   padding: 20px 24px;
   background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: var(--ui-header-card-border-width) solid var(--border);
+  border-radius: var(--ui-header-card-radius);
 }
 
 .ui-header-main {
@@ -43,51 +43,7 @@
   flex-wrap: wrap;
 }
 
-.ui-stack--gap-xs { gap: 6px; }
-.ui-stack--gap-sm { gap: 10px; }
-.ui-stack--gap-md { gap: 16px; }
-.ui-stack--gap-lg { gap: 24px; }
-
-.ui-stack--align-start { align-items: flex-start; }
-.ui-stack--align-center { align-items: center; }
-.ui-stack--align-stretch { align-items: stretch; }
-.ui-stack--justify-between { justify-content: space-between; }
-.ui-stack--justify-end { justify-content: flex-end; }
-
-.ui-grid {
-  display: grid;
-  gap: 16px;
-}
-
-.ui-grid--cols-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.ui-grid--cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.ui-grid--cols-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.ui-grid--cols-planner {
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-}
-
-@media (max-width: 960px) {
-  .ui-grid--cols-3,
-  .ui-grid--cols-4,
-  .ui-grid--cols-planner {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 680px) {
-  .ui-grid--cols-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* Stack and Grid: gaps, alignment, wrapping and reflow are in layout.css. */
 
 .ui-section {
   display: flex;
@@ -232,9 +188,18 @@
   font-size: 0.84rem;
   font-weight: 550;
   padding: 7px 13px;
-  border-radius: var(--radius-sm);
+  min-height: var(--ui-button-height-md);
+  border-radius: var(--ui-button-radius-md);
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, transform 80ms ease;
+}
+
+/* `LinkButton`: a link drawn as a button, its label centred. */
+a.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .ui-button:hover:not(:disabled) {
@@ -274,6 +239,18 @@
   border-color: var(--danger);
 }
 
+.ui-button--success {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--bg);
+  font-weight: 650;
+}
+
+.ui-button--success:hover:not(:disabled) {
+  background: var(--success);
+  border-color: var(--success);
+}
+
 .ui-button--ghost {
   background: transparent;
   border-color: transparent;
@@ -289,15 +266,17 @@
 .ui-button--sm {
   font-size: 0.78rem;
   padding: 5px 10px;
+  min-height: var(--ui-button-height-sm);
+  border-radius: var(--ui-button-radius-sm);
 }
 
-/* Large: a 52 px call to action. */
+/* Large: a 52 px call to action (by default). */
 .ui-button--lg {
-  min-height: 52px;
+  min-height: var(--ui-button-height-lg);
   padding: 12px 20px;
   font-size: 1.06rem;
-  font-weight: 700;
-  border-radius: var(--radius-md);
+  font-weight: var(--ui-button-font-weight-lg);
+  border-radius: var(--ui-button-radius-lg);
 }
 
 .ui-button--full {
@@ -322,6 +301,11 @@
 .ui-button--danger.ui-button--edge,
 .ui-button--danger.ui-button--edge:hover:not(:disabled) {
   border-bottom-color: var(--danger);
+}
+
+.ui-button--success.ui-button--edge,
+.ui-button--success.ui-button--edge:hover:not(:disabled) {
+  border-bottom-color: var(--success-edge);
 }
 
 .ui-button--edge:active:not(:disabled) {
@@ -636,7 +620,7 @@
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--ui-navbar-panel-radius);
 }
 
 .ui-navbar-brand {

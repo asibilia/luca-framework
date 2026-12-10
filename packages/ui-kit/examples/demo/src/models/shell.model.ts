@@ -18,7 +18,12 @@ import {
     type RouterMsg,
     type RoutePaths,
 } from '@alecsibilia/ui-kit/logic'
-import type { Selection } from '@alecsibilia/ui-kit/ui'
+import type {
+    LinkListItem,
+    Selection,
+    TabBarItem,
+    TabItem,
+} from '@alecsibilia/ui-kit/ui'
 
 import { isPageRoomKey, pageRoom } from '../live-rooms.ts'
 import type { accountQueries } from '../queries/account.queries.ts'
@@ -280,6 +285,11 @@ export function navItems(model: RouteModel): readonly NavItem[] {
     }))
 }
 
+/** The live demo's URL, for a page's way home (the NotFound page's `LinkButton`). */
+export function liveDemoHref(paths: AppPaths): string {
+    return hrefFor({ table: paths, route: to.liveDemo() })
+}
+
 /** Label of the nav bar's route badge: the current URL. */
 export function routeBadgeLabel(model: RouteModel): string {
     const route = model.route
@@ -333,4 +343,107 @@ export function pagePresenceView(model: RouteModel): PagePresenceView {
         isPageRoomKey(tag)
         ? { _tag: 'Room', room: pageRoom(tag) }
         : { _tag: 'None' }
+}
+
+/**
+ * The phone-style bottom bar the account page draws (`TabBar`): plain
+ * links, the account one active. Icons are kit `IconName`s.
+ */
+export function phoneTabItems(paths: AppPaths): readonly TabBarItem[] {
+    const href = (route: PathRoute) => hrefFor({ table: paths, route })
+    return [
+        {
+            id: 'live',
+            href: href(to.liveDemo()),
+            label: 'Live demo',
+            icon: 'home',
+            active: 'Inactive',
+        },
+        {
+            id: 'architecture',
+            href: href(to.architecture()),
+            label: 'Architecture',
+            icon: 'book',
+            active: 'Inactive',
+        },
+        {
+            id: 'plan',
+            href: href(to.planDetail(DEMO_PLAN_ID, 'gear')),
+            label: 'Plan',
+            icon: 'calendar',
+            active: 'Inactive',
+        },
+        {
+            id: 'account',
+            href: href(to.account()),
+            label: 'Account',
+            icon: 'user',
+            active: 'Active',
+            testId: 'tab-bar-account',
+        },
+    ]
+}
+
+/** The account page's "more" menu (`LinkList`). */
+export function accountLinks(paths: AppPaths): readonly LinkListItem[] {
+    const href = (route: PathRoute) => hrefFor({ table: paths, route })
+    return [
+        {
+            id: 'stats',
+            href: href(to.planDetail(DEMO_PLAN_ID, 'stats')),
+            label: 'Plan stats',
+            icon: 'target',
+            hint: 'A server-rendered tab',
+            testId: 'account-link-stats',
+        },
+        {
+            id: 'architecture',
+            href: href(to.architecture()),
+            label: 'Architecture & Code',
+            icon: 'help',
+            hint: 'A prerendered page',
+        },
+    ]
+}
+
+/**
+ * Links across the demo as tabs (`Tabs`): the account page draws them as
+ * an underline row that scrolls sideways, and as count chips.
+ */
+export function demoSectionTabs(paths: AppPaths): readonly TabItem[] {
+    const href = (route: PathRoute) => hrefFor({ table: paths, route })
+    return [
+        {
+            id: 'account',
+            href: href(to.account()),
+            label: 'Account',
+            active: 'Active',
+        },
+        {
+            id: 'gear',
+            href: href(to.planDetail(DEMO_PLAN_ID, 'gear')),
+            label: 'Gear',
+            active: 'Inactive',
+            count: 6,
+        },
+        {
+            id: 'stats',
+            href: href(to.planDetail(DEMO_PLAN_ID, 'stats')),
+            label: 'Stats',
+            active: 'Inactive',
+            count: 2,
+        },
+        {
+            id: 'architecture',
+            href: href(to.architecture()),
+            label: 'Architecture',
+            active: 'Inactive',
+        },
+        {
+            id: 'live',
+            href: href(to.liveDemo()),
+            label: 'Live demo',
+            active: 'Inactive',
+        },
+    ]
 }

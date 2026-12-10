@@ -4,8 +4,9 @@
  * kit's client navigation (layer 2) uses the same animation through
  * `document.startViewTransition`. Only without a reduced-motion preference,
  * and short: pointer input on the incoming page goes to the transition
- * while it runs. The nav bar is its own transition group, so it stays put
- * instead of fading with the page.
+ * while it runs. The nav bar and the bottom tab bar are each their own
+ * transition group, so they stay put instead of fading with the page (so
+ * draw one `TabBar` per page).
  */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
@@ -19,5 +20,9 @@
 
   .ui-navbar {
     view-transition-name: ui-navbar;
+  }
+
+  .ui-tab-bar {
+    view-transition-name: ui-tab-bar;
   }
 }

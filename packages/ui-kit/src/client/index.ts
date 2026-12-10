@@ -1,4 +1,5 @@
 import { runIslandsPass, type AnyIslandTable } from './hydration-pass.ts'
+import { watchImageFallbacks } from './image-fallback.ts'
 
 import {
     CLIENT_NAV_DATA_TYPE,
@@ -30,7 +31,10 @@ function whenShown(): Promise<void> {
  * The island client entry (`src/entry-client.tsx`): the only JS a page
  * runs. Never renders the app root, the route pages or the shell.
  *
- * 0. A page prerendered on hover (speculation rules, `speculate:
+ * 0. Before anything else, watches the page's framed pictures (`Image`
+ *    with `fallback`): one that fails, or already failed, has its frame
+ *    marked so CSS draws the fallback panel (`watchImageFallbacks`).
+ *    Then a page prerendered on hover (speculation rules, `speculate:
  *    "prerender"`) waits until it is shown: no hydration, page model or
  *    socket runs in a hidden tab.
  * 1. Finds the page's island roots (`[data-kit-island]`).
@@ -66,6 +70,7 @@ export async function startIslands({
     readonly table: AnyIslandTable
     readonly site: SiteSettings | null
 }): Promise<void> {
+    watchImageFallbacks(document)
     await whenShown()
     const data = parseClientNavigationData(
         document.querySelector(`script[type="${CLIENT_NAV_DATA_TYPE}"]`)

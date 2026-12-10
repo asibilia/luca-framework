@@ -48,6 +48,29 @@ describe('components.css follows the scheme', () => {
     })
 })
 
+describe('the part stylesheets follow the scheme', () => {
+    const sheets = [
+        'src/ui/styles/fields.css',
+        'src/ui/styles/display.css',
+        'src/ui/styles/navigation.css',
+        'src/ui/styles/layout.css',
+    ]
+
+    it.each(sheets)('%s has no hex or rgb color literal', (path) => {
+        expect(read(path)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)
+    })
+
+    it.each(sheets)('%s defines no custom property', (path) => {
+        expect(read(path)).not.toMatch(/(^|[{;\s])--[a-z0-9-]+\s*:/)
+    })
+
+    it.each(sheets)('styles.css imports %s', (path) => {
+        expect(read('src/ui/styles.css')).toContain(
+            `@import './styles/${path.split('/').pop()}';`
+        )
+    })
+})
+
 describe('workbench.css: the form fields, tabs and bottom bar follow the scheme', () => {
     const css = read('src/ui/styles/workbench.css').replace(
         /\/\*[^]*?\*\//g,
@@ -111,6 +134,9 @@ describe('the theme in the docs', () => {
             .split('\n')
             .find((l) => l.includes('Views, server markup'))
         expect(line).toContain('request')
+        expect(line).toContain('locals')
+        expect(line).toContain('renderHtmlAsync')
+        expect(line).toContain('formFlash')
     })
 
     it('the theme guide says prerendered pages have no data-theme and follow only prefers-color-scheme, and covers auto', () => {

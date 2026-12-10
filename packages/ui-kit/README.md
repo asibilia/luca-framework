@@ -70,8 +70,8 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
 | `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `uploadFile`, `writeClipboard`, `focus`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `applyTheme`, `ThemeChoice`, `themeOfCookieHeader`, `defineResources`, `defineSecurity`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
-| `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>`, `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
-| `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`) |
+| `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>` (`FormField`, `FormTextArea`, `FormCodeField`, `FormChoiceTiles`, `FormSegmentedControl`, `FormSubmit`), `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
+| `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`): `Button`, `LinkButton`, `ChoiceTiles`, `Avatar`, `StatusDot`, `TabBar`, `LinkList`, `Image` (`fallback`), `StackItem`... |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
 | `/ui/chart` | server and browser | SVG chart parts (`ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine`, `ChartRule`; `ChartHandle`, a draggable ARIA slider for islands, in a `ChartFrame` with `interactive`), keyed by `id`, series tokens `--ui-chart-1` to `--ui-chart-12` |
 | `/elements/editor` | browser only | CodeMirror 6 and Yjs surfaces (`CodeEditorSurface`, `CollabTextSurface`, `<CollabText doc send>`), lazy islands only (optional peers) |
@@ -86,7 +86,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 | `/vite` | Node (Vite) | `uiKit({ resources })`: Solid, the Worker build, the prerender build, dev bindings, the dev Durable Object Worker, dev SEO files |
 | `/build` | Bun | The `ui-kit` command |
 | `/alchemy` | Node | `uiKitWorker`, `uiKitMigrations`, `uiKitApp`, stage naming (`prod`, `pr-<n>`) |
-| `/test` | `bun test` | `story()`, `renderHtml`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit` / `fakeMailer`, `fakeRoom` and friends |
+| `/test` | `bun test` | `story()`, `renderHtml`, `renderHtmlAsync`, `runViewProbe`, `fakeD1` / `fakeR2` / `fakeRateLimit` / `fakeMailer`, `fakeRoom` and friends |
 | `/test/view`, `/test/dom-preload` | a view probe (`bun --conditions=browser`) | `renderView`, and the preload (compiles Solid's browser output, installs `happy-dom`) |
 
 Also exported: `/server/form-actions-setup` (the Vite plugin installs it) and `/migrations/*` (the `sessions` table).

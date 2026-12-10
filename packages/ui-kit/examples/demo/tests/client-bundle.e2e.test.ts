@@ -239,3 +239,17 @@ describe("the demo's client bundle (dist/client)", () => {
         ).toEqual([])
     })
 })
+
+describe("the island client's image fallback watcher (#957)", () => {
+    it('rides in the shared entry chunks, and costs under 600 bytes', () => {
+        const withWatcher = sharedEntryChunks().filter((file) =>
+            chunks.get(file)!.includes('data-ui-image')
+        )
+        expect(withWatcher.length).toBe(1)
+        const code = chunks.get(withWatcher[0]!)!
+        const at = code.indexOf('data-ui-image')
+        // The watcher's own code: from its attribute to the end of its body.
+        const body = code.slice(at, code.indexOf('removeEventListener', at))
+        expect(body.length + 'removeEventListener'.length * 2).toBeLessThan(600)
+    })
+})

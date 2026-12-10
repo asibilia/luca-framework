@@ -55,6 +55,16 @@ export const SetThemeInputSchema = Schema.Struct({
     theme: Schema.Literals(['light', 'dark', 'auto']),
 })
 
+/**
+ * `linkDevice` input (demo): the code a device shows. Form field: `code`,
+ * posted as typed; the program normalises it (drops dashes and spaces,
+ * upper-cases it).
+ */
+export const LinkDeviceInputSchema = Schema.Struct({ code: Schema.String })
+
+/** What `linkDevice` returns: the device the code named. */
+export const DeviceLinkedSchema = Schema.Struct({ device: Schema.String })
+
 /** What `setTheme` returns (the `ui_theme` cookie rides on the response). */
 export const ThemeReceiptSchema = SetThemeInputSchema
 
@@ -96,6 +106,8 @@ export type SignInInput = typeof SignInInputSchema.Type
 export type UpdateDisplayNameInput = typeof UpdateDisplayNameInputSchema.Type
 export type SetThemeInput = typeof SetThemeInputSchema.Type
 export type ThemeReceipt = typeof ThemeReceiptSchema.Type
+export type LinkDeviceInput = typeof LinkDeviceInputSchema.Type
+export type DeviceLinked = typeof DeviceLinkedSchema.Type
 export type SignInReceipt = typeof SignInReceiptSchema.Type
 export type SignOutReceipt = typeof SignOutReceiptSchema.Type
 export type Account = typeof AccountSchema.Type
@@ -104,6 +116,7 @@ export type Viewer = typeof ViewerSchema.Type
 export type SignInError = PlainTaggedError<ValidationFailed | RateLimited>
 export type SignOutError = PlainTaggedError<ValidationFailed>
 export type SetThemeError = PlainTaggedError<ValidationFailed>
+export type LinkDeviceError = PlainTaggedError<ValidationFailed>
 export type AccountLoadError = PlainTaggedError<Unauthorized | ValidationFailed>
 export type ViewerLoadError = PlainTaggedError<ValidationFailed>
 export type UpdateDisplayNameError = PlainTaggedError<

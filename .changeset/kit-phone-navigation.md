@@ -1,0 +1,5 @@
+---
+"@alecsibilia/ui-kit": patch
+---
+
+#955: phone navigation parts, all real links that work with JS off. New `TabBar` (icon over label, fixed to the bottom above the safe-area inset with an in-flow spacer, `variant` `plain` or `pill`, `view-transition-name: ui-tab-bar`; one per page) and `LinkList` (link rows with an icon, a hint and a chevron, `variant` `inset` or `plain`; the hint moves beside the label in a wide container). `NavBar` gains `logo`, `brandHref` and `variant` (`panel`, today's look, or `bar`); `Tabs` gains `variant` (`pill`, `underline`, `segmented`, `chips` for filter links) and `overflow` (`wrap` or `scroll`), and `TabItem` a `count`; `FilterBar` takes a `label`. `Icon` gains `home`, `book`, `users`, `swap`, `calendar`, `user`, `menu`, `settings`, `help`, `gift` and `download`; an icon slot (`NavIcon`) takes an `IconName` or an element. New tokens `--ui-navbar-panel-radius`, `--ui-tabs-*`, `--ui-tab-bar-*` and `--ui-link-list-*`. `Tabs` now wraps when its tabs don't fit (`overflow="wrap"`, the default) instead of overflowing.

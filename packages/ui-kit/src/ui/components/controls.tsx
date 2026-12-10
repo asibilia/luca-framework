@@ -2,63 +2,6 @@
 
 import { Show, untrack, type Element as SolidElement } from 'solid-js'
 
-/** A button's size, full width and bottom edge, shared by `SubmitButton`. */
-type ButtonShape = {
-    /** `sm` is compact, `md` (the default) the usual height, `lg` 52 px. */
-    readonly size?: 'sm' | 'md' | 'lg'
-    /** Fills its container's width. */
-    readonly fullWidth?: boolean
-    /**
-     * A 3 px bottom edge in a darker color, so the button looks pressable:
-     * `--accent-edge` on primary, `--border-strong` on default, `--danger`
-     * on danger.
-     */
-    readonly edge?: boolean
-}
-
-/** The size, width and edge classes of a `ButtonShape`. */
-function shapeClasses(props: ButtonShape) {
-    return {
-        'ui-button--sm': props.size === 'sm',
-        'ui-button--lg': props.size === 'lg',
-        'ui-button--full': props.fullWidth === true,
-        'ui-button--edge': props.edge === true,
-    }
-}
-
-export function Button(
-    props: ButtonShape & {
-        readonly variant?: 'default' | 'primary' | 'danger' | 'ghost'
-        readonly disabled?: boolean
-        readonly onClick?: () => void
-        readonly testId?: string
-        /** Names this part for the `focus({ id })` Command. */
-        readonly focusId?: string
-        readonly children: SolidElement
-    }
-): SolidElement {
-    return (
-        <button
-            type="button"
-            data-testid={props.testId}
-            data-focus-id={props.focusId}
-            disabled={props.disabled}
-            class={[
-                'ui-button',
-                {
-                    'ui-button--primary': props.variant === 'primary',
-                    'ui-button--danger': props.variant === 'danger',
-                    'ui-button--ghost': props.variant === 'ghost',
-                },
-                shapeClasses(props),
-            ]}
-            onClick={() => props.onClick?.()}
-        >
-            {props.children}
-        </button>
-    )
-}
-
 export function TextArea(props: {
     readonly label: string
     readonly value: string
@@ -95,13 +38,18 @@ export function FormFrame(props: {
     readonly onSubmit: (data: FormData) => void
     readonly testId?: string
     readonly busy?: boolean
+    /** `stack` (the default): one column; `inline`: one row that wraps. */
+    readonly layout?: 'stack' | 'inline'
     readonly children: SolidElement
 }): SolidElement {
     return (
         <form
             method="post"
             action={props.action}
-            class="ui-form"
+            class={[
+                'ui-form',
+                { 'ui-form--inline': props.layout === 'inline' },
+            ]}
             data-testid={props.testId}
             aria-busy={props.busy ? 'true' : undefined}
             novalidate
@@ -161,6 +109,16 @@ export function Field(props: {
     )
 }
 
+/** The keyboards a text field can ask a phone for (`inputmode`). */
+export type TextInputMode =
+    | 'text'
+    | 'email'
+    | 'numeric'
+    | 'decimal'
+    | 'tel'
+    | 'url'
+    | 'search'
+
 /**
  * A single-line text input. Uncontrolled: `defaultValue` is what the server
  * rendered (a re-rendered no-JS form keeps the typed value); the browser
@@ -174,6 +132,15 @@ export function TextInput(props: {
     readonly autocomplete?: string
     readonly required?: boolean
     readonly invalid?: boolean
+    /** The most characters it takes (`maxlength`). */
+    readonly maxLength?: number
+    /** Which keyboard a phone shows (`inputmode`). */
+    readonly inputMode?: TextInputMode
+    /** How a phone keyboard capitalizes what is typed. */
+    readonly autocapitalize?: 'off' | 'characters' | 'words' | 'sentences'
+    /** Whether the browser checks the spelling (`spellcheck`). */
+    readonly spellcheck?: boolean
+    readonly placeholder?: string
     readonly testId?: string
     /** Names this part for the `focus({ id })` Command. */
     readonly focusId?: string
@@ -190,42 +157,21 @@ export function TextInput(props: {
             value={initial}
             autocomplete={props.autocomplete}
             required={props.required}
+            maxlength={props.maxLength}
+            inputmode={props.inputMode}
+            autocapitalize={props.autocapitalize}
+            spellcheck={
+                props.spellcheck === undefined
+                    ? undefined
+                    : props.spellcheck
+                      ? 'true'
+                      : 'false'
+            }
+            placeholder={props.placeholder}
             aria-invalid={props.invalid ? 'true' : undefined}
             aria-describedby={props.invalid ? `${props.id}-error` : undefined}
             data-testid={props.testId}
             data-focus-id={props.focusId}
         />
-    )
-}
-
-/** The form's submit button; `disabled` while the submission runs. */
-export function SubmitButton(
-    props: ButtonShape & {
-        readonly variant?: 'primary' | 'default' | 'danger'
-        readonly disabled?: boolean
-        readonly testId?: string
-        /** Names this part for the `focus({ id })` Command. */
-        readonly focusId?: string
-        readonly children: SolidElement
-    }
-): SolidElement {
-    return (
-        <button
-            type="submit"
-            data-testid={props.testId}
-            data-focus-id={props.focusId}
-            disabled={props.disabled}
-            class={[
-                'ui-button',
-                {
-                    'ui-button--primary':
-                        !props.variant || props.variant === 'primary',
-                    'ui-button--danger': props.variant === 'danger',
-                },
-                shapeClasses(props),
-            ]}
-        >
-            {props.children}
-        </button>
     )
 }

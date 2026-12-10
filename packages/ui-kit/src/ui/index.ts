@@ -1,11 +1,17 @@
 export {
     Button,
+    SubmitButton,
+    LinkButton,
+    type ButtonShape,
+    type ButtonVariant,
+} from './components/buttons.tsx'
+export {
     TextArea,
     FormFrame,
     HiddenInput,
     Field,
     TextInput,
-    SubmitButton,
+    type TextInputMode,
 } from './components/controls.tsx'
 export { FileInput, DropZone } from './components/files.tsx'
 export {
@@ -15,6 +21,10 @@ export {
     NumberField,
     type ChoiceOption,
 } from './components/form-controls.tsx'
+export {
+    ChoiceTiles,
+    type ChoiceTileOption,
+} from './components/choice-tiles.tsx'
 export { PointerDrag } from './components/pointer-drag.tsx'
 export { Spinner, Notice, Toast, Dialog } from './components/feedback.tsx'
 export {
@@ -22,6 +32,7 @@ export {
     Page,
     Header,
     Stack,
+    StackItem,
     Grid,
     Section,
     Card,
@@ -31,6 +42,9 @@ export {
     StickyAside,
     StickyBottomBar,
     type Tone,
+    type HeaderBack,
+    type Breakpoint,
+    type Space,
 } from './components/layout.tsx'
 export {
     DataTable,
@@ -53,11 +67,22 @@ export {
     type NavLinkItem,
     type FilterChipItem,
     type TabItem,
+    type TabsVariant,
 } from './components/navigation.tsx'
+export {
+    TabBar,
+    LinkList,
+    type NavIcon,
+    type TabBarItem,
+    type TabBarVariant,
+    type LinkListItem,
+    type LinkListVariant,
+} from './components/app-nav.tsx'
 export {
     Heading,
     Text,
     Badge,
+    type BadgeTone,
     CodeLog,
     CodeBlock,
     type CodeLogEntry,
@@ -70,3 +95,10 @@ export {
     type IconName,
 } from './components/static.tsx'
 export { byId, liveView } from './list-keys.ts'
+export {
+    Avatar,
+    StatusDot,
+    type AvatarSize,
+    type AvatarVariant,
+    type StatusDotTone,
+} from './components/identity.tsx'

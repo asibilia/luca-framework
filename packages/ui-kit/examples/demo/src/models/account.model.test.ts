@@ -3,8 +3,12 @@ import { story } from '@alecsibilia/ui-kit/test'
 import { describe, expect, it } from 'bun:test'
 
 import {
+    accountAvatarLabel,
+    accountInitial,
+    initialAccountModel,
     initialSignInModel,
     signInNext,
+    updateAccount,
     updateSignIn,
 } from './account.model.ts'
 import { initRouteModel } from './shell.model.ts'
@@ -15,6 +19,40 @@ const PATHS = routePathsOf(routes)
 const init = (url: string) => initRouteModel(PATHS, routeAuth, url)
 
 describe('account forms (FormStatus as data)', () => {
+    it('link a device: the code is sent as typed; a wrong code is a field error on code', () => {
+        story(updateAccount, initialAccountModel)
+            .send({
+                _tag: 'LinkDeviceSubmitted',
+                fields: { code: 'demo-2026' },
+            })
+            .expectModel((m) => expect(m.linkDevice._tag).toBe('Submitting'))
+            .expectCommands([
+                { _tag: 'SubmitLinkDevice', input: { code: 'demo-2026' } },
+            ])
+            .send({
+                _tag: 'LinkDeviceFinished',
+                result: {
+                    _tag: 'Err',
+                    error: {
+                        _tag: 'ValidationFailed',
+                        message: 'No device shows this code.',
+                        field_errors: [
+                            {
+                                field: 'code',
+                                message: 'No device shows this code.',
+                            },
+                        ],
+                    },
+                },
+            })
+            .expectModel((m) =>
+                expect(
+                    fieldErrorOf({ status: m.linkDevice, field: 'code' })
+                ).toBe('No device shows this code.')
+            )
+            .expectCommands([])
+    })
+
     it('sign-in: Submitted -> Submitting + one mutation Command; field errors from ValidationFailed', () => {
         story(updateSignIn, initialSignInModel)
             .send({
@@ -86,5 +124,18 @@ describe('account forms (FormStatus as data)', () => {
                 routeAuth
             )
         ).toBe('/plans/x')
+    })
+})
+
+describe('account selectors', () => {
+    it("names the Avatar and gives it the name's first character", () => {
+        const account = {
+            user_id: 'u1',
+            display_name: 'lyra',
+            created_at: 0,
+            session_expires_at: 0,
+        }
+        expect(accountInitial(account)).toBe('l')
+        expect(accountAvatarLabel(account)).toBe("lyra's account")
     })
 })

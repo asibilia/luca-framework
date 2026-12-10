@@ -1,6 +1,6 @@
 # UI kit
 
-The UI kit (`packages/ui-kit`, published as `@alecsibilia/ui-kit`): Foldkit-style models on Solid 2 and Effect 4, queries and mutations, islands, client navigation, forms, live rooms, and the server, Worker, Vite, build and Alchemy plumbing an app runs on. Its tests sit beside the code they test, with small fixture tables (routes, islands, live rooms) in `fixtures/` folders and shared test helpers in `packages/ui-kit/testing/`. Checks that need Solid's client reactive graph spawn a `*.probe.ts` beside the test under `bun --conditions=browser`.
+The UI kit (`packages/ui-kit`, published as `@alecsibilia/ui-kit`): Foldkit-style models on Solid 2 and Effect 4, queries and mutations, islands, client navigation, forms, live rooms, and the server, Worker, Vite, build and Alchemy plumbing an app runs on. Its tests sit beside the code they test, with small fixture tables (routes, islands, live rooms) in `fixtures/` folders and shared test helpers in `packages/ui-kit/testing/`. Checks that need Solid's client reactive graph spawn a `*.probe.ts` beside the test under `bun --conditions=browser`. The kit's view parts (static parts, buttons, charts, popovers, the drag parts and the phone parts) are on [ui-kit-parts.md](ui-kit-parts.md).
 
 ## Models and commands
 
@@ -17,17 +17,6 @@ Tests:
 - `packages/ui-kit/src/logic/chart-geometry.test.ts`
 - `packages/ui-kit/src/view/file-commands.test.ts` (the file Commands `readFile` and `openFilePicker`, and the page-wide `fileDrop` subscription, through `packages/ui-kit/testing/file-commands.probe.ts`)
 - `packages/ui-kit/src/view/upload-file.test.ts` (the `uploadFile` Command: its argument checks, the browser's type, size and missing-file refusals and `readFile`'s shared `FileTooLarge`, through `packages/ui-kit/testing/upload-file.probe.ts`; a file dropped on `DropZone` and uploaded, through the view probe `packages/ui-kit/testing/view-probe/upload.view.probe.tsx`; and the README and rules guide text on uploads)
-
-## Kit static parts
-
-The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
-
-Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
-
-Tests:
-
-- `packages/ui-kit/src/ui/static-parts.test.ts`
-- `packages/ui-kit/src/build/check.test.ts` (the Image host check)
 
 ## Queries and mutations
 
@@ -82,7 +71,7 @@ Tests:
 
 ## Forms
 
-Form state as data (`FormStatus`, `field_errors` from `ValidationFailed`), decoding inputs (`decodeInput`, `formInput`, `NoInput`, `IdInput`), the no-JS form protocol (`formActionHandler`), and the kit's form controls (`Select`, `SegmentedControl`, `Slider`, `NumberField`, `FileInput`, `DropZone`).
+Form state as data (`FormStatus`, `field_errors` from `ValidationFailed`), decoding inputs (`decodeInput`, `formInput`, `NoInput`, `IdInput`), the no-JS form protocol (`formActionHandler`), the kit `Form` (an `errorTitle`, an `inline` layout), and the kit's form controls (`Select`, `SegmentedControl`, `Slider`, `NumberField`, `FileInput`, `DropZone`).
 
 Reached by: `@alecsibilia/ui-kit/view` (`Form`), `@alecsibilia/ui-kit/ui` (the controls) and `@alecsibilia/ui-kit/server` (`formActionHandler`, inputs).
 
@@ -93,6 +82,7 @@ Tests:
 - `packages/ui-kit/src/server/form-actions.test.ts`
 - `packages/ui-kit/src/ui/form-controls.test.ts` (the native form controls `Select`, `SegmentedControl`, `Slider` and `NumberField`: `renderHtml` roles and names, JS-off form values, and a view probe for change Messages and slider arrow keys)
 - `packages/ui-kit/src/ui/file-input.test.ts` (the `FileInput` and `DropZone` parts)
+- `packages/ui-kit/src/view/form.test.ts` (`Form`'s `errorTitle` and `layout="inline"`, `FormField`'s `maxLength`, `inputMode`, `autocapitalize`, `spellcheck` and `placeholder`, through `renderHtmlAsync`)
 
 ## Browser tasks
 
@@ -230,49 +220,6 @@ Tests:
 - `packages/ui-kit/scripts/check-install.test.ts`
 - `packages/ui-kit/src/build/feature-scaffold.test.ts`
 - `packages/ui-kit/examples/demo/tests/closed-kit-app-components.e2e.test.ts`
-
-## Charts
-
-The `/ui/chart` subpath: `ChartFrame`, `ChartAxis`, `ChartBars`, `ChartLine` and `ChartRule`, SVG parts sized by `viewBox`, keyed by mark `id`, colored by the twelve `--ui-chart-N` series tokens, with the same numbers as a table in a `<details>`. The parts take `/logic`'s chart geometry types, so `stackMarks`, `niceTicks` and `linePath` output feeds them as-is. `BarChart` is drawn as SVG. The architecture guide states the rendering rule.
-
-Reached by: `@alecsibilia/ui-kit/ui/chart`.
-
-Tests:
-
-- `packages/ui-kit/src/ui/chart/chart.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-marks.view.probe.tsx`)
-- `packages/ui-kit/scripts/check-install.test.ts`
-
-## Popover and Tooltip
-
-`Popover` and `Tooltip` on the native `popover` attribute: a trigger linked by `popovertarget` or `aria-describedby`, showing only the app's own content. Their open state stays native (a documented exception to "the model holds all state"). The tooltip's hover, focus and Escape checks run in a view probe, `testing/view-probe/tooltip.view.probe.tsx`.
-
-Reached by: `@alecsibilia/ui-kit/ui` (`Popover`, `Tooltip`).
-
-Tests:
-
-- `packages/ui-kit/src/ui/popover.test.ts`
-
-## Pointer drag part
-
-The kit's `PointerDrag` (`/ui`): keeps pointer state itself, sends Messages only on drag start, drop, cancel and step, and offers an exact-value input.
-
-Reached by: `<PointerDrag>` in an island's view.
-
-Tests:
-
-- `packages/ui-kit/src/ui/pointer-drag.test.ts`
-- `packages/oxlint-plugin-ui-kit/src/rules.test.ts` (`PointerDrag` is island-only, by the `interactive-only-in-islands` fixtures)
-
-## Chart handle
-
-`ChartHandle` (`/ui/chart`): a draggable chart point that is an ARIA slider. Pointer positions stay inside the part; Messages go out on start, drop (in viewBox coordinates), cancel and arrow-key step. It is island-only, and sits in a `ChartFrame` set to `interactive`, whose SVG is then a `group` rather than an `img` (an `img` hides its children from the accessibility tree).
-
-Reached by: `<ChartHandle>` in an island's chart.
-
-Tests:
-
-- `packages/ui-kit/src/ui/chart/chart-handle.test.ts` (with the view probe `packages/ui-kit/testing/chart/chart-handle.view.probe.tsx`)
-- `packages/oxlint-plugin-ui-kit/src/rules.test.ts` (`ChartHandle` is island-only, by the `interactive-only-in-islands` fixtures)
 
 ## The UI kit advocate
 

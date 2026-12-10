@@ -11,6 +11,66 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-display: var(--font-sans);
+  /* Button shapes, per size (docs/ui-kit-theme.md, "Button shapes"). */
+  --ui-button-height-sm: auto;
+  --ui-button-height-md: auto;
+  --ui-button-height-lg: 52px;
+  --ui-button-radius-sm: var(--radius-sm);
+  --ui-button-radius-md: var(--radius-sm);
+  --ui-button-radius-lg: var(--radius-md);
+  --ui-button-font-weight-lg: 700;
+  /* Text field shapes: `.ui-input` (and `Select`, `NumberField`) and `.ui-textarea`. */
+  --ui-input-height: auto;
+  --ui-input-border-width: 1px;
+  --ui-input-radius: var(--radius-sm);
+  --ui-input-font-size: 0.9rem;
+  /* Page head (`Header`): the display title, its lede and eyebrow, the card look. */
+  --ui-header-card-radius: var(--radius-lg);
+  --ui-header-card-border-width: 1px;
+  --ui-header-display-size: 1.55rem;
+  --ui-header-display-weight: 650;
+  --ui-header-display-tracking: -0.015em;
+  --ui-header-display-leading: 1.25;
+  --ui-header-lede-size: 0.9rem;
+  --ui-header-lede-leading: 1.5;
+  --ui-header-eyebrow-font: var(--font-display);
+  --ui-header-eyebrow-size: 0.75rem;
+  --ui-header-eyebrow-weight: 700;
+  /* Avatar sizes and shapes; StatusDot's dot. */
+  --ui-avatar-size-sm: 36px;
+  --ui-avatar-size-md: 44px;
+  --ui-avatar-size-lg: 64px;
+  --ui-avatar-size-xl: 96px;
+  --ui-avatar-font: var(--font-display);
+  --ui-avatar-circle-radius: 50%;
+  --ui-avatar-square-radius: var(--radius-md);
+  --ui-status-dot-size: 7px;
+  /* Navigation: NavBar, Tabs looks, TabBar, LinkList. */
+  --ui-navbar-panel-radius: var(--radius-lg);
+  --ui-tabs-pill-radius: var(--radius-sm);
+  --ui-tabs-underline-width: 3px;
+  --ui-tabs-underline-weight: 700;
+  --ui-tabs-segmented-radius: var(--radius-md);
+  --ui-tabs-chips-radius: 999px;
+  --ui-tab-bar-height: 64px;
+  --ui-tab-bar-label-size: 0.7rem;
+  --ui-tab-bar-icon-size: 1.4rem;
+  --ui-link-list-row-height: 52px;
+  --ui-link-list-inset-radius: var(--radius-lg);
+  /* Image: the panel a missing picture draws. */
+  --ui-image-fallback-radius: var(--radius-sm);
+  --ui-image-fallback-font-size: 0.75rem;
+  /* Layout: spacing steps, StackItem bases, Grid. */
+  --ui-space-xs: 6px;
+  --ui-space-sm: 10px;
+  --ui-space-md: 16px;
+  --ui-space-lg: 24px;
+  --ui-space-xl: 32px;
+  --ui-stack-basis-sm: 12rem;
+  --ui-stack-basis-md: 18rem;
+  --ui-stack-basis-lg: 24rem;
+  --ui-grid-gap: var(--ui-space-md);
+  --ui-grid-min-column: 14rem;
 }
 
 /* Dark: the default with no preference, and a forced choice. */
@@ -32,6 +92,7 @@ html[data-theme="dark"] {
   --accent-edge: #0284c7;
   --success: #34d399;
   --success-soft: rgba(52, 211, 153, 0.14);
+  --success-edge: #059669;
   --warning: #fbbf24;
   --warning-soft: rgba(251, 191, 36, 0.14);
   --danger: #f87171;
@@ -51,6 +112,25 @@ html[data-theme="dark"] {
   --ui-chart-10: #818cf8;
   --ui-chart-11: #2dd4bf;
   --ui-chart-12: #e879f9;
+  --ui-header-eyebrow-color: var(--accent);
+  --ui-avatar-bg: var(--accent-soft);
+  --ui-avatar-text: var(--accent);
+  --ui-status-dot-online: var(--success);
+  --ui-status-dot-offline: var(--text-muted);
+  --ui-status-dot-warning: var(--warning);
+  --ui-status-dot-danger: var(--danger);
+  --ui-badge-strong-bg: var(--text);
+  --ui-badge-strong-text: var(--bg);
+  --ui-tabs-underline-color: var(--accent);
+  --ui-tabs-segmented-bg: var(--bg-surface);
+  --ui-tabs-segmented-active-bg: var(--bg-elevated);
+  --ui-tab-bar-bg: var(--bg-elevated);
+  --ui-tab-bar-text: var(--text-muted);
+  --ui-tab-bar-active: var(--accent);
+  --ui-tab-bar-pill-bg: var(--accent-soft);
+  --ui-link-list-inset-bg: var(--bg-elevated);
+  --ui-image-fallback-bg: var(--bg-muted);
+  --ui-image-fallback-text: var(--text-subtle);
 }
 
 /* Light, following the system unless a choice forces dark. */
@@ -72,6 +152,7 @@ html[data-theme="dark"] {
     --accent-edge: #075985;
     --success: #047857;
     --success-soft: rgba(4, 120, 87, 0.1);
+    --success-edge: #065f46;
     --warning: #b45309;
     --warning-soft: rgba(180, 83, 9, 0.1);
     --danger: #b91c1c;
@@ -90,6 +171,25 @@ html[data-theme="dark"] {
     --ui-chart-10: #4f46e5;
     --ui-chart-11: #0d9488;
     --ui-chart-12: #c026d3;
+    --ui-header-eyebrow-color: var(--accent);
+    --ui-avatar-bg: var(--accent-soft);
+    --ui-avatar-text: var(--accent);
+    --ui-status-dot-online: var(--success);
+    --ui-status-dot-offline: var(--text-muted);
+    --ui-status-dot-warning: var(--warning);
+    --ui-status-dot-danger: var(--danger);
+    --ui-badge-strong-bg: var(--text);
+    --ui-badge-strong-text: var(--bg);
+    --ui-tabs-underline-color: var(--accent);
+    --ui-tabs-segmented-bg: var(--bg-surface);
+    --ui-tabs-segmented-active-bg: var(--bg-elevated);
+    --ui-tab-bar-bg: var(--bg-elevated);
+    --ui-tab-bar-text: var(--text-muted);
+    --ui-tab-bar-active: var(--accent);
+    --ui-tab-bar-pill-bg: var(--accent-soft);
+    --ui-link-list-inset-bg: var(--bg-elevated);
+    --ui-image-fallback-bg: var(--bg-muted);
+    --ui-image-fallback-text: var(--text-subtle);
   }
 }
 
@@ -111,6 +211,7 @@ html[data-theme="light"] {
   --accent-edge: #075985;
   --success: #047857;
   --success-soft: rgba(4, 120, 87, 0.1);
+  --success-edge: #065f46;
   --warning: #b45309;
   --warning-soft: rgba(180, 83, 9, 0.1);
   --danger: #b91c1c;
@@ -129,4 +230,23 @@ html[data-theme="light"] {
   --ui-chart-10: #4f46e5;
   --ui-chart-11: #0d9488;
   --ui-chart-12: #c026d3;
+  --ui-header-eyebrow-color: var(--accent);
+  --ui-avatar-bg: var(--accent-soft);
+  --ui-avatar-text: var(--accent);
+  --ui-status-dot-online: var(--success);
+  --ui-status-dot-offline: var(--text-muted);
+  --ui-status-dot-warning: var(--warning);
+  --ui-status-dot-danger: var(--danger);
+  --ui-badge-strong-bg: var(--text);
+  --ui-badge-strong-text: var(--bg);
+  --ui-tabs-underline-color: var(--accent);
+  --ui-tabs-segmented-bg: var(--bg-surface);
+  --ui-tabs-segmented-active-bg: var(--bg-elevated);
+  --ui-tab-bar-bg: var(--bg-elevated);
+  --ui-tab-bar-text: var(--text-muted);
+  --ui-tab-bar-active: var(--accent);
+  --ui-tab-bar-pill-bg: var(--accent-soft);
+  --ui-link-list-inset-bg: var(--bg-elevated);
+  --ui-image-fallback-bg: var(--bg-muted);
+  --ui-image-fallback-text: var(--text-subtle);
 }

@@ -59,6 +59,13 @@ export function createAccountCommands(
                 }),
             })
         },
+        SubmitLinkDevice: (cmd, ctx) => {
+            ctx.mutate({
+                mutation: api.mutations.linkDevice,
+                input: cmd.input,
+                toMessage: (result) => ({ _tag: 'LinkDeviceFinished', result }),
+            })
+        },
         SubmitTheme: (cmd, ctx) => {
             ctx.mutate({
                 mutation: api.mutations.setTheme,

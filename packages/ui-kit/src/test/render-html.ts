@@ -1,4 +1,9 @@
-import { createRequestEvent, renderToString, type JSX } from '@solidjs/web'
+import {
+    createRequestEvent,
+    renderToStream,
+    renderToString,
+    type JSX,
+} from '@solidjs/web'
 import { provideRequestEvent } from '@solidjs/web/storage'
 
 import { parseHtml, type HtmlElement } from './html-tree.ts'
@@ -41,19 +46,73 @@ export function renderHtml<State, Msg>({
     state,
     send = () => {},
     request,
+    locals,
 }: {
     view: ViewComponent<State, Msg>
     state: State
     send?: (msg: Msg) => void
     request?: Request
+    /** The request event's `locals` (e.g. `formFlash`); renders inside a request event for `request` or `http://localhost/`. */
+    locals?: Record<string, unknown>
 }): RenderedHtml {
     const render = () => renderToString(() => view({ state, send }))
-    const html = request
-        ? provideRequestEvent(
-              createRequestEvent(request, { locals: {} }),
-              render
-          )
-        : render()
+    const html =
+        request || locals
+            ? provideRequestEvent(eventFor({ request, locals }), render)
+            : render()
+    return rendered(html)
+}
+
+/**
+ * `renderHtml` for a view that waits on async data while the server renders
+ * it, as the kit's `<Form>` does (it reads a no-JS submission's outcome):
+ * it renders through Solid's stream to the end and resolves with the whole
+ * markup. Pass `locals.formFlash` (a `FormFlash`) to render a form as the
+ * server does after a no-JS post: the typed values back in their fields,
+ * the field errors at their fields.
+ *
+ * @example
+ * const page = await renderHtmlAsync({ view: SignInForm, state: idle,
+ *   locals: { formFlash: { action: signIn.url, values: { name: 'Al' }, outcome } } })
+ * page.getByRole('textbox', 'Display name')
+ */
+export async function renderHtmlAsync<State, Msg>({
+    view,
+    state,
+    send = () => {},
+    request,
+    locals,
+}: {
+    view: ViewComponent<State, Msg>
+    state: State
+    send?: (msg: Msg) => void
+    request?: Request
+    locals?: Record<string, unknown>
+}): Promise<RenderedHtml> {
+    const html = await provideRequestEvent(
+        eventFor({ request, locals }),
+        // The stream is thenable: it resolves with the whole document.
+        () =>
+            renderToStream(() =>
+                view({ state, send })
+            ) as unknown as PromiseLike<string>
+    )
+    return rendered(html)
+}
+
+function eventFor({
+    request,
+    locals,
+}: {
+    request?: Request
+    locals?: Record<string, unknown>
+}) {
+    return createRequestEvent(request ?? new Request('http://localhost/'), {
+        locals: { ...locals },
+    })
+}
+
+function rendered(html: string): RenderedHtml {
     const root = parseHtml(html)
     return {
         html,

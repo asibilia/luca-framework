@@ -12,7 +12,13 @@ const { ControlsView } =
 const ui = await import('./index.ts')
 
 const KIT_DIR = join(import.meta.dir, '../..')
-const state = { size: 'large', shape: 'square', power: 5, level: 3 }
+const state = {
+    size: 'large',
+    shape: 'square',
+    power: 5,
+    level: 3,
+    look: 'frost',
+}
 const page = () => renderHtml({ view: ControlsView, state })
 
 describe('form controls', () => {
@@ -73,6 +79,28 @@ describe('form controls', () => {
         expect([level.min, level.max, level.step]).toEqual(['1', '80', '5'])
     })
 
+    test('ChoiceTiles: native radios of one name, named by the tile, the checked one from value, each with its media', () => {
+        const rendered = page()
+        const frost = rendered.getByRole('radio', 'Frost')
+        expect(frost.attributes.name).toBe('look')
+        expect(frost.attributes.checked).toBeDefined()
+        expect(
+            rendered.getByRole('radio', 'Ember').attributes.checked
+        ).toBeUndefined()
+        expect(rendered.html).toMatch(/ui-choice-tile-media[^>]*><b[^>]*>E</)
+        expect(rendered.getByRole('group', 'Look').tagName).toBe('FIELDSET')
+    })
+
+    test('SegmentedControl asideOptions are radios of the same name, apart from the segments', () => {
+        const rendered = page()
+        expect(rendered.getByRole('radio', 'No shape').attributes.name).toBe(
+            'shape'
+        )
+        expect(rendered.html).toMatch(
+            /class="ui-segmented-aside"><label [^>]*class="ui-segmented-option ui-segmented-option--aside"/
+        )
+    })
+
     test('none of the controls renders a style attribute', () => {
         expect(page().html).not.toMatch(/\sstyle=/)
     })
@@ -92,6 +120,8 @@ describe('form controls in a view probe', () => {
             { _tag: 'ShapeChosen', value: 'square' },
             { _tag: 'PowerChanged', value: 8 },
             { _tag: 'LevelChanged', value: 42 },
+            { _tag: 'ShapeChosen', value: 'none' },
+            { _tag: 'LookChosen', value: 'frost' },
         ])
     })
 

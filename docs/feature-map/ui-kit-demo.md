@@ -4,7 +4,7 @@ The UI kit's demo app (`packages/ui-kit/examples/demo`, `@luca/ui-kit-demo`, pri
 
 ## Planner
 
-The gear planner: drafts over the plan query, autosave and save conflicts, availability from the character query, the Break / Fix control, the help modal, the plan page's head, the agent actions, and the planner's server programs over D1 and their read cache policies.
+The gear planner: drafts over the plan query, autosave and save conflicts, availability from the character query, the Break / Fix control, the help modal, the plan page's head and its segmented tabs, the agent actions, and the planner's server programs over D1 and their read cache policies.
 
 Reached by: `/` (the live demo page) and `/plans/<plan id>`, in `bun run dev` in `packages/ui-kit/examples/demo`.
 
@@ -68,7 +68,7 @@ Tests:
 
 ## Account
 
-Demo accounts over the kit's sessions: sign-in creates a demo user, rename, sign-out, typed `Unauthorized`, the sign-in rate limit, the cleanup of expired sessions and their demo users (on sign-in and on the kit's cron), the sign-in form model, and the private account reads.
+Demo accounts over the kit's sessions: sign-in creates a demo user, rename, sign-out, the theme as `ChoiceTiles`, linking a pretend device by the code it shows (`FormCodeField`, normalised by the server), a plain display page head with an `Avatar`, a `StatusDot` and a strong `Badge`, underline and chip `Tabs`, a `LinkList`, a phone `TabBar`, two `Image` fallbacks, one `Grid` at two container widths, typed `Unauthorized`, the sign-in rate limit, the cleanup of expired sessions and their demo users (on sign-in and on the kit's cron), the sign-in form model, and the private account reads.
 
 Reached by: `/sign-in` and `/account`.
 
@@ -76,6 +76,7 @@ Tests:
 
 - `packages/ui-kit/examples/demo/src/models/account.model.test.ts`
 - `packages/ui-kit/examples/demo/src/server/programs/account.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/account-device.programs.test.ts`
 - `packages/ui-kit/examples/demo/src/server/functions/account.server.test.ts`
 
 ## Plan collaboration and presence
@@ -94,7 +95,7 @@ Tests:
 
 ## Shell and routing
 
-The route table and the shell model: matching and links, navigation as Messages, the client-side sign-in guard, client navigation sections and speculation rules from the demo's routes, page models across a swap, keyed nav and step lists, hydration ids of the demo's init-Command models, and each public page's head, the sitemap and robots.txt.
+The route table and the shell model: matching and links, the `bar` `NavBar` with its brand link, navigation as Messages, the client-side sign-in guard, client navigation sections and speculation rules from the demo's routes, page models across a swap, keyed nav and step lists, hydration ids of the demo's init-Command models, and each public page's head, the sitemap and robots.txt.
 
 Reached by: every page's navigation bar and links.
 

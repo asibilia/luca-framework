@@ -6,7 +6,7 @@ The kit's design tokens are CSS custom properties, and they are a public contrac
 
 `src/ui/styles/tokens.css` (loaded by the kit's `styles.css`) has four blocks, in this order:
 
-1. `:root`: the tokens every scheme shares (radii and fonts).
+1. `:root`: the tokens every scheme shares (radii, fonts, sizes, weights and border widths).
 2. `:root, html[data-theme="dark"]`: `color-scheme: dark` and every color token's dark value. Dark is the default when the system states no preference.
 3. `@media (prefers-color-scheme: light)` with `:root:not([data-theme="dark"])`: `color-scheme: light` and every light value, so a light system setting wins unless the visitor forced dark.
 4. `html[data-theme="light"]`: `color-scheme: light` and every light value, for a visitor who forced light.
@@ -17,7 +17,7 @@ Kit parts follow the scheme: `components.css` reads only tokens, and a transluce
 
 ## Tokens
 
-A color token is every token but `--radius-*` and `--font-*`. For a color token, `Dark` and `Light` hold its two values; any other token has one value, shown in both columns.
+A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `weight` (a font weight), `border-width`, `letter-spacing` or `line-height`. A color token is one whose `Kind` is `color`: it is set in the dark block and both light blocks, and `Dark` and `Light` hold its two values (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block, and has one value, shown in both columns.
 
 | Token | Kind | Dark | Light | Use |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | `--accent-edge` | color | `#0284c7` | `#075985` | The bottom edge of a primary `Button` with `edge` |
 | `--success` | color | `#34d399` | `#047857` | Success tone |
 | `--success-soft` | color | `rgba(52, 211, 153, 0.14)` | `rgba(4, 120, 87, 0.1)` | Success fills |
+| `--success-edge` | color | `#059669` | `#065f46` | The bottom edge of a success `Button` with `edge` |
 | `--warning` | color | `#fbbf24` | `#b45309` | Warning tone |
 | `--warning-soft` | color | `rgba(251, 191, 36, 0.14)` | `rgba(180, 83, 9, 0.1)` | Warning fills |
 | `--danger` | color | `#f87171` | `#b91c1c` | Danger tone and errors |
@@ -54,24 +55,118 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | `--ui-chart-10` | color | `#818cf8` | `#4f46e5` | Chart series `s10` |
 | `--ui-chart-11` | color | `#2dd4bf` | `#0d9488` | Chart series `s11` |
 | `--ui-chart-12` | color | `#e879f9` | `#c026d3` | Chart series `s12` |
+| `--ui-header-eyebrow-color` | color | `var(--accent)` | `var(--accent)` | A `Header` eyebrow's colour |
+| `--ui-avatar-bg` | color | `var(--accent-soft)` | `var(--accent-soft)` | An `Avatar`'s fill |
+| `--ui-avatar-text` | color | `var(--accent)` | `var(--accent)` | An `Avatar`'s letters |
+| `--ui-status-dot-online` | color | `var(--success)` | `var(--success)` | A `StatusDot` with `tone="online"` |
+| `--ui-status-dot-offline` | color | `var(--text-muted)` | `var(--text-muted)` | A `StatusDot` with `tone="offline"` |
+| `--ui-status-dot-warning` | color | `var(--warning)` | `var(--warning)` | A `StatusDot` with `tone="warning"` |
+| `--ui-status-dot-danger` | color | `var(--danger)` | `var(--danger)` | A `StatusDot` with `tone="danger"` |
+| `--ui-badge-strong-bg` | color | `var(--text)` | `var(--text)` | A `strong` `Badge`'s fill |
+| `--ui-badge-strong-text` | color | `var(--bg)` | `var(--bg)` | A `strong` `Badge`'s text |
+| `--ui-tabs-underline-color` | color | `var(--accent)` | `var(--accent)` | The active `underline` tab's line and label |
+| `--ui-tabs-segmented-bg` | color | `var(--bg-surface)` | `var(--bg-surface)` | A `segmented` switch's track |
+| `--ui-tabs-segmented-active-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | A `segmented` switch's chosen side |
+| `--ui-tab-bar-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | A `TabBar`'s fill |
+| `--ui-tab-bar-text` | color | `var(--text-muted)` | `var(--text-muted)` | A `TabBar` item's icon and label |
+| `--ui-tab-bar-active` | color | `var(--accent)` | `var(--accent)` | The active `TabBar` item |
+| `--ui-tab-bar-pill-bg` | color | `var(--accent-soft)` | `var(--accent-soft)` | The active icon's fill in a `pill` `TabBar` |
+| `--ui-link-list-inset-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | An `inset` `LinkList`'s fill |
+| `--ui-image-fallback-bg` | color | `var(--bg-muted)` | `var(--bg-muted)` | A missing picture's panel; an app may set it on its own class to tint one picture's panel |
+| `--ui-image-fallback-text` | color | `var(--text-subtle)` | `var(--text-subtle)` | That panel's label |
 | `--radius-sm` | radius | `6px` | `6px` | Small corners (badges, inputs) |
 | `--radius-md` | radius | `10px` | `10px` | Buttons and cards |
 | `--radius-lg` | radius | `14px` | `14px` | Large panels and dialogs |
 | `--font-sans` | font | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Body text |
 | `--font-mono` | font | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | Code and numbers |
 | `--font-display` | font | `var(--font-sans)` | `var(--font-sans)` | Headings and display text |
+| `--ui-button-height-sm` | size | `auto` | `auto` | Minimum height of a `sm` button |
+| `--ui-button-height-md` | size | `auto` | `auto` | Minimum height of a `md` (default) button |
+| `--ui-button-height-lg` | size | `52px` | `52px` | Minimum height of a `lg` button |
+| `--ui-button-radius-sm` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `sm` button |
+| `--ui-button-radius-md` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `md` button |
+| `--ui-button-radius-lg` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `lg` button |
+| `--ui-button-font-weight-lg` | weight | `700` | `700` | Label weight of a `lg` button |
+| `--ui-input-height` | size | `auto` | `auto` | Minimum height of a text input, `Select` and `NumberField` (not a text area) |
+| `--ui-input-border-width` | border-width | `1px` | `1px` | Border of text inputs and text areas |
+| `--ui-input-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of text inputs and text areas |
+| `--ui-input-font-size` | size | `0.9rem` | `0.9rem` | Text size of text inputs and text areas |
+| `--ui-header-card-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of a `card` `Header` |
+| `--ui-header-card-border-width` | border-width | `1px` | `1px` | Border of a `card` `Header` |
+| `--ui-header-display-size` | size | `1.55rem` | `1.55rem` | Title size of a `display` `Header` |
+| `--ui-header-display-weight` | weight | `650` | `650` | Title weight of a `display` `Header` |
+| `--ui-header-display-tracking` | letter-spacing | `-0.015em` | `-0.015em` | Title tracking of a `display` `Header` |
+| `--ui-header-display-leading` | line-height | `1.25` | `1.25` | Title line height of a `display` `Header` |
+| `--ui-header-lede-size` | size | `0.9rem` | `0.9rem` | Lede (`subtitle`) size of a `display` `Header` |
+| `--ui-header-lede-leading` | line-height | `1.5` | `1.5` | Lede line height of a `display` `Header` |
+| `--ui-header-eyebrow-font` | font | `var(--font-display)` | `var(--font-display)` | A `Header` eyebrow's font |
+| `--ui-header-eyebrow-size` | size | `0.75rem` | `0.75rem` | A `Header` eyebrow's size |
+| `--ui-header-eyebrow-weight` | weight | `700` | `700` | A `Header` eyebrow's weight |
+| `--ui-avatar-size-sm` | size | `36px` | `36px` | A `sm` `Avatar` |
+| `--ui-avatar-size-md` | size | `44px` | `44px` | A `md` (default) `Avatar` |
+| `--ui-avatar-size-lg` | size | `64px` | `64px` | A `lg` `Avatar` |
+| `--ui-avatar-size-xl` | size | `96px` | `96px` | An `xl` `Avatar` |
+| `--ui-avatar-font` | font | `var(--font-display)` | `var(--font-display)` | An `Avatar`'s letters |
+| `--ui-avatar-circle-radius` | radius | `50%` | `50%` | Corners of a `circle` (default) `Avatar` |
+| `--ui-avatar-square-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `square` `Avatar` |
+| `--ui-status-dot-size` | size | `7px` | `7px` | A `StatusDot`'s dot |
+| `--ui-navbar-panel-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of a `panel` (default) `NavBar` |
+| `--ui-tabs-pill-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `pill` (default) tab |
+| `--ui-tabs-underline-width` | border-width | `3px` | `3px` | The active `underline` tab's line |
+| `--ui-tabs-underline-weight` | weight | `700` | `700` | The active `underline` tab's label weight |
+| `--ui-tabs-segmented-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `segmented` switch |
+| `--ui-tabs-chips-radius` | radius | `999px` | `999px` | Corners of a `chips` tab |
+| `--ui-tab-bar-height` | size | `64px` | `64px` | A `TabBar`'s height, above the safe-area inset (its spacer's too) |
+| `--ui-tab-bar-label-size` | size | `0.7rem` | `0.7rem` | A `TabBar` label's size |
+| `--ui-tab-bar-icon-size` | size | `1.4rem` | `1.4rem` | A `TabBar` icon's size |
+| `--ui-link-list-row-height` | size | `52px` | `52px` | Minimum height of a `LinkList` row |
+| `--ui-link-list-inset-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of an `inset` (default) `LinkList` |
+| `--ui-image-fallback-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a missing picture's panel (`Image` `fallback`) |
+| `--ui-image-fallback-font-size` | size | `0.75rem` | `0.75rem` | Its label's size |
+| `--ui-space-xs` | size | `6px` | `6px` | Spacing step `xs` (`Stack` `gap`) |
+| `--ui-space-sm` | size | `10px` | `10px` | Spacing step `sm` (the default `Stack` gap) |
+| `--ui-space-md` | size | `16px` | `16px` | Spacing step `md` |
+| `--ui-space-lg` | size | `24px` | `24px` | Spacing step `lg` |
+| `--ui-space-xl` | size | `32px` | `32px` | Spacing step `xl` |
+| `--ui-stack-basis-sm` | size | `12rem` | `12rem` | A `StackItem` with `basis="sm"` |
+| `--ui-stack-basis-md` | size | `18rem` | `18rem` | A `StackItem` with `basis="md"` |
+| `--ui-stack-basis-lg` | size | `24rem` | `24rem` | A `StackItem` with `basis="lg"` |
+| `--ui-grid-gap` | size | `var(--ui-space-md)` | `var(--ui-space-md)` | A `Grid`'s gap |
+| `--ui-grid-min-column` | size | `14rem` | `14rem` | The narrowest a `Grid` column gets before the grid drops a column |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
 
+## Variants and breakpoints
+
+**Variants.** A visual part picks its look with `variant` (or `size`, `tone`) from a closed union, and each look reads its own tokens, named `--ui-<part>-<variant>-*` (or shared ones such as `--ui-space-*`), all in the table above. So an app retunes a look in `src/theme.css`, not with its own CSS. The part sheets (`fields.css`, `display.css`, `navigation.css`, `layout.css`) hold no color literal and define no token.
+
+**Breakpoints.** Parts lay out by their container's width, not the viewport's, so they fit a phone page, a side panel or a card. Kit CSS has no width `@media` query (only `prefers-*` and `print`), and every `@container` condition uses one of these widths (a test holds both). CSS can't read a token in a container condition, so the breakpoints are fixed names, not tokens:
+
+| Name | Width | Used by |
+| --- | --- | --- |
+| `xs` | `22rem` | `ChoiceTiles`, `FormCodeField`, `stackBelow` |
+| `sm` | `36rem` | `LinkList` (hint beside the label above it), `stackBelow="sm"` |
+| `md` | `48rem` | `stackBelow="md"` |
+| `lg` | `60rem` | `Grid columns="planner"` (one column), `stackBelow="lg"` |
+| `arch` | `65rem` | `Grid columns="arch"` (one column) |
+
+`.ui-page` is a container, and so is a `stackBelow` stack's frame, a `ChoiceTiles` fieldset and a `LinkList`. `Grid` with `2`, `3` or `4` needs no query: it drops columns when they would be narrower than `--ui-grid-min-column`.
+
 ## Button shapes
 
-`Button` and `SubmitButton` (from `/ui`) take three shape props besides `variant`, all optional and off by default:
+`Button`, `SubmitButton` and `LinkButton` (from `/ui`) and `FormSubmit` (from `/view`) take one `variant` (`ButtonVariant`: `'default'`, `'primary'`, `'danger'`, `'ghost'` or `'success'`) and three shape props (`ButtonShape`), all optional and off by default:
 
 - `size`: `'sm'`, `'md'` (the default) or `'lg'`, a 52 px call to action (`.ui-button--lg`).
 - `fullWidth`: the button fills its container's width (`.ui-button--full`).
-- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover.
+- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--success-edge` on `success`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover.
 
 An app gives its primary button its own edge by setting `--accent` and `--accent-edge` in `src/theme.css`, for example a red `--accent: #d7261e` with `--accent-edge: #a51d16`.
+
+Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; their defaults are the kit's look. An app sets them in `src/theme.css` like any token, for example `--ui-button-height-md: 36px; --ui-button-radius-md: 8px; --ui-button-font-weight-lg: 800`. `LinkButton` is a real `<a href>` with the same classes, so a call to action that goes somewhere works with JS off.
+
+Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`. The kit `Form`'s code boxes (`FormCodeField`) and choice tiles (`ChoiceTiles`) read the same border width and radius tokens (`src/ui/styles/fields.css`).
+
+`Header`, `Avatar`, `StatusDot` and the strong `Badge` read `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*` and `--ui-badge-strong-*` (`src/ui/styles/display.css`); for a large page title, `--ui-header-display-size: 2.25rem; --ui-header-display-weight: 900;`.
 
 ## The app's theme: `src/theme.css`
 

@@ -9,13 +9,15 @@ import { renderView } from '../../src/test/view.ts'
 
 const view = renderView({
     view: ControlsView,
-    state: { size: 'small', shape: 'round', power: 5, level: 3 },
+    state: { size: 'small', shape: 'round', power: 5, level: 3, look: 'ember' },
 })
 
 view.choose('combobox', 'Size', 'large')
 view.choose('group', 'Shape', 'Square')
 view.type('slider', 'Power', '8')
 view.type('spinbutton', 'Level', '42')
+view.choose('group', 'Shape', 'No shape')
+view.choose('group', 'Look', 'Frost')
 const afterChanges = [...view.sent]
 
 const slider = view.getByRole('slider', 'Power')

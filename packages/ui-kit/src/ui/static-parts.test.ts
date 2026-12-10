@@ -7,8 +7,13 @@ import { renderHtml } from '../test/index.ts'
 // Plain `bun test` has no Solid preload, so compile the views with the kit's
 // own preload before importing them.
 await import('../test/solid-preload.ts')
-const { StaticPartsView, AllIconsView, ImageVariantsView, ICON_NAMES } =
-    await import('../../testing/static-parts-view.tsx')
+const {
+    StaticPartsView,
+    AllIconsView,
+    ImageVariantsView,
+    ImageFallbackView,
+    ICON_NAMES,
+} = await import('../../testing/static-parts-view.tsx')
 const ui = await import('./index.ts')
 
 const noop = () => {}
@@ -67,14 +72,14 @@ describe('static parts: server markup', () => {
 })
 
 describe('static parts: Icon names', () => {
-    test('draws each of the twelve names as an inline SVG in currentColor', () => {
-        expect(ICON_NAMES).toHaveLength(12)
+    test('draws each of the twenty-three names as an inline SVG in currentColor', () => {
+        expect(ICON_NAMES).toHaveLength(23)
         const html = renderHtml({
             view: AllIconsView,
             state: null,
             send: noop,
         }).html
-        expect(html.match(/<svg\b/g)).toHaveLength(12)
+        expect(html.match(/<svg\b/g)).toHaveLength(23)
         expect(html).toContain('currentColor')
         expect(html).not.toMatch(/<img\b/)
     })
@@ -120,5 +125,58 @@ describe('Image: pixel art and loading', () => {
         expect(doc).toMatch(/'lazy'/)
         expect(doc).toMatch(/'eager'/)
         expect(doc).toMatch(/first screen/)
+    })
+})
+
+describe('Image: fallback', () => {
+    /** Markup with Solid's hydration keys and markers left out. */
+    const bare = (html: string) =>
+        html.replace(/ _hk=[^ >]+/g, '').replace(/<!--[$/]-->/g, '')
+
+    test('without fallback it is exactly the bare <img> it was', () => {
+        const html = bare(
+            renderHtml({ view: StaticPartsView, state: null, send: noop }).html
+        )
+        expect(html).toContain(
+            '<img class="ui-image" src="/art.png" alt="Gear art" width="64" height="32" loading="lazy" decoding="async">'
+        )
+        expect(html).not.toContain('ui-image-frame')
+    })
+
+    const html = bare(
+        renderHtml({ view: ImageFallbackView, state: null, send: noop }).html
+    )
+
+    test('with fallback: a frame sized by a hidden svg, holding the <img> and an aria-hidden label', () => {
+        expect(html).toContain(
+            '<span class="ui-image-frame"><svg class="ui-image-panel" width="96" height="80" viewBox="0 0 96 80" aria-hidden="true"></svg><img class="ui-image" src="/mon.png" alt="Pikachu" width="96" height="80" loading="lazy" decoding="async" data-fallback="Pikachu"><span class="ui-image-fallback" aria-hidden="true">Pikachu</span></span>'
+        )
+    })
+
+    test('with fallback and no src: a sized svg panel named by alt, the label, and no <img>', () => {
+        const frame =
+            /<span class="ui-image-frame ui-image-frame--empty">[^]*?<\/span><\/span>/.exec(
+                html
+            )?.[0] ?? ''
+        expect(frame).toContain(
+            '<svg class="ui-image-panel" width="48" height="40" viewBox="0 0 48 40" role="img" aria-label="No picture yet"></svg>'
+        )
+        expect(frame).toContain(
+            '<span class="ui-image-fallback" aria-hidden="true">Eevee</span>'
+        )
+        expect(frame).not.toContain('<img')
+    })
+
+    test('the frame hides a failed picture and shows the panel; broken images are covered with JS off', async () => {
+        const css = await Bun.file(
+            new URL('./styles/display.css', import.meta.url)
+        ).text()
+        expect(css).toMatch(
+            /\.ui-image-frame\[data-ui-image="failed"\] > \.ui-image \{\s*visibility: hidden;/
+        )
+        expect(css).toMatch(
+            /\.ui-image::after \{[^}]*content: attr\(data-fallback\)/
+        )
+        expect(css).toContain('var(--ui-image-fallback-bg)')
     })
 })

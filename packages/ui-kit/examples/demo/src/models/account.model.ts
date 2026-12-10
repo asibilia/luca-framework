@@ -27,6 +27,9 @@ import {
 import { routeAuth } from '../routes.ts'
 import type {
     Account,
+    DeviceLinked,
+    LinkDeviceError,
+    LinkDeviceInput,
     SetThemeError,
     SetThemeInput,
     SignInError,
@@ -146,6 +149,8 @@ export interface AccountModel {
     readonly theme: FormStatus
     /** The theme the switch shows (a draft until saved). */
     readonly themeChoice: ThemeChoice
+    /** The link-a-device form (`linkDevice`, a code in boxes). */
+    readonly linkDevice: FormStatus
 }
 
 export type AccountMsg =
@@ -175,11 +180,20 @@ export type AccountMsg =
               SetThemeError | UnexpectedQueryError
           >
       }
+    | { readonly _tag: 'LinkDeviceSubmitted'; readonly fields: FormFields }
+    | {
+          readonly _tag: 'LinkDeviceFinished'
+          readonly result: ResultValue<
+              DeviceLinked,
+              LinkDeviceError | UnexpectedQueryError
+          >
+      }
 
 export type AccountCommand =
     | { readonly _tag: 'SubmitRename'; readonly input: UpdateDisplayNameInput }
     | { readonly _tag: 'SubmitSignOut'; readonly next: string }
     | { readonly _tag: 'SubmitTheme'; readonly input: SetThemeInput }
+    | { readonly _tag: 'SubmitLinkDevice'; readonly input: LinkDeviceInput }
     | NavigateCommand
     | ApplyThemeCommand
 
@@ -188,13 +202,22 @@ export const initialAccountModel: AccountModel = {
     signOut: formIdle,
     theme: formIdle,
     themeChoice: 'auto',
+    linkDevice: formIdle,
 }
 
 /** The theme switch's choices, in order. */
 export const THEME_OPTIONS = [
-    { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' },
-    { value: 'auto', label: 'Auto (system)' },
+    {
+        value: 'light',
+        label: 'Light',
+        description: 'Dark text on a light page',
+    },
+    { value: 'dark', label: 'Dark', description: 'Light text on a dark page' },
+    {
+        value: 'auto',
+        label: 'Auto (system)',
+        description: 'Follows your device',
+    },
 ] as const
 
 /** A posted or chosen theme value as a `ThemeChoice` (anything else is `auto`). */
@@ -247,6 +270,22 @@ export function updateAccount(
                 [{ _tag: 'SubmitTheme', input: { theme } }],
             ]
         },
+        LinkDeviceSubmitted: ({ fields }) => {
+            if (model.linkDevice._tag === 'Submitting') return [model, []]
+            return [
+                { ...model, linkDevice: formSubmitting },
+                [
+                    {
+                        _tag: 'SubmitLinkDevice',
+                        input: { code: fields.code ?? '' },
+                    },
+                ],
+            ]
+        },
+        LinkDeviceFinished: ({ result }) => [
+            { ...model, linkDevice: formStatusOf(result) },
+            [],
+        ],
         // The cookie came back on the response; the open page follows now.
         ThemeFinished: ({ result }) => [
             { ...model, theme: formStatusOf(result) },
@@ -260,6 +299,16 @@ export function updateAccount(
 /** Where sign-out goes: the live demo. */
 export function signOutNext(paths: AppPaths): string {
     return hrefFor({ table: paths, route: to.liveDemo() })
+}
+
+/** The account's initial for its `Avatar` (the kit upper-cases it). */
+export function accountInitial(account: Account): string {
+    return account.display_name.slice(0, 1)
+}
+
+/** The `Avatar`'s accessible name. */
+export function accountAvatarLabel(account: Account): string {
+    return `${account.display_name}'s account`
 }
 
 export function memberSinceLabel(account: Account): string {

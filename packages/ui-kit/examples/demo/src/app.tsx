@@ -10,6 +10,7 @@ import {
 
 import { islands } from './islands.ts'
 import {
+    liveDemoHref,
     navItems,
     navMetaView,
     pagePresenceView,
@@ -51,6 +52,8 @@ function Shell() {
         <Page>
             <NavBar
                 brand="Solid 2.0 + Effect 4.2 Spike"
+                brandHref={liveDemoHref(nav().paths)}
+                variant="bar"
                 items={navItems(nav())}
                 meta={
                     <Match on={navMetaView(nav(), agentSurface)}>

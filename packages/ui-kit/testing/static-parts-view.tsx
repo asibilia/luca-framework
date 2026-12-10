@@ -18,6 +18,17 @@ export const ICON_NAMES = [
     'chevron-down',
     'chevron-left',
     'chevron-right',
+    'home',
+    'book',
+    'users',
+    'swap',
+    'calendar',
+    'user',
+    'menu',
+    'settings',
+    'help',
+    'gift',
+    'download',
 ] as const
 
 export function StaticPartsView(_props: {
@@ -73,5 +84,29 @@ export function AllIconsView(_props: {
                 <Icon name={name} />
             ))}
         </div>
+    )
+}
+
+/** `Image` with a `fallback` label: with a picture, and with none. */
+export function ImageFallbackView(_props: {
+    readonly state: null
+    readonly send: (msg: never) => void
+}) {
+    return (
+        <section>
+            <Image
+                src="/mon.png"
+                alt="Pikachu"
+                width={96}
+                height={80}
+                fallback="Pikachu"
+            />
+            <Image
+                alt="No picture yet"
+                width={48}
+                height={40}
+                fallback="Eevee"
+            />
+        </section>
     )
 }

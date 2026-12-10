@@ -1,15 +1,20 @@
 import {
+    Avatar,
     Badge,
     Card,
+    ChoiceTiles,
     Grid,
+    Image,
     Notice,
-    SegmentedControl,
     Spinner,
+    Stack,
     StatTile,
+    StatusDot,
 } from '@alecsibilia/ui-kit/ui'
 import {
     createModel,
     Form,
+    FormCodeField,
     FormField,
     FormSubmit,
     Query,
@@ -20,6 +25,8 @@ import { createAccountCommands } from '../commands/account.commands.ts'
 import { ThemeSwatch } from '../components/theme-swatch.component.tsx'
 import {
     initialAccountModel,
+    accountAvatarLabel,
+    accountInitial,
     memberSinceLabel,
     sessionEndsLabel,
     signOutNext,
@@ -46,6 +53,24 @@ function AccountCard(props: {
             testId="account-card"
             badge={<Badge tone="success">Signed in</Badge>}
         >
+            <Stack direction="row" gap="md" align="center">
+                <Avatar
+                    initial={accountInitial(props.account)}
+                    label={accountAvatarLabel(props.account)}
+                    size="lg"
+                    testId="account-avatar"
+                />
+                <Avatar
+                    initial={accountInitial(props.account)}
+                    label="Your account, small"
+                    size="sm"
+                    variant="square"
+                />
+                <StatusDot tone="online" testId="account-status">
+                    Online now
+                </StatusDot>
+                <Badge tone="strong">Owner</Badge>
+            </Stack>
             <Grid columns={3}>
                 <StatTile
                     label="User"
@@ -112,11 +137,12 @@ function AccountCard(props: {
                     props.send({ _tag: 'ThemeSubmitted', fields })
                 }
             >
-                <SegmentedControl
+                <ChoiceTiles
                     label="Theme"
                     name="theme"
                     value={props.state.themeChoice}
                     options={THEME_OPTIONS}
+                    columns={3}
                     testId="theme-choice"
                     onChange={(value) =>
                         props.send({ _tag: 'ThemeChosen', value })
@@ -127,13 +153,58 @@ function AccountCard(props: {
                 </FormSubmit>
             </Form>
             <ThemeSwatch label="Accent and brand colors" />
+            <Stack direction="row" gap="md" align="center">
+                {/* A picture that is not there: the panel and label, never a broken icon. */}
+                <Image
+                    src="/missing-device-art.png"
+                    alt="Your device"
+                    width={96}
+                    height={72}
+                    fallback="Device"
+                />
+                {/* No picture at all: the panel alone, no request. */}
+                <Image
+                    alt="No picture yet"
+                    width={96}
+                    height={72}
+                    fallback="No picture"
+                />
+            </Stack>
+            <Form
+                mutation={accountMutations.linkDevice}
+                status={props.state.linkDevice}
+                success={<Notice tone="success" title="Device linked" />}
+                errorTitle="That code didn't work"
+                testId="link-device-form"
+                onSubmit={(fields) =>
+                    props.send({ _tag: 'LinkDeviceSubmitted', fields })
+                }
+            >
+                <FormCodeField
+                    name="code"
+                    label="Code on your device"
+                    length={8}
+                    groups={[4, 4]}
+                    hint="Demo: the pretend device shows DEMO-2026."
+                    testId="link-device-code"
+                />
+                <FormSubmit
+                    pendingLabel="Linking..."
+                    variant="success"
+                    testId="link-device-submit"
+                >
+                    Link device
+                </FormSubmit>
+            </Form>
         </Card>
     )
 }
 
 /**
  * Island: the account (protected `account` query) with its rename,
- * sign-out and light/dark/auto theme forms. Without a session (signed out in another tab) the query
+ * sign-out, light/dark/auto theme (`ChoiceTiles`) and link-a-device
+ * (`FormCodeField`) forms, and two `Image` fallbacks (a missing picture,
+ * and none). Without a session (signed out in another tab) the query
  * fails with `Unauthorized` and the kit's default case links to sign-in.
  */
 export default function AccountIsland() {

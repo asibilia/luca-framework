@@ -1,0 +1,272 @@
+/*
+ * Navigation looks: the `bar` NavBar, the Tabs variants and scroll row,
+ * the bottom TabBar and LinkList. Each look reads its `--ui-<part>-*`
+ * tokens (docs/ui-kit-theme.md), so an app retunes it in `src/theme.css`.
+ */
+
+/* ---- NavBar: logo, brand link, bar ---- */
+.ui-navbar-logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+a.ui-navbar-title {
+  text-decoration: none;
+}
+
+.ui-navbar--bar {
+  position: sticky;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: var(--bg);
+  backdrop-filter: none;
+}
+
+/* ---- Tabs ---- */
+.ui-tabs {
+  flex-wrap: wrap;
+}
+
+.ui-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-tab-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+/* One row that scrolls sideways inside itself, in the server's order. */
+.ui-tabs--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.ui-tabs--scroll > .ui-tab {
+  flex: none;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+
+.ui-tabs--underline {
+  gap: 18px;
+  padding-bottom: 0;
+}
+
+.ui-tabs--underline > .ui-tab {
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: var(--ui-tabs-underline-width) solid transparent;
+  border-radius: 0;
+  background: none;
+}
+
+.ui-tabs--underline > .ui-tab--active {
+  color: var(--ui-tabs-underline-color);
+  font-weight: var(--ui-tabs-underline-weight);
+  border-bottom-color: var(--ui-tabs-underline-color);
+}
+
+.ui-tabs--segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--ui-tabs-segmented-radius);
+  background: var(--ui-tabs-segmented-bg);
+}
+
+.ui-tabs--segmented > .ui-tab {
+  justify-content: center;
+  flex: 1 1 0;
+  border: 0;
+  border-radius: calc(var(--ui-tabs-segmented-radius) - 3px);
+  background: none;
+}
+
+.ui-tabs--segmented > .ui-tab--active {
+  color: var(--text);
+  background: var(--ui-tabs-segmented-active-bg);
+}
+
+.ui-tabs--chips {
+  gap: 8px;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ui-tabs--chips > .ui-tab {
+  border: 1px solid var(--border);
+  border-radius: var(--ui-tabs-chips-radius);
+  background: var(--bg-surface);
+}
+
+.ui-tabs--chips > .ui-tab--active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ---- TabBar: fixed to the bottom; its spacer keeps the last content clear ---- */
+.ui-tab-bar-spacer {
+  height: calc(var(--ui-tab-bar-height) + env(safe-area-inset-bottom));
+  flex: none;
+}
+
+.ui-tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  height: calc(var(--ui-tab-bar-height) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ui-tab-bar-bg);
+  border-top: 1px solid var(--border);
+}
+
+.ui-tab-bar-item {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  color: var(--ui-tab-bar-text);
+  text-decoration: none;
+}
+
+.ui-tab-bar-item--active {
+  color: var(--ui-tab-bar-active);
+}
+
+.ui-tab-bar-item .ui-nav-icon {
+  font-size: var(--ui-tab-bar-icon-size);
+}
+
+.ui-tab-bar--pill .ui-tab-bar-item--active .ui-nav-icon {
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--ui-tab-bar-pill-bg);
+}
+
+.ui-tab-bar-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--ui-tab-bar-label-size);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tab-bar-item--active .ui-tab-bar-label {
+  font-weight: 700;
+}
+
+.ui-tab-bar-badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 8px);
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--bg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ui-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* ---- LinkList ---- */
+.ui-link-list {
+  container-type: inline-size;
+}
+
+.ui-link-list-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--ui-link-list-inset-radius);
+  background: var(--ui-link-list-inset-bg);
+  overflow: hidden;
+}
+
+.ui-link-list--plain .ui-link-list-rows {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.ui-link-list-rows > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.ui-link-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--ui-link-list-row-height);
+  padding: 8px 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ui-link-list-row:hover {
+  background: var(--bg-muted);
+}
+
+.ui-link-list-row .ui-nav-icon {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+}
+
+.ui-link-list-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ui-link-list-label {
+  font-weight: 600;
+}
+
+.ui-link-list-hint {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.ui-link-list-chevron {
+  display: inline-flex;
+  color: var(--text-subtle);
+}
+
+/* A wide container (the `md` breakpoint): the hint sits beside the label. */
+@container (min-width: 36rem) {
+  .ui-link-list-text {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
