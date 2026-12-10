@@ -1,23 +1,23 @@
 # Theme: tokens, light and dark
 
-The kit's design tokens are CSS custom properties, and they are a public contract: kit parts and app components read them with `var(--…)`, and an app may override any of them. Every token has a dark and a light value; the page follows the visitor's system setting unless the visitor picks one. Back to the [kit README](../README.md).
+The kit's design tokens are CSS custom properties and a public contract: kit parts and app components read them with `var(--…)`, and an app may override any. Every token has a dark and a light value; the page follows the visitor's system setting unless the visitor picks one. Back to the [kit README](../README.md).
 
 ## Schemes
 
 `src/ui/styles/tokens.css` (loaded by the kit's `styles.css`) has four blocks, in this order:
 
 1. `:root`: the tokens every scheme shares (radii, fonts, sizes, weights and border widths).
-2. `:root, html[data-theme="dark"]`: `color-scheme: dark` and every color token's dark value. Dark is the default when the system states no preference.
+2. `:root, html[data-theme="dark"]`: `color-scheme: dark` and every color token's dark value. Dark is the default when the system has no preference.
 3. `@media (prefers-color-scheme: light)` with `:root:not([data-theme="dark"])`: `color-scheme: light` and every light value, so a light system setting wins unless the visitor forced dark.
 4. `html[data-theme="light"]`: `color-scheme: light` and every light value, for a visitor who forced light.
 
-There is no inline script: the server writes `data-theme` on `html` from the visitor's cookie, so the first paint is already in the right scheme.
+No inline script: the server writes `data-theme` on `html` from the visitor's cookie, so the first paint is in the right scheme.
 
-Kit parts follow the scheme: `components.css` reads only tokens, and a translucent color is a `color-mix(in srgb, var(--token) N%, transparent)` (shadows and overlays mix `black`). So do the form fields, tabs and bottom bar in `workbench.css` (`.ui-input`, `.ui-textarea`, `.ui-tab--active`, `.ui-bottom-bar`): a text field's background is `--bg-input`. The one exception is the code workbench in `workbench.css` (code blocks and the code editor), which stays dark in both schemes and keeps its own color literals.
+Kit parts follow the scheme: `components.css` reads only tokens, and a translucent color is a `color-mix(in srgb, var(--token) N%, transparent)` (shadows and overlays mix `black`). So do `workbench.css`'s form fields, tabs and bottom bar (`.ui-input`, `.ui-textarea`, `.ui-tab--active`, `.ui-bottom-bar`); a text field's background is `--bg-input`. The exception is the code workbench (code blocks, the code editor): dark in both schemes, with its own color literals.
 
 ## Tokens
 
-A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `weight` (a font weight), `border-width`, `letter-spacing` or `line-height`. A color token is one whose `Kind` is `color`: it is set in the dark block and both light blocks, and `Dark` and `Light` hold its two values (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block, and has one value, shown in both columns.
+A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `weight` (a font weight), `border-width`, `letter-spacing` or `line-height`. A `color` token is set in the dark block and both light blocks, with its two values in `Dark` and `Light` (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block; its one value is shown in both columns.
 
 | Token | Kind | Dark | Light | Use |
 | --- | --- | --- | --- | --- |
@@ -98,6 +98,8 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-button-default-bg` | color | `var(--bg-surface)` | `var(--bg-surface)` | A `default` button's fill |
 | `--ui-button-default-text` | color | `var(--text)` | `var(--text)` | Its label |
 | `--ui-button-default-border` | color | `var(--border-strong)` | `var(--border-strong)` | Its border |
+| `--ui-button-default-hover-border` | color | `var(--accent)` | `var(--accent)` | Its hover border |
+| `--ui-button-default-hover-edge` | color | `var(--accent-edge)` | `var(--accent-edge)` | Its hover `edge` |
 | `--ui-button-primary-text` | color | `var(--bg)` | `var(--bg)` | A `primary` button's label |
 | `--ui-button-success-text` | color | `var(--bg)` | `var(--bg)` | A `success` button's label |
 | `--ui-button-danger-text` | color | `var(--danger)` | `var(--danger)` | A `danger` button's label |
@@ -186,7 +188,7 @@ A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` dif
 
 **Variants.** A part's looks read `--ui-<part>-*` tokens from the table above; an app sets those in `src/theme.css` rather than asking for a new prop ([looks](ui-kit-theme-app.md#per-part-looks)).
 
-**Breakpoints.** Parts lay out by their container's width, not the viewport's, so they fit a phone page, a side panel or a card. Kit CSS has no width `@media` query (only `prefers-*` and `print`), and every `@container` condition uses one of these widths (a test holds both). CSS can't read a token in a container condition, so the breakpoints are fixed names, not tokens:
+**Breakpoints.** Parts lay out by their container's width, not the viewport's, to fit a phone, a side panel or a card. Kit CSS has no width `@media` query (only `prefers-*` and `print`), and every `@container` condition uses one of these widths (a test holds both). CSS can't read a token in a container condition, so breakpoints are fixed names:
 
 | Name | Width | Used by |
 | --- | --- | --- |
@@ -196,15 +198,15 @@ A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` dif
 | `lg` | `60rem` | `Grid columns="planner"` (one column), `stackBelow="lg"` |
 | `arch` | `65rem` | `Grid columns="arch"` (one column) |
 
-`.ui-page` is a container, and so is a `stackBelow` stack's frame, a `ChoiceTiles` fieldset, a `LinkList` and a `BarChart`. `Grid` with `2`, `3` or `4` needs no query: it drops columns when they would be narrower than `--ui-grid-min-column` (or its `minColumn` token).
+`.ui-page` is a container, and so is a `stackBelow` stack's frame, a `ChoiceTiles` fieldset, a `LinkList` and a `BarChart`. `Grid` with `2`, `3` or `4` needs no query: it drops columns narrower than `--ui-grid-min-column` (or its `minColumn` token).
 
 ## The app's theme and the visitor's choice
 
-An app sets its token values in `src/theme.css`, imported only by `src/document.tsx`. The visitor's choice is `light`, `dark` or `auto` (follow the system: no `data-theme` on `html`). Each part's tokens, that file, and how the choice is kept (JS off too): [ui-kit-theme-app.md](ui-kit-theme-app.md).
+An app sets its token values in `src/theme.css`, imported only by `src/document.tsx`. The visitor's choice is `light`, `dark` or `auto` (follow the system: no `data-theme` on `html`). Per-part tokens, that file and how the choice is kept (JS off too): [ui-kit-theme-app.md](ui-kit-theme-app.md).
 
 ## Prerendered pages
 
-A prerendered page (`render: "prerender"`) is built with no request, so it has no `data-theme` on `html` and follows only `prefers-color-scheme`, whatever the visitor's cookie says.
+A prerendered page (`render: "prerender"`) is built with no request: it has no `data-theme` on `html` and follows only `prefers-color-scheme`, whatever the cookie says.
 
 ## Testing
 

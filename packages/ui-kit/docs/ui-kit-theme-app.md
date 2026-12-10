@@ -8,7 +8,7 @@ Which tokens each part's looks read, how an app sets its own token values, and h
 
 - `size`: `'sm'`, `'md'` (the default) or `'lg'`, a 52 px call to action (`.ui-button--lg`).
 - `fullWidth`: the button fills its container's width (`.ui-button--full`).
-- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--success-edge` on `success`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover. On `dashed` it is ignored (no class is added): the dashes go all round.
+- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--success-edge` on `success`, `--border-strong` on `default` and `ghost`, `--danger` on `danger`. On hover a `default` button's whole border colours, the edge from `--ui-button-default-hover-edge` and the rest from `--ui-button-default-hover-border`; the other variants keep their edge color. On `dashed` it is ignored (no class is added): the dashes go all round.
 
 `dashed` is a dashed outline for an "add one" row, such as an "Add a BLOCK" `LinkButton` with `fullWidth`. It reads `--ui-button-dashed-border` (the dashes' colour), `--ui-button-dashed-border-width`, `--ui-button-dashed-text` and `--ui-button-dashed-bg`; on hover its dashes and label brighten.
 

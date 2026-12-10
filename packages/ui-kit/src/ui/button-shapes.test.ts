@@ -231,10 +231,8 @@ describe('Button shapes: styles', () => {
         expect(rule('.ui-button--full')).toContain('width: 100%')
     })
 
-    test('the edge is a 3 px bottom border drawn from tokens, kept on hover', () => {
-        const base = rule(
-            '.ui-button--edge,\n.ui-button--edge:hover:not(:disabled)'
-        )
+    test('the edge is a 3 px bottom border drawn from tokens', () => {
+        const base = rule('.ui-button--edge')
         expect(base).toContain('border-bottom-width: 3px')
         expect(base).toContain('var(--border-strong)')
         expect(
@@ -296,6 +294,47 @@ describe('the default variant: tokens', () => {
         )
         expect(
             tokens.match(/--ui-button-default-bg: var\(--bg-surface\);/g)
+        ).toHaveLength(3)
+    })
+
+    test('its hover border reads --ui-button-default-hover-border', () => {
+        expect(rule('.ui-button:hover:not(:disabled)')).toContain(
+            'border-color: var(--ui-button-default-hover-border)'
+        )
+    })
+
+    test('an edge button colours its bottom edge on hover from --ui-button-default-hover-edge', () => {
+        expect(rule('.ui-button--edge')).toContain(
+            'border-bottom-color: var(--border-strong)'
+        )
+        expect(rule('.ui-button--edge:hover:not(:disabled)')).toContain(
+            'border-bottom-color: var(--ui-button-default-hover-edge)'
+        )
+    })
+
+    test('a ghost edge keeps its grey bottom edge on hover, as before', () => {
+        expect(
+            rule(
+                '.ui-button--ghost.ui-button--edge,\n.ui-button--ghost.ui-button--edge:hover:not(:disabled)'
+            )
+        ).toContain('border-bottom-color: var(--border-strong)')
+        expect(rule('.ui-button--ghost:hover:not(:disabled)')).toContain(
+            'border-color: var(--border)'
+        )
+    })
+
+    test("both hover tokens are set in all three scheme blocks, defaulting to today's accent", () => {
+        const tokens = readFileSync(
+            join(import.meta.dir, 'styles', 'tokens.css'),
+            'utf8'
+        )
+        expect(
+            tokens.match(/--ui-button-default-hover-border: var\(--accent\);/g)
+        ).toHaveLength(3)
+        expect(
+            tokens.match(
+                /--ui-button-default-hover-edge: var\(--accent-edge\);/g
+            )
         ).toHaveLength(3)
     })
 })
