@@ -169,6 +169,7 @@ export {
     formIdle,
     FORM_UNEXPECTED_MESSAGE,
     formMessageOf,
+    formErrorTagOf,
     formStatusOf,
     formSubmitting,
     isFormPending,

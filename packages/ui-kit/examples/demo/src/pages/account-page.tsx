@@ -1,13 +1,19 @@
 import {
     Avatar,
     BarChart,
+    Bleed,
     Card,
+    ChoiceTiles,
+    Disclosure,
     Grid,
     Header,
+    Icon,
     Link,
     LinkButton,
     LinkList,
+    Notice,
     Popover,
+    SegmentedControl,
     StatusDot,
     Stack,
     StackItem,
@@ -45,9 +51,13 @@ type AccountRoute = Extract<Route, { readonly _tag: 'Account' }>
  * Below the island: count chips (one unlinked, its count 0), a `warning`
  * `Card` with a `dashed` `LinkButton`, a `plain` `Link` row with an icon
  * `Popover`, `stat` bars, a `LinkList` of more
- * pages, one `Grid` at two container widths, a `Grid` with a small
- * `minColumn`, and a phone-style `TabBar` (plain links, fixed to the
- * bottom, with its own spacer).
+ * pages (one row with a badge, one with no chevron), one `Grid` at two
+ * container widths, a `Grid` with a small `minColumn`, and a phone-style
+ * `TabBar` (plain links, fixed to the bottom, with its own spacer). A
+ * `muted` `Card` shows `Text`'s sizes and status variants, a quiet
+ * `danger` `Notice` with an icon, a `Disclosure`, a `track`
+ * `SegmentedControl` and `ChoiceTiles` with a full-width tile; a `Bleed`
+ * notice reaches the page column's edges.
  */
 export default function AccountPage(
     props: PageProps<AccountRoute, AppPaths, RouteMsg>
@@ -85,6 +95,7 @@ export default function AccountPage(
                         fullWidth
                         testId="add-device"
                     >
+                        <Icon name="plus" />
                         Add a device
                     </LinkButton>
                 </Stack>
@@ -109,10 +120,77 @@ export default function AccountPage(
                         </Stack>
                     </Link>
                 </StackItem>
-                <Popover label="Options for Lyra" trigger={{ icon: 'menu' }}>
+                <Popover
+                    label="Options for Lyra"
+                    trigger={{ icon: 'more-vertical' }}
+                >
                     <Text>Trade, or hide Lyra.</Text>
                 </Popover>
             </Stack>
+            <Card
+                tone="muted"
+                title="Got a device of your own?"
+                testId="parts-card"
+            >
+                <Stack gap="sm">
+                    <Text size="lg" variant="strong">
+                        Lyra's binder
+                    </Text>
+                    <Text size="sm" variant="muted">
+                        Friend code, tap to copy
+                    </Text>
+                    <Text size="xs" variant="mono">
+                        1234-5678-9012
+                    </Text>
+                    <Text variant="danger">Invite expired</Text>
+                    <Text variant="warning">An update is waiting</Text>
+                    <Text variant="success">Saved</Text>
+                    <Notice
+                        tone="danger"
+                        announce="none"
+                        icon="warning"
+                        title="Mighty Pokemon"
+                        description="It can't be traded."
+                    />
+                    <Disclosure summary="What changed?">
+                        <Text>New tokens for every part's look.</Text>
+                    </Disclosure>
+                    <SegmentedControl
+                        label="Balance"
+                        name="balance"
+                        value="easy"
+                        variant="track"
+                        options={[
+                            { value: 'easy', label: 'Easy' },
+                            { value: 'normal', label: 'Normal' },
+                            { value: 'hard', label: 'Hard' },
+                        ]}
+                    />
+                    <ChoiceTiles
+                        label="Daily vote"
+                        name="vote"
+                        value={undefined}
+                        optional="Optional"
+                        options={[
+                            { value: 'red', label: 'Red' },
+                            { value: 'blue', label: 'Blue' },
+                            {
+                                value: 'none',
+                                label: 'None of these',
+                                span: 'full',
+                            },
+                        ]}
+                    />
+                </Stack>
+            </Card>
+            <Bleed>
+                <Notice
+                    tone="info"
+                    icon="info"
+                    title="Edge to edge"
+                    description="A Bleed reaches the page column's edges."
+                />
+            </Bleed>
             <Card title="Base stats">
                 <BarChart variant="stat" max={255} items={demoStatBars()} />
             </Card>

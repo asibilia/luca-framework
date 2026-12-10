@@ -114,8 +114,10 @@ describe('workbench.css: the form fields, tabs and bottom bar follow the scheme'
         expect(rules('.ui-tab--active')).toContain(
             'color-mix(in srgb, var(--accent) 35%, transparent)'
         )
-        expect(rules('.ui-bottom-bar')).toContain(
-            'color-mix(in srgb, var(--bg-elevated) 94%, transparent)'
+        // The bottom bar's fill is a token (#973); its default is the mix.
+        expect(rules('.ui-bottom-bar')).toContain('var(--ui-bottom-bar-bg)')
+        expect(read('src/ui/styles/text-form-tokens.css')).toContain(
+            '--ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);'
         )
     })
 

@@ -49,6 +49,10 @@ export function FormTextArea(props: {
     /** Prefilled value when the form has nothing typed. */
     readonly initial?: string
     readonly placeholder?: string
+    /** Keeps the label for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly testId?: string
 }): SolidElement {
     const field = bind('FormTextArea', props.name, () => props.initial)
@@ -60,6 +64,8 @@ export function FormTextArea(props: {
             for={field.id}
             hint={props.hint}
             error={field.error()}
+            hideLabel={props.hideLabel}
+            optional={props.optional}
         >
             <textarea
                 class="ui-textarea"
@@ -147,6 +153,10 @@ export function FormCodeField(props: {
     /** Which keyboard a phone shows (`text`, the default, or `numeric` for digits). */
     readonly inputMode?: TextInputMode
     readonly required?: boolean
+    /** Keeps the label for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly testId?: string
 }): SolidElement {
     const field = bind('FormCodeField', props.name, () => undefined)
@@ -158,6 +168,8 @@ export function FormCodeField(props: {
             for={field.id}
             hint={props.hint}
             error={field.error()}
+            hideLabel={props.hideLabel}
+            optional={props.optional}
         >
             <div class="ui-code-field">
                 <div class="ui-code-field-boxes" aria-hidden="true">
@@ -217,6 +229,10 @@ export function FormChoiceTiles(props: {
     /** The tile checked when the form has nothing posted. */
     readonly initial?: string
     readonly required?: boolean
+    /** Keeps the label for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly testId?: string
 }): SolidElement {
     const field = bind('FormChoiceTiles', props.name, () => props.initial)
@@ -228,6 +244,8 @@ export function FormChoiceTiles(props: {
             options={props.options}
             media={props.media}
             columns={props.columns}
+            hideLabel={props.hideLabel}
+            optional={props.optional}
             required={props.required}
             error={field.error()}
             testId={props.testId}
@@ -237,7 +255,7 @@ export function FormChoiceTiles(props: {
 
 /**
  * `SegmentedControl` bound to the enclosing `<Form>`, with its
- * `asideOptions`: the checked value is a no-JS post's value (else
+ * `asideOptions` and `variant`: the checked value is a no-JS post's value (else
  * `initial`), and the field's error shows under it.
  */
 export function FormSegmentedControl(props: {
@@ -245,7 +263,13 @@ export function FormSegmentedControl(props: {
     readonly label: string
     readonly options: readonly ChoiceOption[]
     readonly asideOptions?: readonly ChoiceOption[]
+    /** `chips` (the default) or one `track` with a thumb on the choice. */
+    readonly variant?: 'chips' | 'track'
     readonly initial?: string
+    /** Keeps the label for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly testId?: string
 }): SolidElement {
     const field = bind('FormSegmentedControl', props.name, () => props.initial)
@@ -262,6 +286,9 @@ export function FormSegmentedControl(props: {
                 value={field.value()}
                 options={props.options}
                 asideOptions={props.asideOptions}
+                variant={props.variant}
+                hideLabel={props.hideLabel}
+                optional={props.optional}
                 testId={props.testId}
             />
             {field.error() === undefined ? null : (

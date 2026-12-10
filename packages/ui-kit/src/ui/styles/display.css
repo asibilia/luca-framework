@@ -17,8 +17,14 @@
   align-items: center;
   gap: 4px;
   align-self: flex-start;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  min-height: var(--ui-header-back-height);
+  padding-inline: var(--ui-header-back-padding-inline);
+  background: var(--ui-header-back-bg);
+  border: var(--ui-header-back-border-width) solid var(--ui-header-back-border);
+  border-radius: var(--ui-header-back-radius);
+  color: var(--ui-header-back-text);
+  font-size: var(--ui-header-back-font-size);
+  font-weight: var(--ui-header-back-font-weight);
   text-decoration: none;
 }
 
@@ -31,7 +37,7 @@
   font-family: var(--ui-header-eyebrow-font);
   font-size: var(--ui-header-eyebrow-size);
   font-weight: var(--ui-header-eyebrow-weight);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--ui-header-eyebrow-tracking);
   text-transform: uppercase;
   color: var(--ui-header-eyebrow-color);
 }
@@ -72,10 +78,10 @@
 }
 
 
-.ui-avatar--sm { width: var(--ui-avatar-size-sm); height: var(--ui-avatar-size-sm); font-size: 0.85rem; }
-.ui-avatar--md { font-size: 1rem; }
-.ui-avatar--lg { width: var(--ui-avatar-size-lg); height: var(--ui-avatar-size-lg); font-size: 1.5rem; }
-.ui-avatar--xl { width: var(--ui-avatar-size-xl); height: var(--ui-avatar-size-xl); font-size: 2.25rem; }
+.ui-avatar--sm { width: var(--ui-avatar-size-sm); height: var(--ui-avatar-size-sm); font-size: var(--ui-avatar-font-size-sm); }
+.ui-avatar--md { font-size: var(--ui-avatar-font-size-md); }
+.ui-avatar--lg { width: var(--ui-avatar-size-lg); height: var(--ui-avatar-size-lg); font-size: var(--ui-avatar-font-size-lg); }
+.ui-avatar--xl { width: var(--ui-avatar-size-xl); height: var(--ui-avatar-size-xl); font-size: var(--ui-avatar-font-size-xl); }
 
 a.ui-avatar:focus-visible {
   outline: 2px solid var(--accent);
@@ -88,7 +94,12 @@ a.ui-avatar:focus-visible {
   align-items: center;
   gap: 6px;
   font-size: 0.85rem;
+  font-weight: var(--ui-status-dot-text-weight);
   color: var(--text-muted);
+}
+
+.ui-status-dot--online {
+  color: var(--ui-status-dot-online-text);
 }
 
 .ui-status-dot-mark {
@@ -102,6 +113,26 @@ a.ui-avatar:focus-visible {
 .ui-status-dot--online .ui-status-dot-mark { background: var(--ui-status-dot-online); }
 .ui-status-dot--warning .ui-status-dot-mark { background: var(--ui-status-dot-warning); }
 .ui-status-dot--danger .ui-status-dot-mark { background: var(--ui-status-dot-danger); }
+
+/* ---- Notice: an icon before the title, and each tone's words ---- */
+.ui-notice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ui-notice-head > .ui-icon {
+  font-size: 1.1em;
+}
+
+.ui-notice--info .ui-notice-title { color: var(--ui-notice-info-title); }
+.ui-notice--info .ui-notice-text { color: var(--ui-notice-info-text); }
+.ui-notice--success .ui-notice-title { color: var(--ui-notice-success-title); }
+.ui-notice--success .ui-notice-text { color: var(--ui-notice-success-text); }
+.ui-notice--warning .ui-notice-title { color: var(--ui-notice-warning-title); }
+.ui-notice--warning .ui-notice-text { color: var(--ui-notice-warning-text); }
+.ui-notice--danger .ui-notice-title { color: var(--ui-notice-danger-title); }
+.ui-notice--danger .ui-notice-text { color: var(--ui-notice-danger-text); }
 
 /* ---- Badge: strong ---- */
 .ui-badge--strong {
@@ -168,8 +199,10 @@ a.ui-avatar:focus-visible {
 /*
  * With JS off: a broken `<img>` gets pseudo-elements (a loaded one never
  * does), so Chromium and Firefox draw the panel and label over the broken
- * icon and alt text. WebKit draws no pseudo-elements on an image and shows
- * its own broken image until the client marks the frame.
+ * icon and alt text. Chromium paints its broken-image icon in the image's
+ * top-left corner, under the panel: a rounded panel left that corner
+ * showing, so this panel is square. WebKit draws no pseudo-elements
+ * on an image; it draws nothing there until the client marks the frame.
  */
 .ui-image-frame > .ui-image {
   position: absolute;
@@ -183,7 +216,7 @@ a.ui-avatar:focus-visible {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: var(--ui-image-fallback-radius);
+  border-radius: 0;
   background: var(--ui-image-fallback-bg);
 }
 
@@ -206,7 +239,7 @@ a.ui-avatar:focus-visible {
 .ui-bar-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--ui-bar-row-gap);
   container-type: inline-size;
 }
 
@@ -215,7 +248,7 @@ a.ui-avatar:focus-visible {
   grid-template-columns: var(--ui-bar-label-width) minmax(0, 1fr) 74px;
   align-items: center;
   gap: 10px;
-  font-size: 0.83rem;
+  font-size: var(--ui-bar-text-size);
 }
 
 .ui-bar-track {
@@ -223,7 +256,7 @@ a.ui-avatar:focus-visible {
   width: 100%;
   height: var(--ui-bar-height);
   background: var(--ui-bar-track);
-  border-radius: 999px;
+  border-radius: var(--ui-bar-fill-radius);
   overflow: hidden;
 }
 
@@ -234,8 +267,8 @@ a.ui-avatar:focus-visible {
 
 .ui-bar-value {
   text-align: right;
-  font-family: var(--font-mono);
-  color: var(--text-muted);
+  font-family: var(--ui-bar-value-font);
+  color: var(--ui-bar-value-color);
 }
 
 /*

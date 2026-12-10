@@ -12,7 +12,7 @@ The demo app, [`packages/ui-kit/examples/demo`](examples/demo/README.md), uses m
 | [ui-kit-structure.md](docs/ui-kit-structure.md) | Packages and subpaths, the layer-first app layout, the import matrix, lint checks, `snake_case` |
 | [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md) | Presence, live cursors and collaborative docs on Durable Objects |
 | [ui-kit-page-transitions.md](docs/ui-kit-page-transitions.md) | View transitions, speculation rules and client navigation by named section |
-| [ui-kit-theme.md](docs/ui-kit-theme.md) | Theme tokens, light and dark |
+| [ui-kit-theme.md](docs/ui-kit-theme.md) | Theme tokens, light and dark ([parts](docs/ui-kit-theme-parts.md), [forms](docs/ui-kit-theme-forms.md)) |
 | [ui-kit-testing.md](docs/ui-kit-testing.md) | Testing models, programs, live rooms and views (`renderHtml`, view probes) |
 | [ui-kit-publishing.md](docs/ui-kit-publishing.md) | How the kit and its lint plugin publish to npm |
 
@@ -69,7 +69,7 @@ No bare import: every import names its layer. Each subpath is one folder, `src/<
 
 | Subpath | Runs in | Holds |
 | --- | --- | --- |
-| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `uploadFile`, `writeClipboard`, `focus`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `applyTheme`, `ThemeChoice`, `themeOfCookieHeader`, `defineResources`, `defineSecurity`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `stackMarks`, `linePath`, `polarPoint`, `polygonPath`), kit errors' plain shapes |
+| `/logic` | everywhere (no Solid, Effect or DOM) | Model parts: `matchTag`, `Result`, query and mutation registries, kit Commands (`refetch`, `navigate`, `readFile`, `uploadFile`, `writeClipboard`, `focus`, ...), subscriptions as data (`every`, `channel`, `presence`, `roomSaved`, `fileDrop`), `DroppedFile`, `listen`, the route table (`RouteTable`, `lazyPage`, `searchParam`, `hrefFor`), island and page model definitions (`defineIslands`, `definePageModel`), browser tasks (`defineBrowserTasks`, `runTask`, `task`, `TaskUnavailable`), head and SEO data, form state, `rebaseDraft`, agent actions, `applyTheme`, `ThemeChoice`, `themeOfCookieHeader`, `defineResources`, `defineSecurity`, chart geometry (`linearScale`, `bandScale`, `niceTicks`, `linePath`, ...), kit errors' plain shapes |
 | `/view` | server and browser (Solid) | `createModel`, `usePageModel`, `<Query>`, `<Island>`, `<Match>`, `<Form>` (`FormField`, `FormTextArea`, `FormCodeField`, `FormChoiceTiles`, `FormSegmentedControl`, `FormSubmit`), `<Head>`, `<AppScope>`, `<PageNavigation>`, `<PageBoundary>`, `createRoutePages`, `For` |
 | `/ui`, `/ui/jsx-runtime`, `/ui/styles.css` | server and browser | The closed component set (layout, text, controls, lists, feedback, navigation, `<CursorSurface>`): `Button`, `LinkButton`, `ChoiceTiles`, `Avatar`, `StatusDot`, `TabBar`, `LinkList`, `Image` (`fallback`), `StackItem`... |
 | `/ui/html`, `/ui/html/jsx-runtime` | server and browser (types only) | The JSX source for app components in `src/components/`: real HTML and SVG intrinsic elements, no `style` prop |
@@ -215,7 +215,7 @@ export default createWorker({ app: serverApp, render: handleRequest })
 
 An app with Durable Objects also exports their classes from `worker/objects.ts` (re-exported by `worker/index.ts`) and routes their sockets with `live` (`worker/live.ts`; see [ui-kit-live-rooms.md](docs/ui-kit-live-rooms.md)).
 
-**Security table (optional)** (`src/security.ts`): `defineSecurity({ cspHosts, wasm, blobWorkers, prerenderedInlineStyles })` from `/logic`, passed to `defineServerApp({ security })` and read by `ui-kit prerender`. `cspHosts` adds exact `https://` origins per list (`script`, `connect`, `img`, `style`, `font`, `frame`); `wasm`, `blobWorkers` and `prerenderedInlineStyles` opt into WASM, `blob:` workers, and prerendered inline styles (default `false`; SSR stays strict). In full: [ui-kit-server.md](docs/ui-kit-server.md#security-table).
+**Security table (optional)** (`src/security.ts`): `defineSecurity({ cspHosts, wasm, blobWorkers, prerenderedInlineStyles })` from `/logic`, passed to `defineServerApp({ security })` and read by `ui-kit prerender`. `cspHosts` adds exact `https://` origins per list (`script`, `connect`, `img`, `style`, `font`, `frame`); the flags opt in (default `false`; SSR stays strict). In full: [ui-kit-server.md](docs/ui-kit-server.md#security-table).
 
 **8. Vite and Alchemy.**
 
@@ -255,7 +255,7 @@ With `schema: 'app'` the app owns `sessions` and the kit applies no migration. A
 
 - `vite dev` serves the app with local D1, R2, rate limits and Durable Objects (migrated on first use); `.ui-kit/` stays out of git.
 - `ui-kit prerender` renders `render: "prerender"` pages into `dist/client` and writes `_headers` (CSP hashes and the `src/security.ts` options, immutable assets); `ui-kit seo-files` writes `sitemap.xml` and `robots.txt` from the route table and `src/sitemap-sources.ts`.
-- `ui-kit preview [--port N]` runs the built Worker on local workerd.
+- `ui-kit preview [--port N] [--media-origin O]` runs the built Worker on workerd; `--media-origin` serves [local pictures](docs/ui-kit-server.md#local-pictures-on-a-preview).
 - `UI_KIT_D1_FILE_<binding>` (`UI_KIT_D1_FILE_DB`), only for `vite dev` and `ui-kit preview`: a sqlite file's absolute path (Durable Objects too; never in a deploy). No migrations run; the sessions D1 needs a `sessions` table. Its owner sets `PRAGMA journal_mode = WAL`.
 - `ui-kit measure-cpu [path] [count]` (warm, against `preview`) or `--cold [runs] [path]` measures CPU per request; `ui-kit check` runs the whole-graph checks.
 - `ui-kit feature <name>` lists a feature's files across the layers; `--add` scaffolds one and wires it in; `--remove` is a dry run of deleting it, `--remove --yes` does it ([ui-kit-structure.md](docs/ui-kit-structure.md)).

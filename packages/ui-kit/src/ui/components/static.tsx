@@ -77,8 +77,9 @@ export type ImageProps = ImageBase &
  * `<img>` sits in a frame (`.ui-image-frame`), and a missing picture draws
  * as a panel of the image's own size with the label (`--ui-image-fallback-*`
  * tokens), never a broken-image icon. With JS off, CSS draws the panel over
- * a broken `<img>` in Chromium and Firefox; WebKit shows its own broken
- * image there until the island client marks the frame failed. The frame is
+ * a broken `<img>` in Chromium and Firefox (square-cornered, so it covers
+ * Chromium's icon in the corner); WebKit draws nothing there until the
+ * island client marks the frame failed. The frame is
  * sized by an `<svg>` of the image's `width` and `height` (a broken `<img>`
  * sizes differently per engine); with no `src` that panel is all that is
  * drawn (no request), named by `alt`. Without `fallback` the markup is a
@@ -162,6 +163,9 @@ const ICON_PATHS = {
     help: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',
     gift: 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
     download: 'M12 4v12M7 11l5 5 5-5M4 16v4h16v-4',
+    plus: 'M12 5v14M5 12h14',
+    minus: 'M5 12h14',
+    'more-vertical': 'M12 5h.01M12 12h.01M12 19h.01',
 } as const
 
 /** The names of the kit's interface icons. */

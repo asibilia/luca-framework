@@ -104,6 +104,7 @@
   margin: 0;
   padding: 10px 0;
   overflow-x: auto;
+  scrollbar-width: var(--ui-scrollbar-width);
   font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 20px;
@@ -197,19 +198,19 @@
 
 .ui-bottom-bar {
   position: sticky;
-  bottom: 12px;
+  bottom: var(--ui-bottom-bar-offset);
   z-index: 35;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
-  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+  padding: var(--ui-bottom-bar-padding);
+  background: var(--ui-bottom-bar-bg);
   backdrop-filter: blur(10px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px color-mix(in srgb, black 45%, transparent);
+  border: 1px solid var(--ui-bottom-bar-border);
+  border-radius: var(--ui-bottom-bar-radius);
+  box-shadow: var(--ui-bottom-bar-shadow);
 }
 
 .ui-bottom-bar-group {
@@ -241,20 +242,28 @@
 }
 
 .ui-field-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--ui-field-label-size);
+  font-weight: var(--ui-field-label-weight);
+  color: var(--ui-field-label-color);
+  text-transform: var(--ui-field-label-transform);
+  letter-spacing: var(--ui-field-label-tracking);
+}
+
+/* The app's word for an optional field: quieter, in the label's case. */
+.ui-field-optional {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-subtle);
 }
 
 .ui-textarea {
   width: 100%;
   min-height: 84px;
   resize: vertical;
-  padding: 9px 11px;
+  padding: 9px var(--ui-input-padding-inline);
   border-radius: var(--ui-input-radius);
-  border: var(--ui-input-border-width) solid var(--border-strong);
+  border: var(--ui-input-border-width) solid var(--ui-input-border-color);
   background: var(--bg-input);
   color: var(--text);
   font-family: var(--font-sans);
@@ -291,8 +300,10 @@
 
 /* ---- Links, tabs, forms (round 4): these read tokens and follow the scheme ---- */
 .ui-link {
-  color: var(--accent);
-  text-decoration: underline;
+  color: var(--ui-link-color);
+  font-size: var(--ui-link-size);
+  font-weight: var(--ui-link-weight);
+  text-decoration: var(--ui-link-decoration);
   text-underline-offset: 2px;
 }
 
@@ -370,9 +381,9 @@
 .ui-input {
   width: 100%;
   min-height: var(--ui-input-height);
-  padding: 8px 11px;
+  padding: 8px var(--ui-input-padding-inline);
   border-radius: var(--ui-input-radius);
-  border: var(--ui-input-border-width) solid var(--border-strong);
+  border: var(--ui-input-border-width) solid var(--ui-input-border-color);
   background: var(--bg-input);
   color: var(--text);
   font-family: var(--font-sans);
@@ -440,7 +451,7 @@
 .ui-field-error {
   margin: 0;
   font-size: 0.8rem;
-  color: #fca5a5;
+  color: var(--ui-field-error-color);
 }
 
 /* ---- FileInput, DropZone ---- */

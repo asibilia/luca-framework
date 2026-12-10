@@ -106,6 +106,12 @@ A player's file stays in the browser unless the app uploads it. `uploadFile({ fi
 
 workerd can't open a file another process owns, so the tooling answers that binding's queries: `vite dev` in its own process, `ui-kit preview` from a server on 127.0.0.1. Preview runs the built Worker through a generated entry that gives its `fetch` and `scheduled`, and every Durable Object class, the file; `vite dev`'s Durable Object Worker does the same. The kit's runtime never reads it.
 
+## Local pictures on a preview
+
+`ui-kit preview` runs the production build under the production CSP, and `defineSecurity` takes only `https://` hosts, so a local media server (`http://127.0.0.1:5179`) can't be an `img` host. `ui-kit preview --media-origin http://127.0.0.1:5179` serves it from the preview's own origin instead: a `GET` or `HEAD` to `/_preview-media/<path>` is fetched from `<origin>/<path>` (the query kept, no cookie sent, `no-store`), so `img-src 'self'` allows it and the CSP is unchanged. The origin must be `http:` or `https:` on this machine (`127.0.0.1`, `localhost` or `[::1]`); anything else is refused. The app reads the path from the `UI_KIT_PREVIEW_MEDIA` var (`/_preview-media/`) and builds its picture URLs on it while the var is set.
+
+Only `ui-kit preview` does this, in the entry it generates beside `.ui-kit/wrangler.json`: the built Worker, `_headers`, `prerender` and every deploy never see the path, the origin or the var.
+
 ## Hosting and costs
 
 Measured in the spike on local workerd (not the edge: estimates against the budget, not bills). Re-measure with `ui-kit measure-cpu`.

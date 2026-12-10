@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 
 import * as check from './check.ts'
-import { themeFileProblems } from './theme-check.ts'
+import { THEME_GUIDES, themeFileProblems } from './theme-check.ts'
 
 /**
  * `themeProblems`: what an app's `src/theme.css` may hold (custom
@@ -153,16 +153,21 @@ describe('componentCssProblems', () => {
 })
 
 describe('themeFileProblems: the kit tokens', () => {
-    it('accepts every token in the theme guide table in an app src/theme.css, the part tokens too', () => {
-        const guide = readFileSync(
-            join(import.meta.dir, '..', '..', 'docs', 'ui-kit-theme.md'),
-            'utf8'
-        )
-        const tokens = [...guide.matchAll(/^\| `(--[a-z0-9-]+)` \|/gm)].map(
-            (m) => m[1] ?? ''
-        )
+    it("accepts every token in the theme guides' tables in an app src/theme.css, the part and form tokens too", () => {
+        const tokens = THEME_GUIDES.flatMap((name) => {
+            const guide = readFileSync(
+                join(import.meta.dir, '..', '..', 'docs', name),
+                'utf8'
+            )
+            return [...guide.matchAll(/^\| `(--[a-z0-9-]+)` \|/gm)].map(
+                (m) => m[1] ?? ''
+            )
+        })
         expect(tokens).toEqual(
             expect.arrayContaining([
+                '--ui-notice-info-bg',
+                '--ui-field-label-color',
+                '--ui-card-muted-bg',
                 '--success-edge',
                 '--ui-button-height-md',
                 '--ui-button-radius-lg',

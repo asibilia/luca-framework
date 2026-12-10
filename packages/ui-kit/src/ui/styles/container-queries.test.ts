@@ -18,7 +18,7 @@ const sheets = readdirSync(STYLES)
     }))
 
 /** The named container breakpoints (the theme guide's "Breakpoints" table). */
-const BREAKPOINTS = ['22rem', '36rem', '48rem', '60rem', '65rem']
+const BREAKPOINTS = ['20rem', '22rem', '36rem', '48rem', '60rem', '65rem']
 
 describe('parts lay out by their container (#958)', () => {
     test('there are stylesheets to check', () => {
@@ -51,6 +51,15 @@ describe('parts lay out by their container (#958)', () => {
             }
         }
     )
+
+    test('ChoiceTiles drop to one column only below 2xs (20rem), so a phone keeps two (#27)', () => {
+        const fields = sheets.find((s) => s.name === 'fields.css')?.css ?? ''
+        const query =
+            /@container \(max-width: ([0-9.]+rem)\) \{\s*\.ui-choice-tiles-grid,/.exec(
+                fields
+            )
+        expect(query?.[1]).toBe('20rem')
+    })
 
     test('the theme guide lists every breakpoint', () => {
         const guide = readFileSync(GUIDE, 'utf8')

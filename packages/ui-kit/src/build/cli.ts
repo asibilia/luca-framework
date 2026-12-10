@@ -29,7 +29,7 @@ import { PRERENDER_BUILD_ENV } from '../vite/worker-build.ts'
  * - `ui-kit prerender`: the prerender build, then each `render:
  *   "prerender"` page into `dist/client`, and `_headers`;
  * - `ui-kit seo-files`: `dist/client/sitemap.xml` and `robots.txt`;
- * - `ui-kit preview [--port N]`: the built app on local workerd;
+ * - `ui-kit preview [--port N] [--media-origin O]`: the built app on local workerd;
  * - `ui-kit measure-cpu [path] [count] | --cold [runs] [path]`: CPU per
  *   request on local workerd;
  * - `ui-kit check`: the import-graph and migration checks;
@@ -42,7 +42,7 @@ import { PRERENDER_BUILD_ENV } from '../vite/worker-build.ts'
  *   `.claude/agents/`; `--force` replaces a different copy.
  */
 const USAGE =
-    'usage: ui-kit prerender | seo-files | preview [--port N] | measure-cpu [args] | check | feature <name> [--add | --remove [--yes]] | advocate install [--force]'
+    'usage: ui-kit prerender | seo-files | preview [--port N] [--media-origin O] | measure-cpu [args] | check | feature <name> [--add | --remove [--yes]] | advocate install [--force]'
 
 const FEATURE_USAGE = 'usage: ui-kit feature <name> [--add | --remove [--yes]]'
 

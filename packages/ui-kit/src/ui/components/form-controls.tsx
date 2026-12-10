@@ -2,6 +2,7 @@
 
 import { For, Show, type Element as SolidElement } from 'solid-js'
 
+import { FieldLegend } from './field-label.tsx'
 import { clamp, exactNumber, STEP_KEYS } from './step-keys.ts'
 
 /** One choice in a `Select` or `SegmentedControl`. */
@@ -62,6 +63,11 @@ export function Select(props: {
  * `asideOptions` are more values of the same field drawn apart, as chips
  * after the segments ("Haven't used it" beside a five-step scale): the same
  * `name`, so the form posts one of them or a segment.
+ *
+ * `variant` draws the segments as separate `chips` (the default) or as one
+ * `track` whose checked segment is a thumb, read from the `--ui-segmented-*`
+ * tokens. `hideLabel` keeps the legend for screen readers only; `optional`
+ * is the app's word ("Optional") shown after it.
  */
 export function SegmentedControl(props: {
     readonly label: string
@@ -69,6 +75,12 @@ export function SegmentedControl(props: {
     readonly value: string | undefined
     readonly options: readonly ChoiceOption[]
     readonly asideOptions?: readonly ChoiceOption[]
+    /** `chips` (the default) or one `track` with a thumb on the choice. */
+    readonly variant?: 'chips' | 'track'
+    /** Keeps the legend for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field, shown after the label. */
+    readonly optional?: string
     readonly disabled?: boolean
     readonly testId?: string
     /** Names this part for the `focus({ id })` Command. */
@@ -92,21 +104,34 @@ export function SegmentedControl(props: {
             onChange={(e) => props.onChange?.(e.currentTarget.value)}
         />
     )
+    const segments = () => (
+        <For each={props.options} keyed={byValue}>
+            {(option) => (
+                <label class="ui-segmented-option">
+                    {radio(option)}
+                    <span>{option().label}</span>
+                </label>
+            )}
+        </For>
+    )
     return (
         <fieldset
-            class="ui-segmented"
+            class={
+                props.variant === 'track'
+                    ? 'ui-segmented ui-segmented--track'
+                    : 'ui-segmented'
+            }
             disabled={props.disabled}
             data-testid={props.testId}
         >
-            <legend class="ui-field-label">{props.label}</legend>
-            <For each={props.options} keyed={byValue}>
-                {(option) => (
-                    <label class="ui-segmented-option">
-                        {radio(option)}
-                        <span>{option().label}</span>
-                    </label>
-                )}
-            </For>
+            <FieldLegend
+                label={props.label}
+                hideLabel={props.hideLabel}
+                optional={props.optional}
+            />
+            <Show when={props.variant === 'track'} fallback={segments()}>
+                <div class="ui-segmented-track">{segments()}</div>
+            </Show>
             <Show when={props.asideOptions}>
                 {(aside) => (
                     <div class="ui-segmented-aside">

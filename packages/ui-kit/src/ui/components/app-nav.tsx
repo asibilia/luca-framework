@@ -5,6 +5,7 @@ import { For, Show, type Element as SolidElement } from 'solid-js'
 import type { Selection } from './navigation.tsx'
 import { isPlainClick } from './plain-click.ts'
 import { Icon, isIconName, type IconName } from './static.tsx'
+import { Badge, type BadgeTone } from './text.tsx'
 
 import { byId } from '../list-keys.ts'
 
@@ -46,7 +47,7 @@ export interface TabBarItem {
     readonly label: string
     readonly icon: NavIcon
     readonly active: Selection
-    /** A small count or word on the icon ("3"). */
+    /** A small count or word on the icon ("3"); the link is named "label badge" ("Trade 2"). */
     readonly badge?: string
     readonly testId?: string
 }
@@ -83,6 +84,11 @@ export function TabBar<Item extends TabBarItem>(props: {
                         <a
                             href={item().href}
                             data-testid={item().testId}
+                            aria-label={
+                                item().badge
+                                    ? `${item().label} ${item().badge}`
+                                    : undefined
+                            }
                             aria-current={
                                 item().active === 'Active' ? 'page' : undefined
                             }
@@ -120,6 +126,10 @@ export interface LinkListItem {
     readonly icon?: NavIcon
     /** A quieter line under the label (beside it in a wide container). */
     readonly hint?: string
+    /** A `Badge` before the chevron ("Update", tone `danger`). */
+    readonly badge?: { readonly label: string; readonly tone?: BadgeTone }
+    /** `chevron` (the default) or `none`, for a row with nothing after it. */
+    readonly trailing?: 'chevron' | 'none'
     readonly testId?: string
 }
 
@@ -128,7 +138,16 @@ export type LinkListVariant = 'inset' | 'plain'
 
 /**
  * A menu of link rows (a "More" or settings page): each row a real link
- * with an optional icon, its label, an optional hint and a chevron.
+ * with an optional icon, its label, an optional hint, an optional badge
+ * and a chevron (`trailing: 'none'` drops it).
+ *
+ * @example
+ * ```tsx
+ * <LinkList label="More" items={[
+ *   { id: 'game', href: '/game', label: 'Game', badge: { label: 'Update', tone: 'danger' } },
+ *   { id: 'about', href: '/about', label: 'About', trailing: 'none' },
+ * ]} />
+ * ```
  */
 export function LinkList<Item extends LinkListItem>(props: {
     readonly label: string
@@ -170,9 +189,18 @@ export function LinkList<Item extends LinkListItem>(props: {
                                         )}
                                     </Show>
                                 </span>
-                                <span class="ui-link-list-chevron">
-                                    <Icon name="chevron-right" />
-                                </span>
+                                <Show when={item().badge}>
+                                    {(badge) => (
+                                        <Badge tone={badge().tone}>
+                                            {badge().label}
+                                        </Badge>
+                                    )}
+                                </Show>
+                                <Show when={item().trailing !== 'none'}>
+                                    <span class="ui-link-list-chevron">
+                                        <Icon name="chevron-right" />
+                                    </span>
+                                </Show>
                             </a>
                         </li>
                     )}

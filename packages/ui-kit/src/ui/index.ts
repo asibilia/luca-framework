@@ -36,6 +36,7 @@ export {
     Grid,
     Section,
     Card,
+    Bleed,
     Divider,
     Spacer,
     CursorSurface,

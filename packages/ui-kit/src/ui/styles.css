@@ -3,6 +3,7 @@
  * the closed component set. Split by concern for the file size limit.
  */
 @import './styles/tokens.css';
+@import './styles/text-form-tokens.css';
 @import './styles/base.css';
 @import './styles/components.css';
 @import './styles/layout.css';

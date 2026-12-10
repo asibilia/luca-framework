@@ -54,7 +54,7 @@ describe('Tabs', () => {
         const chips = navNamed('Show')
         expect(chips).toMatch(/class="ui-tabs ui-tabs--chips"/)
         expect(chips).toContain(
-            '<a href="?tab=shinies" aria-current="page" class="ui-tab ui-tab--active">shinies<span class="ui-tab-count">2</span></a>'
+            '<a href="?tab=shinies" aria-current="page" aria-label="shinies 2" class="ui-tab ui-tab--active">shinies<span class="ui-tab-count">2</span></a>'
         )
         expect(chips.match(/aria-current="page"/g)).toHaveLength(1)
     })
@@ -64,7 +64,7 @@ describe('an unlinked tab', () => {
     test('is a link-role <a> with no href, aria-disabled, no tabindex, never current', () => {
         const trades = navNamed('Trades')
         expect(trades).toContain(
-            '<a role="link" aria-disabled="true" class="ui-tab ui-tab--unlinked">Wanted<span class="ui-tab-count">0</span></a>'
+            '<a role="link" aria-disabled="true" aria-label="Wanted 0" class="ui-tab ui-tab--unlinked">Wanted<span class="ui-tab-count">0</span></a>'
         )
         expect(trades).not.toContain('tabindex')
         expect(trades.match(/href=/g)).toHaveLength(1)
@@ -75,7 +75,7 @@ describe('an unlinked tab', () => {
 
     test('focusId names the first linked tab, never an unlinked one', () => {
         expect(navNamed('Trades')).toContain(
-            '<a href="?tab=offers" data-focus-id="trades" class="ui-tab">'
+            '<a href="?tab=offers" data-focus-id="trades" aria-label="offers 4" class="ui-tab">'
         )
     })
 })
@@ -213,7 +213,7 @@ describe('TabBar', () => {
         expect(hrefs).toEqual(['/', '/trade', '/more'])
         expect(bar.match(/aria-current="page"/g)).toHaveLength(1)
         expect(bar).toMatch(
-            /href="\/trade" aria-current="page" class="ui-tab-bar-item ui-tab-bar-item--active"><span class="ui-nav-icon" aria-hidden="true"><svg[^]*?<\/svg><\/span><span class="ui-tab-bar-label">Trade<\/span><span class="ui-tab-bar-badge">2<\/span>/
+            /href="\/trade" aria-label="Trade 2" aria-current="page" class="ui-tab-bar-item ui-tab-bar-item--active"><span class="ui-nav-icon" aria-hidden="true"><svg[^]*?<\/svg><\/span><span class="ui-tab-bar-label">Trade<\/span><span class="ui-tab-bar-badge">2<\/span>/
         )
         expect(bar).toContain(
             '<span class="ui-nav-icon" aria-hidden="true"><svg data-testid="own-icon"'

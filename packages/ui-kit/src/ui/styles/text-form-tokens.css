@@ -1,0 +1,180 @@
+/*
+ * Part tokens for text, headings, Notice, Disclosure, the form fields and
+ * the bottom bar (docs/ui-kit-theme-forms.md). The same four blocks as
+ * tokens.css, which holds the palette and every other part's tokens; a
+ * token is declared in one sheet only.
+ */
+:root {
+  /* Text: its size steps and their weights, strong, mono (`Text`). */
+  --ui-text-size-xs: var(--ui-body-size);
+  --ui-text-size-sm: var(--ui-body-size);
+  --ui-text-size-lg: var(--ui-body-size);
+  --ui-text-xs-weight: inherit;
+  --ui-text-sm-weight: inherit;
+  --ui-text-lg-weight: inherit;
+  --ui-text-strong-weight: 600;
+  --ui-text-mono-font: var(--font-mono);
+  /* A level-2 heading (`Heading level={2}`, a `Section` title). */
+  --ui-heading-2-size: 1.15rem;
+  --ui-heading-2-leading: 1.3;
+  --ui-heading-2-weight: 650;
+  /* Notice: its box; each tone's colours are in the scheme blocks. */
+  --ui-notice-padding: 14px 16px;
+  --ui-notice-radius: var(--radius-md);
+  --ui-notice-border-width: 1px;
+  /* Disclosure: its box, its summary and its marker (closed and open). */
+  --ui-disclosure-radius: var(--radius-sm);
+  --ui-disclosure-border-width: 1px;
+  --ui-disclosure-padding-block: 8px;
+  --ui-disclosure-padding-inline: 12px;
+  --ui-disclosure-summary-size: 1em;
+  --ui-disclosure-summary-weight: 600;
+  --ui-disclosure-marker: normal;
+  --ui-disclosure-marker-open: normal;
+  /* A form field's label (`Field`, a fieldset's legend). */
+  --ui-field-label-size: 0.78rem;
+  --ui-field-label-weight: 600;
+  --ui-field-label-transform: uppercase;
+  --ui-field-label-tracking: 0.04em;
+  /* FormCodeField: its font and its boxes. */
+  --ui-code-field-font: var(--font-mono);
+  --ui-code-field-font-size: 1.25rem;
+  --ui-code-field-box-width: 2.6ch;
+  --ui-code-field-box-height: 2.4em;
+  --ui-code-field-box-radius: var(--ui-input-radius);
+  --ui-code-field-box-gap: 0.8ch;
+  --ui-code-field-box-border-width: var(--ui-input-border-width);
+  --ui-code-field-box-edge-width: var(--ui-code-field-box-border-width);
+  /* ChoiceTiles: a tile, its label, and the checked tile. */
+  --ui-choice-tile-border-width: var(--ui-input-border-width);
+  --ui-choice-tile-edge-width: var(--ui-choice-tile-border-width);
+  --ui-choice-tile-padding: 12px 10px;
+  --ui-choice-tile-min-height: auto;
+  --ui-choice-tile-radius: var(--radius-md);
+  --ui-choice-tile-label-size: 0.9rem;
+  --ui-choice-tile-label-weight: 650;
+  --ui-choice-tile-checked-border-width: var(--ui-choice-tile-border-width);
+  --ui-choice-tile-checked-edge-width: var(--ui-choice-tile-checked-border-width);
+  /* SegmentedControl `variant="track"`: one track, the chosen spot a thumb. */
+  --ui-segmented-track-padding: 3px;
+  --ui-segmented-track-radius: var(--ui-tabs-segmented-radius);
+  --ui-segmented-thumb-radius: calc(var(--ui-tabs-segmented-radius) - 3px);
+  --ui-segmented-thumb-shadow: none;
+  --ui-segmented-height: auto;
+  --ui-segmented-font-size: 0.85rem;
+  --ui-segmented-font-weight: 550;
+  --ui-segmented-active-font-weight: 650;
+  /* StickyBottomBar: its padding, corners, shadow and distance from the bottom. */
+  --ui-bottom-bar-padding: 10px 16px;
+  --ui-bottom-bar-offset: 12px;
+  --ui-bottom-bar-radius: var(--radius-lg);
+  --ui-bottom-bar-shadow: 0 12px 32px color-mix(in srgb, black 45%, transparent);
+}
+
+/* Dark: the default with no preference, and a forced choice. */
+:root,
+html[data-theme="dark"] {
+  --ui-text-danger: var(--danger);
+  --ui-text-warning: var(--warning);
+  --ui-text-success: var(--success);
+  --ui-notice-info-bg: var(--accent-soft);
+  --ui-notice-info-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --ui-notice-info-title: var(--text);
+  --ui-notice-info-text: var(--text-muted);
+  --ui-notice-success-bg: var(--success-soft);
+  --ui-notice-success-border: color-mix(in srgb, var(--success) 35%, transparent);
+  --ui-notice-success-title: var(--text);
+  --ui-notice-success-text: var(--text-muted);
+  --ui-notice-warning-bg: var(--warning-soft);
+  --ui-notice-warning-border: color-mix(in srgb, var(--warning) 35%, transparent);
+  --ui-notice-warning-title: var(--text);
+  --ui-notice-warning-text: var(--text-muted);
+  --ui-notice-danger-bg: var(--danger-soft);
+  --ui-notice-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+  --ui-notice-danger-title: var(--text);
+  --ui-notice-danger-text: var(--text-muted);
+  --ui-disclosure-bg: var(--bg-surface);
+  --ui-disclosure-border: var(--border);
+  --ui-field-label-color: var(--text-muted);
+  --ui-code-field-box-bg: var(--bg-input);
+  --ui-field-error-color: #fca5a5;
+  --ui-choice-tile-checked-border: var(--accent);
+  --ui-choice-tile-checked-bg: var(--accent-soft);
+  --ui-choice-tile-check-color: transparent;
+  --ui-segmented-track-bg: var(--ui-tabs-segmented-bg);
+  --ui-segmented-thumb-bg: var(--ui-tabs-segmented-active-bg);
+  --ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+  --ui-bottom-bar-border: var(--border-strong);
+}
+
+/* Light, following the system unless a choice forces dark. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --ui-text-danger: var(--danger);
+    --ui-text-warning: var(--warning);
+    --ui-text-success: var(--success);
+    --ui-notice-info-bg: var(--accent-soft);
+    --ui-notice-info-border: color-mix(in srgb, var(--accent) 35%, transparent);
+    --ui-notice-info-title: var(--text);
+    --ui-notice-info-text: var(--text-muted);
+    --ui-notice-success-bg: var(--success-soft);
+    --ui-notice-success-border: color-mix(in srgb, var(--success) 35%, transparent);
+    --ui-notice-success-title: var(--text);
+    --ui-notice-success-text: var(--text-muted);
+    --ui-notice-warning-bg: var(--warning-soft);
+    --ui-notice-warning-border: color-mix(in srgb, var(--warning) 35%, transparent);
+    --ui-notice-warning-title: var(--text);
+    --ui-notice-warning-text: var(--text-muted);
+    --ui-notice-danger-bg: var(--danger-soft);
+    --ui-notice-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+    --ui-notice-danger-title: var(--text);
+    --ui-notice-danger-text: var(--text-muted);
+    --ui-disclosure-bg: var(--bg-surface);
+    --ui-disclosure-border: var(--border);
+    --ui-field-label-color: var(--text-muted);
+    --ui-code-field-box-bg: var(--bg-input);
+    --ui-field-error-color: #fca5a5;
+    --ui-choice-tile-checked-border: var(--accent);
+    --ui-choice-tile-checked-bg: var(--accent-soft);
+    --ui-choice-tile-check-color: transparent;
+    --ui-segmented-track-bg: var(--ui-tabs-segmented-bg);
+    --ui-segmented-thumb-bg: var(--ui-tabs-segmented-active-bg);
+    --ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+    --ui-bottom-bar-border: var(--border-strong);
+  }
+}
+
+/* Light, forced by the visitor's choice. */
+html[data-theme="light"] {
+  --ui-text-danger: var(--danger);
+  --ui-text-warning: var(--warning);
+  --ui-text-success: var(--success);
+  --ui-notice-info-bg: var(--accent-soft);
+  --ui-notice-info-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --ui-notice-info-title: var(--text);
+  --ui-notice-info-text: var(--text-muted);
+  --ui-notice-success-bg: var(--success-soft);
+  --ui-notice-success-border: color-mix(in srgb, var(--success) 35%, transparent);
+  --ui-notice-success-title: var(--text);
+  --ui-notice-success-text: var(--text-muted);
+  --ui-notice-warning-bg: var(--warning-soft);
+  --ui-notice-warning-border: color-mix(in srgb, var(--warning) 35%, transparent);
+  --ui-notice-warning-title: var(--text);
+  --ui-notice-warning-text: var(--text-muted);
+  --ui-notice-danger-bg: var(--danger-soft);
+  --ui-notice-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+  --ui-notice-danger-title: var(--text);
+  --ui-notice-danger-text: var(--text-muted);
+  --ui-disclosure-bg: var(--bg-surface);
+  --ui-disclosure-border: var(--border);
+  --ui-field-label-color: var(--text-muted);
+  --ui-code-field-box-bg: var(--bg-input);
+  --ui-field-error-color: #fca5a5;
+  --ui-choice-tile-checked-border: var(--accent);
+  --ui-choice-tile-checked-bg: var(--accent-soft);
+  --ui-choice-tile-check-color: transparent;
+  --ui-segmented-track-bg: var(--ui-tabs-segmented-bg);
+  --ui-segmented-thumb-bg: var(--ui-tabs-segmented-active-bg);
+  --ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+  --ui-bottom-bar-border: var(--border-strong);
+}

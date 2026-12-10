@@ -16,6 +16,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The page's scrollbar: `none` hides it and its gutter; the page still scrolls. */
+html {
+  scrollbar-width: var(--ui-scrollbar-width);
+}
+
 /*
  * Island roots (kit `<Island of>`, hydrated at load): layout-neutral, so an
  * island can be a grid or flex item of the static page around it.
