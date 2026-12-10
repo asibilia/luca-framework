@@ -76,14 +76,14 @@
     },
     "packages/oxlint-plugin-ui-kit": {
       "name": "@alecsibilia/oxlint-plugin-ui-kit",
-      "version": "0.1.0-alpha.14",
+      "version": "0.1.0-alpha.15",
       "peerDependencies": {
         "oxlint": ">=1.94.0",
       },
     },
     "packages/ui-kit": {
       "name": "@alecsibilia/ui-kit",
-      "version": "0.1.0-alpha.14",
+      "version": "0.1.0-alpha.15",
       "bin": {
         "ui-kit": "./bin/ui-kit.js",
       },
