@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 
-import { For, type Element as SolidElement } from 'solid-js'
+import { For, Show, type Element as SolidElement } from 'solid-js'
 
 import { clamp, exactNumber, STEP_KEYS } from './step-keys.ts'
 
@@ -58,22 +58,40 @@ export function Select(props: {
  * `<fieldset>` named by its `<legend>`. A choice that changes what the page
  * shows is a URL search param shown with `Tabs` instead. `focusId` names the
  * checked radio (the first one when none is checked), the one Tab reaches.
+ *
+ * `asideOptions` are more values of the same field drawn apart, as chips
+ * after the segments ("Haven't used it" beside a five-step scale): the same
+ * `name`, so the form posts one of them or a segment.
  */
 export function SegmentedControl(props: {
     readonly label: string
     readonly name: string
-    readonly value: string
+    readonly value: string | undefined
     readonly options: readonly ChoiceOption[]
+    readonly asideOptions?: readonly ChoiceOption[]
     readonly disabled?: boolean
     readonly testId?: string
     /** Names this part for the `focus({ id })` Command. */
     readonly focusId?: string
     readonly onChange?: (value: string) => void
 }): SolidElement {
+    const all = () => [...props.options, ...(props.asideOptions ?? [])]
     const focusValue = () =>
-        props.options.some((option) => option.value === props.value)
+        all().some((option) => option.value === props.value)
             ? props.value
             : props.options[0]?.value
+    const radio = (option: () => ChoiceOption) => (
+        <input
+            type="radio"
+            name={props.name}
+            value={option().value}
+            checked={option().value === props.value}
+            data-focus-id={
+                option().value === focusValue() ? props.focusId : undefined
+            }
+            onChange={(e) => props.onChange?.(e.currentTarget.value)}
+        />
+    )
     return (
         <fieldset
             class="ui-segmented"
@@ -84,24 +102,25 @@ export function SegmentedControl(props: {
             <For each={props.options} keyed={byValue}>
                 {(option) => (
                     <label class="ui-segmented-option">
-                        <input
-                            type="radio"
-                            name={props.name}
-                            value={option().value}
-                            checked={option().value === props.value}
-                            data-focus-id={
-                                option().value === focusValue()
-                                    ? props.focusId
-                                    : undefined
-                            }
-                            onChange={(e) =>
-                                props.onChange?.(e.currentTarget.value)
-                            }
-                        />
+                        {radio(option)}
                         <span>{option().label}</span>
                     </label>
                 )}
             </For>
+            <Show when={props.asideOptions}>
+                {(aside) => (
+                    <div class="ui-segmented-aside">
+                        <For each={aside()} keyed={byValue}>
+                            {(option) => (
+                                <label class="ui-segmented-option ui-segmented-option--aside">
+                                    {radio(option)}
+                                    <span>{option().label}</span>
+                                </label>
+                            )}
+                        </For>
+                    </div>
+                )}
+            </Show>
         </fieldset>
     )
 }

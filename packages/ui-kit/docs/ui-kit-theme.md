@@ -87,7 +87,7 @@ An app gives its primary button its own edge by setting `--accent` and `--accent
 
 Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; their defaults are the kit's look. An app sets them in `src/theme.css` like any token, for example `--ui-button-height-md: 36px; --ui-button-radius-md: 8px; --ui-button-font-weight-lg: 800`. `LinkButton` is a real `<a href>` with the same classes, so a call to action that goes somewhere works with JS off.
 
-Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`.
+Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`. The kit `Form`'s code boxes (`FormCodeField`) and choice tiles (`ChoiceTiles`) read the same border width and radius tokens (`src/ui/styles/fields.css`).
 
 ## The app's theme: `src/theme.css`
 

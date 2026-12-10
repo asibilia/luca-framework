@@ -4,6 +4,9 @@ import { GET, PRIVATE_READ } from '@alecsibilia/ui-kit/server'
 import type {
     Account,
     AccountLoadError,
+    DeviceLinked,
+    LinkDeviceError,
+    LinkDeviceInput,
     SetThemeError,
     SetThemeInput,
     ThemeReceipt,
@@ -18,6 +21,7 @@ import type {
     ViewerLoadError,
 } from '../../schemas/account.schema.ts'
 import { runApp, runRead } from '../layer.ts'
+import { linkDeviceProgram } from '../programs/account-device.programs.ts'
 import { setThemeProgram } from '../programs/account-theme.programs.ts'
 import {
     getAccountProgram,
@@ -98,4 +102,12 @@ export async function setTheme(
 ): Promise<ResultValue<ThemeReceipt, SetThemeError>> {
     'use server'
     return runApp(setThemeProgram(input))
+}
+
+/** Links a device by the code it shows (demo). Form field: `code`, posted as typed. */
+export async function linkDevice(
+    input: LinkDeviceInput
+): Promise<ResultValue<DeviceLinked, LinkDeviceError>> {
+    'use server'
+    return runApp(linkDeviceProgram(input))
 }

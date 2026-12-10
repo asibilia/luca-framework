@@ -36,7 +36,7 @@ import {
     type TextInputMode,
 } from '../ui/index.ts'
 
-interface FormContextValue {
+export interface FormContextValue {
     /** The status the form shows: the model's, or a no-JS submission's while the model is Idle. */
     readonly status: Accessor<FormStatus>
     /** The value a field renders with (what a no-JS submission typed). */
@@ -48,7 +48,8 @@ const FormContext = createContext<FormContextValue | null>(null, {
     name: 'KitForm',
 })
 
-function useForm(part: string): FormContextValue {
+/** Kit-internal: the enclosing `<Form>`'s context, for its field parts (`form-fields.tsx`). */
+export function useForm(part: string): FormContextValue {
     const form = useContext(FormContext)
     if (!form) throw new Error(`<${part}> must be inside a kit <Form>.`)
     return form

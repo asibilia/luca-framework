@@ -13,6 +13,18 @@ Tests:
 - `packages/ui-kit/src/ui/button-shapes.test.ts`
 - `packages/ui-kit/src/view/form.test.ts` (a shaped `FormSubmit` inside a `Form`, pending too)
 
+## Form fields for phone designs
+
+The kit `Form`'s fields beyond a text input, each reading the form's field error and a no-JS post's value: `FormTextArea`, `FormCodeField` (one real input, `length` decorative boxes with a gap after each group), `FormChoiceTiles` and `FormSegmentedControl` (`/view`); and the island controls they wrap, `ChoiceTiles` (radios drawn as picture tiles, `media` a render prop) and `SegmentedControl`'s `asideOptions` (`/ui`). Field shapes read the input shape tokens; the styles are `src/ui/styles/fields.css`.
+
+Reached by: `@alecsibilia/ui-kit/view` (`FormTextArea`, `FormCodeField`, `FormChoiceTiles`, `FormSegmentedControl`) and `@alecsibilia/ui-kit/ui` (`ChoiceTiles`, `SegmentedControl`).
+
+Tests:
+
+- `packages/ui-kit/src/view/form-fields.test.ts` (server markup, field errors, and a no-JS round trip through `formActionHandler` and the flash cookie)
+- `packages/ui-kit/src/ui/form-controls.test.ts` (`ChoiceTiles` and an aside option: markup, and their change Messages in the controls view probe)
+- `packages/ui-kit/scripts/theme-guides.test.ts` (`fields.css` reads only tokens)
+
 ## Kit static parts
 
 The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.

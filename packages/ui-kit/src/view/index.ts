@@ -91,6 +91,12 @@ export {
 export { Match, type MatchCases, type MatchProps } from './match.ts'
 export { Form, FormField, FormSubmit, type FormProps } from './form.tsx'
 export {
+    FormTextArea,
+    FormCodeField,
+    FormChoiceTiles,
+    FormSegmentedControl,
+} from './form-fields.tsx'
+export {
     fieldErrorOf,
     formFieldsOf,
     formIdle,

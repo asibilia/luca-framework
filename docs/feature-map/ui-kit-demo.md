@@ -68,7 +68,7 @@ Tests:
 
 ## Account
 
-Demo accounts over the kit's sessions: sign-in creates a demo user, rename, sign-out, typed `Unauthorized`, the sign-in rate limit, the cleanup of expired sessions and their demo users (on sign-in and on the kit's cron), the sign-in form model, and the private account reads.
+Demo accounts over the kit's sessions: sign-in creates a demo user, rename, sign-out, the theme as `ChoiceTiles`, linking a pretend device by the code it shows (`FormCodeField`, normalised by the server), typed `Unauthorized`, the sign-in rate limit, the cleanup of expired sessions and their demo users (on sign-in and on the kit's cron), the sign-in form model, and the private account reads.
 
 Reached by: `/sign-in` and `/account`.
 
@@ -76,6 +76,7 @@ Tests:
 
 - `packages/ui-kit/examples/demo/src/models/account.model.test.ts`
 - `packages/ui-kit/examples/demo/src/server/programs/account.programs.test.ts`
+- `packages/ui-kit/examples/demo/src/server/programs/account-device.programs.test.ts`
 - `packages/ui-kit/examples/demo/src/server/functions/account.server.test.ts`
 
 ## Plan collaboration and presence

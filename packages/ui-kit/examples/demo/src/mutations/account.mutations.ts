@@ -2,6 +2,7 @@ import { createMutationRegistry } from '@alecsibilia/ui-kit/logic'
 
 import { accountQueries } from '../queries/account.queries.ts'
 import {
+    linkDevice,
     setTheme,
     signIn,
     signOut,
@@ -36,5 +37,7 @@ export const accountMutations = createMutationRegistry({
         },
         // Only the cookie changes; the model applies it with `applyTheme`.
         setTheme: { run: setTheme, invalidates: [] },
+        // Demo: nothing to refetch; the model shows the device it linked.
+        linkDevice: { run: linkDevice, invalidates: [] },
     },
 })

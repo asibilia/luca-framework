@@ -21,6 +21,10 @@ export {
     NumberField,
     type ChoiceOption,
 } from './components/form-controls.tsx'
+export {
+    ChoiceTiles,
+    type ChoiceTileOption,
+} from './components/choice-tiles.tsx'
 export { PointerDrag } from './components/pointer-drag.tsx'
 export { Spinner, Notice, Toast, Dialog } from './components/feedback.tsx'
 export {
