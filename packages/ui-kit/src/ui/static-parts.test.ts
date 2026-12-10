@@ -147,9 +147,9 @@ describe('Image: fallback', () => {
         renderHtml({ view: ImageFallbackView, state: null, send: noop }).html
     )
 
-    test('with fallback: a frame holding the <img> and an aria-hidden label', () => {
+    test('with fallback: a frame sized by a hidden svg, holding the <img> and an aria-hidden label', () => {
         expect(html).toContain(
-            '<span class="ui-image-frame"><img class="ui-image" src="/mon.png" alt="Pikachu" width="96" height="80" loading="lazy" decoding="async" data-fallback="Pikachu"><span class="ui-image-fallback" aria-hidden="true">Pikachu</span></span>'
+            '<span class="ui-image-frame"><svg class="ui-image-panel" width="96" height="80" viewBox="0 0 96 80" aria-hidden="true"></svg><img class="ui-image" src="/mon.png" alt="Pikachu" width="96" height="80" loading="lazy" decoding="async" data-fallback="Pikachu"><span class="ui-image-fallback" aria-hidden="true">Pikachu</span></span>'
         )
     })
 

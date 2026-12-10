@@ -78,9 +78,11 @@ export type ImageProps = ImageBase &
  * as a panel of the image's own size with the label (`--ui-image-fallback-*`
  * tokens), never a broken-image icon. With JS off, CSS draws the panel over
  * a broken `<img>` in Chromium and Firefox; WebKit shows its own broken
- * image there until the island client marks the frame failed. With no `src`
- * the panel is all that is drawn (no request): an `<svg>` of the image's
- * size, named by `alt`. Without `fallback` the markup is a bare `<img>`.
+ * image there until the island client marks the frame failed. The frame is
+ * sized by an `<svg>` of the image's `width` and `height` (a broken `<img>`
+ * sizes differently per engine); with no `src` that panel is all that is
+ * drawn (no request), named by `alt`. Without `fallback` the markup is a
+ * bare `<img>`.
  *
  * @example
  * ```tsx
@@ -114,21 +116,17 @@ export function Image(props: ImageProps): SolidElement {
                         { 'ui-image-frame--empty': !props.src },
                     ]}
                 >
-                    <Show
-                        when={props.src}
-                        fallback={
-                            <svg
-                                class="ui-image-panel"
-                                width={props.width}
-                                height={props.height}
-                                viewBox={`0 0 ${props.width} ${props.height}`}
-                                role="img"
-                                aria-label={props.alt}
-                            />
-                        }
-                    >
-                        {(src) => img(src())}
-                    </Show>
+                    {/* Sizes the frame in every engine, broken picture or not. */}
+                    <svg
+                        class="ui-image-panel"
+                        width={props.width}
+                        height={props.height}
+                        viewBox={`0 0 ${props.width} ${props.height}`}
+                        role={props.src ? undefined : 'img'}
+                        aria-label={props.src ? undefined : props.alt}
+                        aria-hidden={props.src ? 'true' : undefined}
+                    />
+                    <Show when={props.src}>{(src) => img(src())}</Show>
                     <span class="ui-image-fallback" aria-hidden="true">
                         {label()}
                     </span>

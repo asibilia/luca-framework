@@ -144,7 +144,7 @@ A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` dif
 
 | Name | Width | Used by |
 | --- | --- | --- |
-| `xs` | `22rem` | `ChoiceTiles` (one column), `Stack stackBelow="xs"` |
+| `xs` | `22rem` | `ChoiceTiles`, `FormCodeField`, `stackBelow` |
 | `sm` | `36rem` | `LinkList` (hint beside the label above it), `stackBelow="sm"` |
 | `md` | `48rem` | `stackBelow="md"` |
 | `lg` | `60rem` | `Grid columns="planner"` (one column), `stackBelow="lg"` |

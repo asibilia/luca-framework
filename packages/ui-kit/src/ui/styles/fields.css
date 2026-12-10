@@ -22,6 +22,17 @@
   font-size: 1.25rem;
 }
 
+/* The field around the boxes is their container: a narrow one (`xs`) draws them smaller. */
+.ui-field:has(.ui-code-field) {
+  container-type: inline-size;
+}
+
+@container (max-width: 22rem) {
+  .ui-code-field {
+    font-size: 1rem;
+  }
+}
+
 .ui-code-field-boxes {
   display: flex;
   gap: 0.8ch;

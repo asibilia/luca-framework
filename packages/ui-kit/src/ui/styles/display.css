@@ -111,8 +111,8 @@ a.ui-avatar:focus-visible {
 
 /*
  * ---- Image fallback: a missing picture draws as a panel of its own size ----
- * The frame stacks the `<img>` (or, with no `src`, a sized `<svg>`) and the
- * label in one grid cell, so the image's own width and height size it.
+ * A sized `<svg>` (the image's width and height) sets the frame's size in
+ * every engine; the `<img>` covers it, and the label sits in the same cell.
  */
 .ui-image-frame {
   position: relative;
@@ -130,6 +130,9 @@ a.ui-avatar:focus-visible {
   max-width: 100%;
   height: auto;
   border-radius: var(--ui-image-fallback-radius);
+}
+
+.ui-image-frame--empty > .ui-image-panel {
   background: var(--ui-image-fallback-bg);
 }
 
@@ -168,7 +171,10 @@ a.ui-avatar:focus-visible {
  * its own broken image until the client marks the frame.
  */
 .ui-image-frame > .ui-image {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   color: transparent;
 }
 
