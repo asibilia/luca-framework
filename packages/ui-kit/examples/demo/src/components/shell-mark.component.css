@@ -1,0 +1,19 @@
+/*
+ * The shell mark's classes, imported only by shell-mark.component.tsx,
+ * which only the shell renders (#979).
+ */
+.shell-mark {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+}
+
+.shell-mark-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    fill: var(--accent);
+    stroke: var(--border-strong);
+}
