@@ -6,7 +6,7 @@ Why two layers: a full page load keeps every page simple (static HTML, islands h
 
 ## Layer 1: every page, zero JS
 
-- **Cross-document view transitions.** `packages/ui-kit/src/ui/styles/transitions.css` declares `@view-transition { navigation: auto }` with a 160 ms root crossfade, inside `@media (prefers-reduced-motion: no-preference)`. The nav bar is its own transition group (`view-transition-name: ui-navbar`), so it stays put. It works with JS off, with form posts and with the back/forward cache. Pointer input on the incoming page goes to the transition while it runs, which is why it is short.
+- **Cross-document view transitions.** `packages/ui-kit/src/ui/styles/transitions.css` declares `@view-transition { navigation: auto }` with a 160 ms root crossfade, inside `@media (prefers-reduced-motion: no-preference)`. The nav bar and the bottom `TabBar` are each their own transition group (`view-transition-name: ui-navbar` and `ui-tab-bar`), so they stay put. A transition name must be unique on a page, so draw one `TabBar` per page, outside its islands. It works with JS off, with form posts and with the back/forward cache. Pointer input on the incoming page goes to the transition while it runs, which is why it is short.
 - **Speculation rules from the route table.** `<PageNavigation routes={routes} />` in the document head writes one `<script type="speculationrules">`:
   - `speculate: "prefetch"` (the default for public routes): the browser fetches the page on a 200 ms hover or pointerdown (Chrome's `moderate`).
   - `speculate: "prerender"` (opt-in): renders it in a hidden tab on hover. The client entry waits for `prerenderingchange`, so a prerendered page hydrates nothing and opens no socket until it is shown.

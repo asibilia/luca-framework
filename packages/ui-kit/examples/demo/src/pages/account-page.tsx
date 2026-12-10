@@ -1,9 +1,12 @@
-import { Header, Stack } from '@alecsibilia/ui-kit/ui'
+import { Header, LinkList, Stack, TabBar, Tabs } from '@alecsibilia/ui-kit/ui'
 import { Island, type PageProps } from '@alecsibilia/ui-kit/view'
 
 import { islands } from '../islands.ts'
 import {
+    accountLinks,
+    demoSectionTabs,
     liveDemoHref,
+    phoneTabItems,
     type AppPaths,
     type Route,
     type RouteMsg,
@@ -19,6 +22,8 @@ type AccountRoute = Extract<Route, { readonly _tag: 'Account' }>
  * client-navigation section with `/sign-in`: signing in swaps to this page
  * in place; links to the rest of the app are full loads. The page head is
  * a plain, display `Header`: a back link, an eyebrow, the title, a lede.
+ * Below the island, a `LinkList` of more pages and a phone-style `TabBar`
+ * (plain links, fixed to the bottom, with its own spacer).
  */
 export default function AccountPage(
     props: PageProps<AccountRoute, AppPaths, RouteMsg>
@@ -33,7 +38,24 @@ export default function AccountPage(
                 title="Account"
                 subtitle="SSR only with a session, data from a protected query, writes through protected mutations."
             />
+            <Tabs
+                label="Demo sections"
+                variant="underline"
+                overflow="scroll"
+                items={demoSectionTabs(props.paths)}
+            />
             <Island of={islands.account} props={{}} />
+            <Tabs
+                label="Jump to"
+                variant="chips"
+                items={demoSectionTabs(props.paths)}
+            />
+            <LinkList label="More pages" items={accountLinks(props.paths)} />
+            <TabBar
+                label="Phone tabs"
+                variant="pill"
+                items={phoneTabItems(props.paths)}
+            />
         </Stack>
     )
 }

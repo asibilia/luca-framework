@@ -64,7 +64,17 @@ export {
     type NavLinkItem,
     type FilterChipItem,
     type TabItem,
+    type TabsVariant,
 } from './components/navigation.tsx'
+export {
+    TabBar,
+    LinkList,
+    type NavIcon,
+    type TabBarItem,
+    type TabBarVariant,
+    type LinkListItem,
+    type LinkListVariant,
+} from './components/app-nav.tsx'
 export {
     Heading,
     Text,

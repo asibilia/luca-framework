@@ -148,6 +148,7 @@ export default function PlanDetailPage(
                 />
                 <Tabs
                     label="Plan sections"
+                    variant="segmented"
                     items={planTabs(props.route, props.paths)}
                 />
                 <Query

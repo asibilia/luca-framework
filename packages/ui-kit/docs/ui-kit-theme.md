@@ -64,6 +64,14 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-status-dot-danger` | color | `var(--danger)` | `var(--danger)` | A `StatusDot` with `tone="danger"` |
 | `--ui-badge-strong-bg` | color | `var(--text)` | `var(--text)` | A `strong` `Badge`'s fill |
 | `--ui-badge-strong-text` | color | `var(--bg)` | `var(--bg)` | A `strong` `Badge`'s text |
+| `--ui-tabs-underline-color` | color | `var(--accent)` | `var(--accent)` | The active `underline` tab's line and label |
+| `--ui-tabs-segmented-bg` | color | `var(--bg-surface)` | `var(--bg-surface)` | A `segmented` switch's track |
+| `--ui-tabs-segmented-active-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | A `segmented` switch's chosen side |
+| `--ui-tab-bar-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | A `TabBar`'s fill |
+| `--ui-tab-bar-text` | color | `var(--text-muted)` | `var(--text-muted)` | A `TabBar` item's icon and label |
+| `--ui-tab-bar-active` | color | `var(--accent)` | `var(--accent)` | The active `TabBar` item |
+| `--ui-tab-bar-pill-bg` | color | `var(--accent-soft)` | `var(--accent-soft)` | The active icon's fill in a `pill` `TabBar` |
+| `--ui-link-list-inset-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | An `inset` `LinkList`'s fill |
 | `--radius-sm` | radius | `6px` | `6px` | Small corners (badges, inputs) |
 | `--radius-md` | radius | `10px` | `10px` | Buttons and cards |
 | `--radius-lg` | radius | `14px` | `14px` | Large panels and dialogs |
@@ -100,6 +108,17 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-avatar-circle-radius` | radius | `50%` | `50%` | Corners of a `circle` (default) `Avatar` |
 | `--ui-avatar-square-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `square` `Avatar` |
 | `--ui-status-dot-size` | size | `7px` | `7px` | A `StatusDot`'s dot |
+| `--ui-navbar-panel-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of a `panel` (default) `NavBar` |
+| `--ui-tabs-pill-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `pill` (default) tab |
+| `--ui-tabs-underline-width` | border-width | `3px` | `3px` | The active `underline` tab's line |
+| `--ui-tabs-underline-weight` | weight | `700` | `700` | The active `underline` tab's label weight |
+| `--ui-tabs-segmented-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `segmented` switch |
+| `--ui-tabs-chips-radius` | radius | `999px` | `999px` | Corners of a `chips` tab |
+| `--ui-tab-bar-height` | size | `64px` | `64px` | A `TabBar`'s height, above the safe-area inset (its spacer's too) |
+| `--ui-tab-bar-label-size` | size | `0.7rem` | `0.7rem` | A `TabBar` label's size |
+| `--ui-tab-bar-icon-size` | size | `1.4rem` | `1.4rem` | A `TabBar` icon's size |
+| `--ui-link-list-row-height` | size | `52px` | `52px` | Minimum height of a `LinkList` row |
+| `--ui-link-list-inset-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of an `inset` (default) `LinkList` |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
 

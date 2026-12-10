@@ -19,8 +19,11 @@ import {
 } from './plan-detail.model.ts'
 import { isHelpOpen, Modal } from './planner-help-modal.model.ts'
 import {
+    accountLinks,
+    demoSectionTabs,
     initRouteModel,
     navItems,
+    phoneTabItems,
     routeBadgeLabel,
     signInHref,
     to,
@@ -486,5 +489,34 @@ describe("client-side auth guard (same behaviour as the Worker's redirect)", () 
                 url: new URL('https://x.test/account'),
             })
         )
+    })
+})
+
+describe("the account page's navigation selectors", () => {
+    const paths = routePathsOf(routes)
+
+    it("the phone tab bar links the demo's pages, the account one active", () => {
+        const items = phoneTabItems(paths)
+        expect(items.map((item) => item.href)).toEqual([
+            '/',
+            '/architecture',
+            '/plans/voltar-main',
+            '/account',
+        ])
+        expect(
+            items.filter((item) => item.active === 'Active').map((i) => i.id)
+        ).toEqual(['account'])
+    })
+
+    it('the section tabs carry counts, and the "more" links have hints', () => {
+        expect(
+            demoSectionTabs(paths).flatMap((tab) =>
+                tab.count === undefined ? [] : [[tab.id, tab.count]]
+            )
+        ).toEqual([
+            ['gear', 6],
+            ['stats', 2],
+        ])
+        expect(accountLinks(paths).every((link) => link.hint)).toBe(true)
     })
 })

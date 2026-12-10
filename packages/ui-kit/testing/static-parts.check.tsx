@@ -1,4 +1,6 @@
-import { Icon, Image } from '../src/ui/index.ts'
+import type { ICON_NAMES } from './static-parts-view.tsx'
+
+import { Icon, Image, type IconName } from '../src/ui/index.ts'
 
 /**
  * Type probe for the kit's static parts: `tsc -p packages/ui-kit` must pass,
@@ -16,3 +18,12 @@ export const probes = [
     <Icon name="banana" />,
     <Icon name="chevron-left" />,
 ]
+
+/** `static-parts-view.tsx`'s `ICON_NAMES` lists every `IconName`, and only those. */
+type Listed = (typeof ICON_NAMES)[number]
+export const everyIconListed: [Exclude<IconName, Listed>] extends [never]
+    ? true
+    : false = true
+export const onlyIconsListed: [Exclude<Listed, IconName>] extends [never]
+    ? true
+    : false = true

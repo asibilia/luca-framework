@@ -38,11 +38,34 @@ export function NavBar<Item extends NavLinkItem>(props: {
      */
     readonly onNavigate?: (item: Item) => void
     readonly meta?: SolidElement
+    /** A mark before the brand, such as an app component's SVG. */
+    readonly logo?: SolidElement
+    /** Makes the brand a link (home). */
+    readonly brandHref?: string
+    /** `panel` (the default) is a bordered, blurred panel; `bar` a full-width bar with a bottom border. */
+    readonly variant?: 'panel' | 'bar'
 }): SolidElement {
     return (
-        <nav class="ui-navbar" aria-label="Primary navigation">
+        <nav
+            class={['ui-navbar', { 'ui-navbar--bar': props.variant === 'bar' }]}
+            aria-label="Primary navigation"
+        >
             <div class="ui-navbar-brand">
-                <span class="ui-navbar-title">{props.brand}</span>
+                <Show when={props.logo}>
+                    {(logo) => <span class="ui-navbar-logo">{logo()}</span>}
+                </Show>
+                <Show
+                    when={props.brandHref}
+                    fallback={
+                        <span class="ui-navbar-title">{props.brand}</span>
+                    }
+                >
+                    {(href) => (
+                        <a class="ui-navbar-title" href={href()}>
+                            {props.brand}
+                        </a>
+                    )}
+                </Show>
                 <div class="ui-navbar-links">
                     <For each={props.items} keyed={byId}>
                         {(item) => (
@@ -107,9 +130,15 @@ export interface FilterChipItem {
 
 export function FilterBar(props: {
     readonly items: readonly FilterChipItem[]
+    /** The group's accessible name; "Layer filter" when omitted. */
+    readonly label?: string
 }): SolidElement {
     return (
-        <div class="ui-filterbar" role="group" aria-label="Layer filter">
+        <div
+            class="ui-filterbar"
+            role="group"
+            aria-label={props.label ?? 'Layer filter'}
+        >
             <For each={props.items} keyed={byId}>
                 {(item) => (
                     <button
@@ -182,13 +211,23 @@ export interface TabItem {
     readonly label: string
     readonly active: Selection
     readonly testId?: string
+    /** A number shown after the label ("Invites 3", a chip's "Shinies 2"). */
+    readonly count?: number
 }
+
+/** A `Tabs` look, each read from its `--ui-tabs-<variant>-*` tokens. */
+export type TabsVariant = 'pill' | 'underline' | 'segmented' | 'chips'
 
 /**
  * Tabs that are URLs (`?tab=stats`): each is a real link, so tabs work
  * without JS and survive reload / Back. A plain left click calls
  * `onSelect(item)` (send a `Navigated` Message with the tab's route).
  * `focusId` names the active tab (the first one when none is active).
+ *
+ * `variant` picks the look: `pill` (the default), `underline`, `segmented`
+ * (a two- or three-way switch) or `chips` (filter links, `?show=shinies`,
+ * with `count`s). `overflow="scroll"` keeps one row that scrolls sideways
+ * inside itself, in the server's order; `wrap` (the default) wraps.
  */
 export function Tabs<Item extends TabItem>(props: {
     readonly label: string
@@ -197,13 +236,26 @@ export function Tabs<Item extends TabItem>(props: {
     readonly focusId?: string
     /** Client-side handler for a plain click; omit it for plain links (full page load). */
     readonly onSelect?: (item: Item) => void
+    readonly variant?: TabsVariant
+    readonly overflow?: 'wrap' | 'scroll'
 }): SolidElement {
     const focusTab = () => {
         const active = props.items.find((item) => item.active === 'Active')
         return (active ?? props.items[0])?.id
     }
     return (
-        <nav class="ui-tabs" aria-label={props.label}>
+        <nav
+            class={[
+                'ui-tabs',
+                {
+                    'ui-tabs--underline': props.variant === 'underline',
+                    'ui-tabs--segmented': props.variant === 'segmented',
+                    'ui-tabs--chips': props.variant === 'chips',
+                    'ui-tabs--scroll': props.overflow === 'scroll',
+                },
+            ]}
+            aria-label={props.label}
+        >
             <For each={props.items} keyed={byId}>
                 {(item) => (
                     <a
@@ -230,6 +282,9 @@ export function Tabs<Item extends TabItem>(props: {
                         }
                     >
                         {item().label}
+                        <Show when={item().count !== undefined}>
+                            <span class="ui-tab-count">{item().count}</span>
+                        </Show>
                     </a>
                 )}
             </For>

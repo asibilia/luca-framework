@@ -67,14 +67,14 @@ describe('static parts: server markup', () => {
 })
 
 describe('static parts: Icon names', () => {
-    test('draws each of the twelve names as an inline SVG in currentColor', () => {
-        expect(ICON_NAMES).toHaveLength(12)
+    test('draws each of the twenty-three names as an inline SVG in currentColor', () => {
+        expect(ICON_NAMES).toHaveLength(23)
         const html = renderHtml({
             view: AllIconsView,
             state: null,
             send: noop,
         }).html
-        expect(html.match(/<svg\b/g)).toHaveLength(12)
+        expect(html.match(/<svg\b/g)).toHaveLength(23)
         expect(html).toContain('currentColor')
         expect(html).not.toMatch(/<img\b/)
     })

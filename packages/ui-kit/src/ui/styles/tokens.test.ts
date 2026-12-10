@@ -60,6 +60,14 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-status-dot-danger': 'var(--danger)',
     '--ui-badge-strong-bg': 'var(--text)',
     '--ui-badge-strong-text': 'var(--bg)',
+    '--ui-tabs-underline-color': 'var(--accent)',
+    '--ui-tabs-segmented-bg': 'var(--bg-surface)',
+    '--ui-tabs-segmented-active-bg': 'var(--bg-elevated)',
+    '--ui-tab-bar-bg': 'var(--bg-elevated)',
+    '--ui-tab-bar-text': 'var(--text-muted)',
+    '--ui-tab-bar-active': 'var(--accent)',
+    '--ui-tab-bar-pill-bg': 'var(--accent-soft)',
+    '--ui-link-list-inset-bg': 'var(--bg-elevated)',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
 

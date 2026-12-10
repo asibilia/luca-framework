@@ -36,9 +36,19 @@ Tests:
 - `packages/ui-kit/src/ui/components/layout.test.ts` (today's `Header` markup pinned; the plain display head's order)
 - `packages/ui-kit/src/ui/components/display-parts.test.ts`
 
+## Navigation for phone designs
+
+Real links that work with JS off, keyed by `id`, the active one `aria-current="page"`, with `onSelect` / `onNavigate` for a plain click: `TabBar` (a bottom bar of icon-over-label links, fixed above the safe-area inset with an in-flow spacer of the same height, `variant` `plain` or `pill`, its own `view-transition-name: ui-tab-bar`, one per page); `LinkList` (link rows with an icon, a label, a hint beside it in a wide container, and a chevron; `variant` `inset` or `plain`); `NavBar`'s `logo`, `brandHref` and `variant` (`panel` or `bar`); `Tabs`' `variant` (`pill`, `underline`, `segmented`, `chips`, the filter links), `overflow` (`wrap` or `scroll`, one row that scrolls sideways) and `TabItem.count`; `FilterBar`'s `label`; and eleven more `Icon` names (`home`, `book`, `users`, `swap`, `calendar`, `user`, `menu`, `settings`, `help`, `gift`, `download`). An icon slot (`NavIcon`) takes an `IconName` or an element. Each look reads `--ui-navbar-*`, `--ui-tabs-*`, `--ui-tab-bar-*` or `--ui-link-list-*` tokens; the styles are `src/ui/styles/navigation.css`.
+
+Reached by: `@alecsibilia/ui-kit/ui` (`TabBar`, `LinkList`, `NavBar`, `Tabs`, `FilterBar`, `Icon`).
+
+Tests:
+
+- `packages/ui-kit/src/ui/navigation.test.ts` (today's `NavBar` and `Tabs` markup pinned; each new part and prop; the tab bar's transition name and shared height)
+
 ## Kit static parts
 
-The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twenty-three bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
 
 Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
 

@@ -319,7 +319,7 @@
 
 .ui-tab {
   padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--ui-tabs-pill-radius);
   border: 1px solid transparent;
   color: var(--text-muted);
   text-decoration: none;

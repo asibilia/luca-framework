@@ -664,7 +664,7 @@ a.ui-button {
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--ui-navbar-panel-radius);
 }
 
 .ui-navbar-brand {

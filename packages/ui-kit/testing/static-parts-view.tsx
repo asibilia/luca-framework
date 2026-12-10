@@ -18,6 +18,17 @@ export const ICON_NAMES = [
     'chevron-down',
     'chevron-left',
     'chevron-right',
+    'home',
+    'book',
+    'users',
+    'swap',
+    'calendar',
+    'user',
+    'menu',
+    'settings',
+    'help',
+    'gift',
+    'download',
 ] as const
 
 export function StaticPartsView(_props: {

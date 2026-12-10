@@ -45,6 +45,18 @@
   --ui-avatar-circle-radius: 50%;
   --ui-avatar-square-radius: var(--radius-md);
   --ui-status-dot-size: 7px;
+  /* Navigation: NavBar, Tabs looks, TabBar, LinkList. */
+  --ui-navbar-panel-radius: var(--radius-lg);
+  --ui-tabs-pill-radius: var(--radius-sm);
+  --ui-tabs-underline-width: 3px;
+  --ui-tabs-underline-weight: 700;
+  --ui-tabs-segmented-radius: var(--radius-md);
+  --ui-tabs-chips-radius: 999px;
+  --ui-tab-bar-height: 64px;
+  --ui-tab-bar-label-size: 0.7rem;
+  --ui-tab-bar-icon-size: 1.4rem;
+  --ui-link-list-row-height: 52px;
+  --ui-link-list-inset-radius: var(--radius-lg);
 }
 
 /* Dark: the default with no preference, and a forced choice. */
@@ -95,6 +107,14 @@ html[data-theme="dark"] {
   --ui-status-dot-danger: var(--danger);
   --ui-badge-strong-bg: var(--text);
   --ui-badge-strong-text: var(--bg);
+  --ui-tabs-underline-color: var(--accent);
+  --ui-tabs-segmented-bg: var(--bg-surface);
+  --ui-tabs-segmented-active-bg: var(--bg-elevated);
+  --ui-tab-bar-bg: var(--bg-elevated);
+  --ui-tab-bar-text: var(--text-muted);
+  --ui-tab-bar-active: var(--accent);
+  --ui-tab-bar-pill-bg: var(--accent-soft);
+  --ui-link-list-inset-bg: var(--bg-elevated);
 }
 
 /* Light, following the system unless a choice forces dark. */
@@ -144,6 +164,14 @@ html[data-theme="dark"] {
     --ui-status-dot-danger: var(--danger);
     --ui-badge-strong-bg: var(--text);
     --ui-badge-strong-text: var(--bg);
+    --ui-tabs-underline-color: var(--accent);
+    --ui-tabs-segmented-bg: var(--bg-surface);
+    --ui-tabs-segmented-active-bg: var(--bg-elevated);
+    --ui-tab-bar-bg: var(--bg-elevated);
+    --ui-tab-bar-text: var(--text-muted);
+    --ui-tab-bar-active: var(--accent);
+    --ui-tab-bar-pill-bg: var(--accent-soft);
+    --ui-link-list-inset-bg: var(--bg-elevated);
   }
 }
 
@@ -193,4 +221,12 @@ html[data-theme="light"] {
   --ui-status-dot-danger: var(--danger);
   --ui-badge-strong-bg: var(--text);
   --ui-badge-strong-text: var(--bg);
+  --ui-tabs-underline-color: var(--accent);
+  --ui-tabs-segmented-bg: var(--bg-surface);
+  --ui-tabs-segmented-active-bg: var(--bg-elevated);
+  --ui-tab-bar-bg: var(--bg-elevated);
+  --ui-tab-bar-text: var(--text-muted);
+  --ui-tab-bar-active: var(--accent);
+  --ui-tab-bar-pill-bg: var(--accent-soft);
+  --ui-link-list-inset-bg: var(--bg-elevated);
 }
