@@ -1,5 +1,12 @@
 # @alecsibilia/ui-kit
 
+## 0.1.0-alpha.14
+
+### Patch Changes
+
+- 9a12ba9: A `default` button with `edge` now colours its whole border on hover, the bottom edge included. Two new tokens set the colours: `--ui-button-default-hover-border` (default `var(--accent)`) and `--ui-button-default-hover-edge` (default `var(--accent-edge)`).
+- b434ab1: A part only one app would use is an app component in that app, not a kit part: the rules have the owner's decision of 2026-12-10, and the UI kit advocate tells a plan that asks the kit for one to make an app component instead.
+
 ## 0.1.0-alpha.13
 
 ### Patch Changes
