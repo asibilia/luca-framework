@@ -26,6 +26,16 @@ const TOOL_LEFTOVER = /\.(log|orig|rej|bak|swp|swo|tmp|temp)$/i
 const SCRATCH_NAME =
     /^(tmp|temp|scratch|scratchpad|debug|notes?|todo)([-_.]|$)/i
 const SCRATCH_REASON = 'a scratch file'
+
+/**
+ * Whether a change is a scratch-named file the agent added. Only an added
+ * file can be scratch: one the base branch already has (modified) is the
+ * repo's, whatever its name, so a tracked `temp-files.test.ts` is never
+ * flagged (#964). A rename shows as its new path, added, so a scratch-like
+ * new name is still judged.
+ */
+const isNewScratch = ({ path, change }: FileChange): boolean =>
+    change === 'added' && SCRATCH_NAME.test(basename(path))
 const MARKDOWN_REASON = 'a new markdown file the spec and ticket do not name'
 
 /**
@@ -120,13 +130,19 @@ export const nameCheckedFiles = ({
     changes
         .filter(
             (file) =>
-                (file.change !== 'deleted' &&
-                    SCRATCH_NAME.test(basename(file.path))) ||
+                isNewScratch(file) ||
                 (isNewMarkdown(file) && !inDocPlace(file.path))
         )
         .map(({ path }) => path)
 
-const nameHit = (path: string): string | null => {
+/**
+ * Why a changed file looks left behind by its name, if it does. Tool
+ * leftovers (logs, backups, `.DS_Store`, test output) count even when the
+ * base branch has the file, since a tool run rewrites them; the scratch
+ * name only counts for an added file (#964).
+ */
+const nameHit = (file: FileChange): string | null => {
+    const { path } = file
     // git lists a folder with its own repo as one path ending in a slash.
     if (path.endsWith('/')) {
         return 'a folder with its own git repo in it, which git cannot commit as files'
@@ -136,7 +152,7 @@ const nameHit = (path: string): string | null => {
     if (TOOL_LEFTOVER.test(name) || name.endsWith('~')) {
         return 'a log, backup, or merge leftover'
     }
-    if (SCRATCH_NAME.test(name)) return SCRATCH_REASON
+    if (isNewScratch(file)) return SCRATCH_REASON
     if (/^junit.*\.xml$/i.test(name) || path.startsWith('coverage/')) {
         return 'test tool output'
     }
@@ -193,7 +209,7 @@ const fileVerdicts = ({
     for (const file of changes) {
         const { path } = file
         if (file.change === 'deleted') continue
-        const hit = nameHit(path)
+        const hit = nameHit(file)
         // A module the repo names, such as a TOC's `debug.lua`, isn't scratch.
         const reason =
             hit === SCRATCH_REASON && named.includes(path) ? null : hit
@@ -241,7 +257,8 @@ const verdicts = (
  * Blocks scratch files, logs, `.orig` and other tool leftovers, `.DS_Store`,
  * new markdown the spec and ticket don't name, new scripts or modules
  * that nothing uses, and a folder with its own git repo in it (which
- * `git add` can't take as files). A file a tool or framework loads by name
+ * `git add` can't take as files). Only an added file can be scratch: a
+ * modified file the base branch has is never judged by its name (#964). A file a tool or framework loads by name
  * (`*.config.*`, `entry.server.*`, `entry-server.*`, UI-kit conventions,
  * `alchemy.run.*`, `*.check.ts(x)`, `*.probe.ts(x)`, files under a router
  * folder or `fixtures/`) is never "unused", and a scratch-named file the
