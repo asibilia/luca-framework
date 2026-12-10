@@ -68,6 +68,8 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-tab-bar-active': 'var(--accent)',
     '--ui-tab-bar-pill-bg': 'var(--accent-soft)',
     '--ui-link-list-inset-bg': 'var(--bg-elevated)',
+    '--ui-image-fallback-bg': 'var(--bg-muted)',
+    '--ui-image-fallback-text': 'var(--text-subtle)',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
 

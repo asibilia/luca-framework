@@ -57,6 +57,9 @@
   --ui-tab-bar-icon-size: 1.4rem;
   --ui-link-list-row-height: 52px;
   --ui-link-list-inset-radius: var(--radius-lg);
+  /* Image: the panel a missing picture draws. */
+  --ui-image-fallback-radius: var(--radius-sm);
+  --ui-image-fallback-font-size: 0.75rem;
 }
 
 /* Dark: the default with no preference, and a forced choice. */
@@ -115,6 +118,8 @@ html[data-theme="dark"] {
   --ui-tab-bar-active: var(--accent);
   --ui-tab-bar-pill-bg: var(--accent-soft);
   --ui-link-list-inset-bg: var(--bg-elevated);
+  --ui-image-fallback-bg: var(--bg-muted);
+  --ui-image-fallback-text: var(--text-subtle);
 }
 
 /* Light, following the system unless a choice forces dark. */
@@ -172,6 +177,8 @@ html[data-theme="dark"] {
     --ui-tab-bar-active: var(--accent);
     --ui-tab-bar-pill-bg: var(--accent-soft);
     --ui-link-list-inset-bg: var(--bg-elevated);
+    --ui-image-fallback-bg: var(--bg-muted);
+    --ui-image-fallback-text: var(--text-subtle);
   }
 }
 
@@ -229,4 +236,6 @@ html[data-theme="light"] {
   --ui-tab-bar-active: var(--accent);
   --ui-tab-bar-pill-bg: var(--accent-soft);
   --ui-link-list-inset-bg: var(--bg-elevated);
+  --ui-image-fallback-bg: var(--bg-muted);
+  --ui-image-fallback-text: var(--text-subtle);
 }

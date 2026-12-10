@@ -17,6 +17,10 @@ export const probes = [
     // @ts-expect-error not one of the kit's icon names
     <Icon name="banana" />,
     <Icon name="chevron-left" />,
+    <Image alt="A" width={1} height={1} fallback="A" />,
+    <Image src="/a.png" alt="A" width={1} height={1} fallback="A" />,
+    // @ts-expect-error src is required unless a fallback is given
+    <Image alt="A" width={1} height={1} />,
 ]
 
 /** `static-parts-view.tsx`'s `ICON_NAMES` lists every `IconName`, and only those. */

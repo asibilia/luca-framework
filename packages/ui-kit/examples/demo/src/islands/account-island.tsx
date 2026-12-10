@@ -4,6 +4,7 @@ import {
     Card,
     ChoiceTiles,
     Grid,
+    Image,
     Notice,
     Spinner,
     Stack,
@@ -152,6 +153,23 @@ function AccountCard(props: {
                 </FormSubmit>
             </Form>
             <ThemeSwatch label="Accent and brand colors" />
+            <Stack direction="row" gap="md" align="center">
+                {/* A picture that is not there: the panel and label, never a broken icon. */}
+                <Image
+                    src="/missing-device-art.png"
+                    alt="Your device"
+                    width={96}
+                    height={72}
+                    fallback="Device"
+                />
+                {/* No picture at all: the panel alone, no request. */}
+                <Image
+                    alt="No picture yet"
+                    width={96}
+                    height={72}
+                    fallback="No picture"
+                />
+            </Stack>
             <Form
                 mutation={accountMutations.linkDevice}
                 status={props.state.linkDevice}
@@ -185,7 +203,8 @@ function AccountCard(props: {
 /**
  * Island: the account (protected `account` query) with its rename,
  * sign-out, light/dark/auto theme (`ChoiceTiles`) and link-a-device
- * (`FormCodeField`) forms. Without a session (signed out in another tab) the query
+ * (`FormCodeField`) forms, and two `Image` fallbacks (a missing picture,
+ * and none). Without a session (signed out in another tab) the query
  * fails with `Unauthorized` and the kit's default case links to sign-in.
  */
 export default function AccountIsland() {

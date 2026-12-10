@@ -108,3 +108,89 @@ a.ui-avatar:focus-visible {
   color: var(--ui-badge-strong-text);
   border-color: var(--ui-badge-strong-bg);
 }
+
+/*
+ * ---- Image fallback: a missing picture draws as a panel of its own size ----
+ * The frame stacks the `<img>` (or, with no `src`, a sized `<svg>`) and the
+ * label in one grid cell, so the image's own width and height size it.
+ */
+.ui-image-frame {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.ui-image-frame > * {
+  grid-area: 1 / 1;
+}
+
+.ui-image-panel {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--ui-image-fallback-radius);
+  background: var(--ui-image-fallback-bg);
+}
+
+.ui-image-fallback {
+  display: none;
+  place-self: center;
+  max-width: 100%;
+  padding: 4px;
+  overflow: hidden;
+  color: var(--ui-image-fallback-text);
+  font-size: var(--ui-image-fallback-font-size);
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+.ui-image-frame--empty > .ui-image-fallback,
+.ui-image-frame[data-ui-image="failed"] > .ui-image-fallback {
+  display: block;
+}
+
+/* With JS: the island client marks a frame whose picture failed. */
+.ui-image-frame[data-ui-image="failed"] {
+  border-radius: var(--ui-image-fallback-radius);
+  background: var(--ui-image-fallback-bg);
+}
+
+.ui-image-frame[data-ui-image="failed"] > .ui-image {
+  visibility: hidden;
+}
+
+/*
+ * With JS off: a broken `<img>` gets pseudo-elements (a loaded one never
+ * does), so Chromium and Firefox draw the panel and label over the broken
+ * icon and alt text. WebKit draws no pseudo-elements on an image and shows
+ * its own broken image until the client marks the frame.
+ */
+.ui-image-frame > .ui-image {
+  position: relative;
+  color: transparent;
+}
+
+.ui-image-frame > .ui-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ui-image-fallback-radius);
+  background: var(--ui-image-fallback-bg);
+}
+
+.ui-image-frame > .ui-image::after {
+  content: attr(data-fallback);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  overflow: hidden;
+  color: var(--ui-image-fallback-text);
+  font-size: var(--ui-image-fallback-font-size);
+  font-weight: 600;
+  text-align: center;
+}

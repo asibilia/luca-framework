@@ -48,13 +48,14 @@ Tests:
 
 ## Kit static parts
 
-The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twenty-three bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt; with a `fallback` label a missing picture draws as a panel of its size, never a broken-image icon: CSS alone with JS off in Chromium and Firefox, and the island client's `watchImageFallbacks`, started before anything else, marks a failed frame in every engine; with no `src` the panel is a sized `<svg>`) and `Icon` (twenty-three bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
 
 Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
 
 Tests:
 
 - `packages/ui-kit/src/ui/static-parts.test.ts`
+- `packages/ui-kit/src/client/image-fallback.test.ts` (the client marks a failed or already-failed frame, never a loaded one, and clears it on `load`)
 - `packages/ui-kit/src/build/check.test.ts` (the Image host check)
 
 ## Charts

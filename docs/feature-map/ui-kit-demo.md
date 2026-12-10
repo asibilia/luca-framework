@@ -68,7 +68,7 @@ Tests:
 
 ## Account
 
-Demo accounts over the kit's sessions: sign-in creates a demo user, rename, sign-out, the theme as `ChoiceTiles`, linking a pretend device by the code it shows (`FormCodeField`, normalised by the server), a plain display page head with an `Avatar`, a `StatusDot` and a strong `Badge`, underline and chip `Tabs`, a `LinkList` and a phone `TabBar`, typed `Unauthorized`, the sign-in rate limit, the cleanup of expired sessions and their demo users (on sign-in and on the kit's cron), the sign-in form model, and the private account reads.
+Demo accounts over the kit's sessions: sign-in creates a demo user, rename, sign-out, the theme as `ChoiceTiles`, linking a pretend device by the code it shows (`FormCodeField`, normalised by the server), a plain display page head with an `Avatar`, a `StatusDot` and a strong `Badge`, underline and chip `Tabs`, a `LinkList`, a phone `TabBar`, two `Image` fallbacks, typed `Unauthorized`, the sign-in rate limit, the cleanup of expired sessions and their demo users (on sign-in and on the kit's cron), the sign-in form model, and the private account reads.
 
 Reached by: `/sign-in` and `/account`.
 

@@ -86,3 +86,27 @@ export function AllIconsView(_props: {
         </div>
     )
 }
+
+/** `Image` with a `fallback` label: with a picture, and with none. */
+export function ImageFallbackView(_props: {
+    readonly state: null
+    readonly send: (msg: never) => void
+}) {
+    return (
+        <section>
+            <Image
+                src="/mon.png"
+                alt="Pikachu"
+                width={96}
+                height={80}
+                fallback="Pikachu"
+            />
+            <Image
+                alt="No picture yet"
+                width={48}
+                height={40}
+                fallback="Eevee"
+            />
+        </section>
+    )
+}

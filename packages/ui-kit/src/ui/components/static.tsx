@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 
-import type { Element as SolidElement } from 'solid-js'
+import { Show, type Element as SolidElement } from 'solid-js'
 
 /**
  * The kit's static parts: they work at zero JS and never render a `style`
@@ -46,6 +46,25 @@ export function Progress(props: {
     )
 }
 
+/** The props every `Image` takes. */
+interface ImageBase {
+    readonly alt: string
+    readonly width: number
+    readonly height: number
+    readonly pixelated?: boolean
+    readonly loading?: 'lazy' | 'eager'
+}
+
+/**
+ * An `Image`'s props: a `src`, a `fallback` label, or both. With no `src`
+ * a `fallback` is required (the panel is all there is to draw).
+ */
+export type ImageProps = ImageBase &
+    (
+        | { readonly src: string; readonly fallback?: string }
+        | { readonly src?: undefined; readonly fallback: string }
+    )
+
 /**
  * An image with a required size and description, so it never shifts layout
  * or lacks one. `src` is same-origin unless its host is in the app's `img`
@@ -53,29 +72,69 @@ export function Progress(props: {
  *
  * `pixelated` scales pixel art crisply. `loading` defaults to `'lazy'`; pass
  * `'eager'` for an image in the first screen, such as a page's first picture.
+ *
+ * `fallback` is a short label for when the picture can't be shown: the
+ * `<img>` sits in a frame (`.ui-image-frame`), and a missing picture draws
+ * as a panel of the image's own size with the label (`--ui-image-fallback-*`
+ * tokens), never a broken-image icon. With JS off, CSS draws the panel over
+ * a broken `<img>` in Chromium and Firefox; WebKit shows its own broken
+ * image there until the island client marks the frame failed. With no `src`
+ * the panel is all that is drawn (no request): an `<svg>` of the image's
+ * size, named by `alt`. Without `fallback` the markup is a bare `<img>`.
+ *
+ * @example
+ * ```tsx
+ * <Image src={art} alt="Pikachu" width={96} height={96} fallback="Pikachu" />
+ * <Image alt="No picture yet" width={96} height={96} fallback="Pikachu" />
+ * ```
  */
-export function Image(props: {
-    readonly src: string
-    readonly alt: string
-    readonly width: number
-    readonly height: number
-    readonly pixelated?: boolean
-    readonly loading?: 'lazy' | 'eager'
-}): SolidElement {
-    return (
+export function Image(props: ImageProps): SolidElement {
+    const img = (src: string) => (
         <img
             class={
                 props.pixelated === true
                     ? 'ui-image ui-image--pixelated'
                     : 'ui-image'
             }
-            src={props.src}
+            src={src}
             alt={props.alt}
             width={props.width}
             height={props.height}
             loading={props.loading ?? 'lazy'}
             decoding="async"
+            data-fallback={props.fallback}
         />
+    )
+    return (
+        <Show when={props.fallback} fallback={img(props.src ?? '')}>
+            {(label) => (
+                <span
+                    class={[
+                        'ui-image-frame',
+                        { 'ui-image-frame--empty': !props.src },
+                    ]}
+                >
+                    <Show
+                        when={props.src}
+                        fallback={
+                            <svg
+                                class="ui-image-panel"
+                                width={props.width}
+                                height={props.height}
+                                viewBox={`0 0 ${props.width} ${props.height}`}
+                                role="img"
+                                aria-label={props.alt}
+                            />
+                        }
+                    >
+                        {(src) => img(src())}
+                    </Show>
+                    <span class="ui-image-fallback" aria-hidden="true">
+                        {label()}
+                    </span>
+                </span>
+            )}
+        </Show>
     )
 }
 
