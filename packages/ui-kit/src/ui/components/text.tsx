@@ -77,8 +77,11 @@ export function Text(props: {
     )
 }
 
+/** A `Badge`'s tones: the shared `Tone`s plus `strong`, a solid pill. */
+export type BadgeTone = Tone | 'strong'
+
 export function Badge(props: {
-    readonly tone?: Tone
+    readonly tone?: BadgeTone
     readonly testId?: string
     readonly children: SolidElement
 }): SolidElement {
@@ -95,6 +98,7 @@ export function Badge(props: {
                     'ui-badge--warning': props.tone === 'warning',
                     'ui-badge--danger': props.tone === 'danger',
                     'ui-badge--violet': props.tone === 'violet',
+                    'ui-badge--strong': props.tone === 'strong',
                 },
             ]}
         >

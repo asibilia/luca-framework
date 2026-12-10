@@ -17,7 +17,7 @@ Kit parts follow the scheme: `components.css` reads only tokens, and a transluce
 
 ## Tokens
 
-A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `weight` (a font weight) or `border-width`. A color token is one whose `Kind` is `color`: it is set in the dark block and both light blocks, and `Dark` and `Light` hold its two values (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block, and has one value, shown in both columns.
+A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `weight` (a font weight), `border-width`, `letter-spacing` or `line-height`. A color token is one whose `Kind` is `color`: it is set in the dark block and both light blocks, and `Dark` and `Light` hold its two values (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block, and has one value, shown in both columns.
 
 | Token | Kind | Dark | Light | Use |
 | --- | --- | --- | --- | --- |
@@ -55,6 +55,15 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-chart-10` | color | `#818cf8` | `#4f46e5` | Chart series `s10` |
 | `--ui-chart-11` | color | `#2dd4bf` | `#0d9488` | Chart series `s11` |
 | `--ui-chart-12` | color | `#e879f9` | `#c026d3` | Chart series `s12` |
+| `--ui-header-eyebrow-color` | color | `var(--accent)` | `var(--accent)` | A `Header` eyebrow's colour |
+| `--ui-avatar-bg` | color | `var(--accent-soft)` | `var(--accent-soft)` | An `Avatar`'s fill |
+| `--ui-avatar-text` | color | `var(--accent)` | `var(--accent)` | An `Avatar`'s letters |
+| `--ui-status-dot-online` | color | `var(--success)` | `var(--success)` | A `StatusDot` with `tone="online"` |
+| `--ui-status-dot-offline` | color | `var(--text-muted)` | `var(--text-muted)` | A `StatusDot` with `tone="offline"` |
+| `--ui-status-dot-warning` | color | `var(--warning)` | `var(--warning)` | A `StatusDot` with `tone="warning"` |
+| `--ui-status-dot-danger` | color | `var(--danger)` | `var(--danger)` | A `StatusDot` with `tone="danger"` |
+| `--ui-badge-strong-bg` | color | `var(--text)` | `var(--text)` | A `strong` `Badge`'s fill |
+| `--ui-badge-strong-text` | color | `var(--bg)` | `var(--bg)` | A `strong` `Badge`'s text |
 | `--radius-sm` | radius | `6px` | `6px` | Small corners (badges, inputs) |
 | `--radius-md` | radius | `10px` | `10px` | Buttons and cards |
 | `--radius-lg` | radius | `14px` | `14px` | Large panels and dialogs |
@@ -72,6 +81,25 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-input-border-width` | border-width | `1px` | `1px` | Border of text inputs and text areas |
 | `--ui-input-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of text inputs and text areas |
 | `--ui-input-font-size` | size | `0.9rem` | `0.9rem` | Text size of text inputs and text areas |
+| `--ui-header-card-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of a `card` `Header` |
+| `--ui-header-card-border-width` | border-width | `1px` | `1px` | Border of a `card` `Header` |
+| `--ui-header-display-size` | size | `1.55rem` | `1.55rem` | Title size of a `display` `Header` |
+| `--ui-header-display-weight` | weight | `650` | `650` | Title weight of a `display` `Header` |
+| `--ui-header-display-tracking` | letter-spacing | `-0.015em` | `-0.015em` | Title tracking of a `display` `Header` |
+| `--ui-header-display-leading` | line-height | `1.25` | `1.25` | Title line height of a `display` `Header` |
+| `--ui-header-lede-size` | size | `0.9rem` | `0.9rem` | Lede (`subtitle`) size of a `display` `Header` |
+| `--ui-header-lede-leading` | line-height | `1.5` | `1.5` | Lede line height of a `display` `Header` |
+| `--ui-header-eyebrow-font` | font | `var(--font-display)` | `var(--font-display)` | A `Header` eyebrow's font |
+| `--ui-header-eyebrow-size` | size | `0.75rem` | `0.75rem` | A `Header` eyebrow's size |
+| `--ui-header-eyebrow-weight` | weight | `700` | `700` | A `Header` eyebrow's weight |
+| `--ui-avatar-size-sm` | size | `36px` | `36px` | A `sm` `Avatar` |
+| `--ui-avatar-size-md` | size | `44px` | `44px` | A `md` (default) `Avatar` |
+| `--ui-avatar-size-lg` | size | `64px` | `64px` | A `lg` `Avatar` |
+| `--ui-avatar-size-xl` | size | `96px` | `96px` | An `xl` `Avatar` |
+| `--ui-avatar-font` | font | `var(--font-display)` | `var(--font-display)` | An `Avatar`'s letters |
+| `--ui-avatar-circle-radius` | radius | `50%` | `50%` | Corners of a `circle` (default) `Avatar` |
+| `--ui-avatar-square-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `square` `Avatar` |
+| `--ui-status-dot-size` | size | `7px` | `7px` | A `StatusDot`'s dot |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
 
@@ -88,6 +116,8 @@ An app gives its primary button its own edge by setting `--accent` and `--accent
 Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; their defaults are the kit's look. An app sets them in `src/theme.css` like any token, for example `--ui-button-height-md: 36px; --ui-button-radius-md: 8px; --ui-button-font-weight-lg: 800`. `LinkButton` is a real `<a href>` with the same classes, so a call to action that goes somewhere works with JS off.
 
 Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`. The kit `Form`'s code boxes (`FormCodeField`) and choice tiles (`ChoiceTiles`) read the same border width and radius tokens (`src/ui/styles/fields.css`).
+
+`Header`, `Avatar`, `StatusDot` and the strong `Badge` read only their own tokens (`--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*`, `--ui-badge-strong-*`; `src/ui/styles/display.css`). Each `variant`, `size` or `tone` has its own token, so an app retunes a look in `src/theme.css` without new CSS: for example `--ui-header-display-size: 2.25rem; --ui-header-display-weight: 900;` for a large page title, or `--ui-status-dot-online: var(--accent);`.
 
 ## The app's theme: `src/theme.css`
 

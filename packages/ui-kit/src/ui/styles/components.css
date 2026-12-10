@@ -16,8 +16,8 @@
   gap: 16px;
   padding: 20px 24px;
   background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: var(--ui-header-card-border-width) solid var(--border);
+  border-radius: var(--ui-header-card-radius);
 }
 
 .ui-header-main {

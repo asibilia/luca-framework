@@ -51,11 +51,29 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-chart-10': '#4f46e5',
     '--ui-chart-11': '#0d9488',
     '--ui-chart-12': '#c026d3',
+    '--ui-header-eyebrow-color': 'var(--accent)',
+    '--ui-avatar-bg': 'var(--accent-soft)',
+    '--ui-avatar-text': 'var(--accent)',
+    '--ui-status-dot-online': 'var(--success)',
+    '--ui-status-dot-offline': 'var(--text-muted)',
+    '--ui-status-dot-warning': 'var(--warning)',
+    '--ui-status-dot-danger': 'var(--danger)',
+    '--ui-badge-strong-bg': 'var(--text)',
+    '--ui-badge-strong-text': 'var(--bg)',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
 
 /** Every token kind the guide table may name. */
-const KINDS = ['color', 'radius', 'font', 'size', 'weight', 'border-width']
+const KINDS = [
+    'color',
+    'radius',
+    'font',
+    'size',
+    'weight',
+    'border-width',
+    'letter-spacing',
+    'line-height',
+]
 
 /** The declarations of a block body, by property name. */
 function declarations(body: string): Record<string, string> {

@@ -25,6 +25,17 @@ Tests:
 - `packages/ui-kit/src/ui/form-controls.test.ts` (`ChoiceTiles` and an aside option: markup, and their change Messages in the controls view probe)
 - `packages/ui-kit/scripts/theme-guides.test.ts` (`fields.css` reads only tokens)
 
+## Page head, Avatar, StatusDot, strong Badge
+
+`Header`'s looks and display parts: `variant` `card` (today's panel) or `plain` (on the page), `size="display"` (the `--ui-header-display-*` tokens), an `eyebrow` and a `back` link (`chevron-left`, `onBack` for a plain click), the title still the page's `<h1>` and `subtitle` its lede; `Avatar` (an initial in a `circle` or `square`, `sm` to `xl`, named by `label`, a link with `href`); `StatusDot` (`online`, `offline`, `warning`, `danger`, an `aria-hidden` dot before the words); and `Badge tone="strong"`. Each look reads a `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*` or `--ui-badge-strong-*` token; the styles are `src/ui/styles/display.css`.
+
+Reached by: `@alecsibilia/ui-kit/ui` (`Header`, `Avatar`, `StatusDot`, `Badge`).
+
+Tests:
+
+- `packages/ui-kit/src/ui/components/layout.test.ts` (today's `Header` markup pinned; the plain display head's order)
+- `packages/ui-kit/src/ui/components/display-parts.test.ts`
+
 ## Kit static parts
 
 The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt) and `Icon` (twelve bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.

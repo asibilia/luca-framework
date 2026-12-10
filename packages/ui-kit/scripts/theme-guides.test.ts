@@ -49,7 +49,7 @@ describe('components.css follows the scheme', () => {
 })
 
 describe('the part stylesheets follow the scheme', () => {
-    const sheets = ['src/ui/styles/fields.css']
+    const sheets = ['src/ui/styles/fields.css', 'src/ui/styles/display.css']
 
     it.each(sheets)('%s has no hex or rgb color literal', (path) => {
         expect(read(path)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)

@@ -3,6 +3,8 @@ import { story } from '@alecsibilia/ui-kit/test'
 import { describe, expect, it } from 'bun:test'
 
 import {
+    accountAvatarLabel,
+    accountInitial,
     initialAccountModel,
     initialSignInModel,
     signInNext,
@@ -122,5 +124,18 @@ describe('account forms (FormStatus as data)', () => {
                 routeAuth
             )
         ).toBe('/plans/x')
+    })
+})
+
+describe('account selectors', () => {
+    it("names the Avatar and gives it the name's first character", () => {
+        const account = {
+            user_id: 'u1',
+            display_name: 'lyra',
+            created_at: 0,
+            session_expires_at: 0,
+        }
+        expect(accountInitial(account)).toBe('l')
+        expect(accountAvatarLabel(account)).toBe("lyra's account")
     })
 })

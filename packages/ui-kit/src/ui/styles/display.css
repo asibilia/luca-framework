@@ -1,0 +1,110 @@
+/*
+ * Display parts: the page head's plain and display looks, Avatar,
+ * StatusDot and the strong Badge. Every look reads a `--ui-<part>-*` token
+ * (docs/ui-kit-theme.md), so an app retunes it in `src/theme.css`.
+ */
+
+/* ---- Header: plain (on the page) and display (a large title) ---- */
+.ui-header--plain {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.ui-header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.ui-header-back:hover {
+  color: var(--text);
+}
+
+.ui-header-eyebrow {
+  margin: 0;
+  font-family: var(--ui-header-eyebrow-font);
+  font-size: var(--ui-header-eyebrow-size);
+  font-weight: var(--ui-header-eyebrow-weight);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-header-eyebrow-color);
+}
+
+.ui-header-title--display {
+  font-family: var(--font-display);
+  font-size: var(--ui-header-display-size);
+  font-weight: var(--ui-header-display-weight);
+  letter-spacing: var(--ui-header-display-tracking);
+  line-height: var(--ui-header-display-leading);
+}
+
+.ui-header-lede {
+  font-size: var(--ui-header-lede-size);
+  line-height: var(--ui-header-lede-leading);
+}
+
+/* ---- Avatar ---- */
+.ui-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ui-avatar-size-md);
+  height: var(--ui-avatar-size-md);
+  border-radius: var(--ui-avatar-circle-radius);
+  background: var(--ui-avatar-bg);
+  color: var(--ui-avatar-text);
+  font-family: var(--ui-avatar-font);
+  font-weight: 700;
+  text-decoration: none;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+
+.ui-avatar--square {
+  border-radius: var(--ui-avatar-square-radius);
+}
+
+.ui-avatar--sm { width: var(--ui-avatar-size-sm); height: var(--ui-avatar-size-sm); font-size: 0.85rem; }
+.ui-avatar--md { font-size: 1rem; }
+.ui-avatar--lg { width: var(--ui-avatar-size-lg); height: var(--ui-avatar-size-lg); font-size: 1.5rem; }
+.ui-avatar--xl { width: var(--ui-avatar-size-xl); height: var(--ui-avatar-size-xl); font-size: 2.25rem; }
+
+a.ui-avatar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- StatusDot ---- */
+.ui-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ui-status-dot-mark {
+  flex: none;
+  width: var(--ui-status-dot-size);
+  height: var(--ui-status-dot-size);
+  border-radius: 50%;
+  background: var(--ui-status-dot-offline);
+}
+
+.ui-status-dot--online .ui-status-dot-mark { background: var(--ui-status-dot-online); }
+.ui-status-dot--warning .ui-status-dot-mark { background: var(--ui-status-dot-warning); }
+.ui-status-dot--danger .ui-status-dot-mark { background: var(--ui-status-dot-danger); }
+
+/* ---- Badge: strong ---- */
+.ui-badge--strong {
+  background: var(--ui-badge-strong-bg);
+  color: var(--ui-badge-strong-text);
+  border-color: var(--ui-badge-strong-bg);
+}

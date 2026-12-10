@@ -11,6 +11,9 @@ import {
     type Element as SolidElement,
 } from 'solid-js'
 
+import { isPlainClick } from './plain-click.ts'
+import { Icon } from './static.tsx'
+
 import { requestNotFoundPage } from '../../runtime/not-found-page.ts'
 import { requestTheme } from '../../runtime/request-theme.ts'
 
@@ -67,18 +70,77 @@ export function Page(props: { readonly children: SolidElement }): SolidElement {
     return <main class="ui-page">{props.children}</main>
 }
 
+/** A page head's back link: drawn above everything with `chevron-left`. */
+export type HeaderBack = { readonly href: string; readonly label: string }
+
+/**
+ * The page head. `variant="card"` (the default) is today's panel;
+ * `variant="plain"` sits on the page with no box. `size="display"` draws the
+ * title with the `--ui-header-display-*` tokens. An optional `back` link and
+ * `eyebrow` line sit above the title, which stays the page's `<h1>`;
+ * `subtitle` is the lede. A plain left click on `back` calls `onBack`.
+ */
 export function Header(props: {
     readonly title: string
     readonly subtitle?: string
     readonly badges?: SolidElement
     readonly actions?: SolidElement
+    readonly variant?: 'card' | 'plain'
+    readonly size?: 'md' | 'display'
+    readonly eyebrow?: string
+    readonly back?: HeaderBack
+    readonly onBack?: () => void
 }): SolidElement {
     return (
-        <header class="ui-header">
+        <header
+            class={[
+                'ui-header',
+                { 'ui-header--plain': props.variant === 'plain' },
+            ]}
+        >
             <div class="ui-header-main">
-                <h1 class="ui-heading ui-heading--1">{props.title}</h1>
+                <Show when={props.back}>
+                    {(back) => (
+                        <a
+                            class="ui-header-back"
+                            href={back().href}
+                            onClick={(e) => {
+                                const onBack = props.onBack
+                                if (!onBack || !isPlainClick(e)) return
+                                e.preventDefault()
+                                onBack()
+                            }}
+                        >
+                            <Icon name="chevron-left" />
+                            <span>{back().label}</span>
+                        </a>
+                    )}
+                </Show>
+                <Show when={props.eyebrow}>
+                    {(text) => <p class="ui-header-eyebrow">{text()}</p>}
+                </Show>
+                <h1
+                    class={[
+                        'ui-heading ui-heading--1',
+                        {
+                            'ui-header-title--display':
+                                props.size === 'display',
+                        },
+                    ]}
+                >
+                    {props.title}
+                </h1>
                 <Show when={props.subtitle}>
-                    {(sub) => <p class="ui-text ui-text--muted">{sub()}</p>}
+                    {(sub) => (
+                        <p
+                            class={[
+                                'ui-text ui-text--muted',
+                                { 'ui-header-lede': props.size === 'display' },
+                            ]}
+                        >
+                            {sub()}
+                        </p>
+                    )}
                 </Show>
                 <Show when={props.badges}>
                     {(b) => <div class="ui-header-meta">{b()}</div>}

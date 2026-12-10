@@ -41,6 +41,7 @@ export {
     StickyAside,
     StickyBottomBar,
     type Tone,
+    type HeaderBack,
 } from './components/layout.tsx'
 export {
     DataTable,
@@ -68,6 +69,7 @@ export {
     Heading,
     Text,
     Badge,
+    type BadgeTone,
     CodeLog,
     CodeBlock,
     type CodeLogEntry,
@@ -80,3 +82,10 @@ export {
     type IconName,
 } from './components/static.tsx'
 export { byId, liveView } from './list-keys.ts'
+export {
+    Avatar,
+    StatusDot,
+    type AvatarSize,
+    type AvatarVariant,
+    type StatusDotTone,
+} from './components/identity.tsx'

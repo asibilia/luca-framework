@@ -82,6 +82,7 @@
   padding: 0;
   border: 0;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .ui-choice-tiles > legend {
@@ -99,7 +100,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-@media (max-width: 359px) {
+/* Narrow container (the `xs` breakpoint, docs/ui-kit-theme.md): one column. */
+@container (max-width: 22rem) {
   .ui-choice-tiles-grid,
   .ui-choice-tiles-grid--3 {
     grid-template-columns: minmax(0, 1fr);

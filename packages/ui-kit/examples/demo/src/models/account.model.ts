@@ -301,6 +301,16 @@ export function signOutNext(paths: AppPaths): string {
     return hrefFor({ table: paths, route: to.liveDemo() })
 }
 
+/** The account's initial for its `Avatar` (the kit upper-cases it). */
+export function accountInitial(account: Account): string {
+    return account.display_name.slice(0, 1)
+}
+
+/** The `Avatar`'s accessible name. */
+export function accountAvatarLabel(account: Account): string {
+    return `${account.display_name}'s account`
+}
+
 export function memberSinceLabel(account: Account): string {
     return `Member since ${formatClock(account.created_at)}`
 }
