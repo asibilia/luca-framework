@@ -2,9 +2,14 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
-import { leftoverPasses, scanLeftovers } from './leftover-scan'
+import {
+    leftoverPasses,
+    nameCheckedFiles,
+    scanLeftovers,
+} from './leftover-scan'
 
 import type { FileChange } from '../git/git-adapter'
+import { parseStatus } from '../git/git-read'
 
 describe('scanLeftovers', () => {
     test('a folder with its own git repo is a hit, since git cannot commit it as files', () => {
@@ -357,5 +362,73 @@ describe('the engine README (#507)', () => {
                     /\.changeset\//.test(paragraph)
             )
         ).toBe(true)
+    })
+})
+
+describe('scanLeftovers and files the base branch already has (#964)', () => {
+    /** The scan of `changes`, with every new code file used. */
+    const scanChanges = (changes: FileChange[]) =>
+        scanLeftovers({
+            changes,
+            test_files: changes.map(({ path }) => path),
+            mention_text: '',
+            used_code: {},
+        })
+
+    test('a modified tracked test with a scratch-like name is not a hit, nor name-checked', () => {
+        const changes: FileChange[] = [
+            {
+                path: 'packages/sync/sim/temp-files.test.ts',
+                change: 'modified',
+            },
+        ]
+
+        expect(scanChanges(changes)).toEqual([])
+        expect(nameCheckedFiles({ changes })).toEqual([])
+    })
+
+    test('an added temp-notes.ts is still a scratch file', () => {
+        const changes: FileChange[] = [
+            { path: 'src/temp-notes.ts', change: 'added' },
+        ]
+
+        expect(
+            scanLeftovers({
+                changes,
+                test_files: [],
+                mention_text: '',
+                used_code: { 'src/temp-notes.ts': true },
+            })
+        ).toEqual([{ path: 'src/temp-notes.ts', reason: 'a scratch file' }])
+        expect(nameCheckedFiles({ changes })).toEqual(['src/temp-notes.ts'])
+    })
+
+    test('a tracked file renamed away from a scratch name passes; renamed to one, its new name is judged', () => {
+        const away = parseStatus({
+            text: 'R  packages/sync/sim/sim-files.test.ts\0packages/sync/sim/temp-files.test.ts\0',
+        })
+        const onto = parseStatus({
+            text: 'R  src/temp-cache.ts\0src/cache.ts\0',
+        })
+
+        expect(scanChanges(away)).toEqual([])
+        expect(scanChanges(onto)).toEqual([
+            { path: 'src/temp-cache.ts', reason: 'a scratch file' },
+        ])
+    })
+
+    test('tool output written over a tracked file is still a hit', () => {
+        expect(
+            scanChanges([
+                { path: 'logs/build.log', change: 'modified' },
+                { path: 'coverage/lcov.info', change: 'modified' },
+            ])
+        ).toEqual([
+            {
+                path: 'logs/build.log',
+                reason: 'a log, backup, or merge leftover',
+            },
+            { path: 'coverage/lcov.info', reason: 'test tool output' },
+        ])
     })
 })

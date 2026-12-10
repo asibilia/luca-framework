@@ -83,6 +83,16 @@ nothing names. A new code file needs no such look: "nothing uses it" already
 searches for its name without the extension, which a file naming it holds,
 so a file the repo names is never "unused".
 
+**Only a new file can be scratch (#964).** The scratch-name rule judges only
+files the ticket adds. A file the base branch already has is the repo's,
+whatever its name, so a ticket that edits a tracked `temp-files.test.ts` is
+never stuck on "a scratch file" (and the engine never looks for who names
+it). A rename shows as its new path, added, so a tracked file renamed to a
+scratch-like name is still flagged, and one renamed away from such a name
+passes. The other name rules still check edited tracked files: a tool run
+that rewrites a tracked log, `.orig` or `.DS_Store`, or `coverage/` output,
+leaves a change the agent didn't mean to make.
+
 **Test helpers are the tests' (#619).** A file matching the config's
 optional `test_helper_patterns` (such as `src/**/testing/**`) is a test
 helper the test-writer may write. A scratch-named helper or a new markdown
