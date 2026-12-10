@@ -271,3 +271,24 @@ describe("the app's theme in the built CSS (#975)", () => {
         expect(appAccent).toBeGreaterThan(kitAccent)
     })
 })
+
+describe("a shell-only app component's CSS in the built CSS (#979)", () => {
+    it('ships it in the stylesheet a page that does not import it links', () => {
+        // `.shell-mark-dot` is only in src/components/shell-mark.component.css,
+        // which only src/app.tsx reaches (through views/shell-footer.tsx).
+        const withMark = readdirSync(assetsDir).filter(
+            (f) =>
+                f.endsWith('.css') &&
+                /\.shell-mark-dot\s*\{/.test(
+                    readFileSync(join(assetsDir, f), 'utf8')
+                )
+        )
+        expect(withMark.length).toBe(1)
+        // The prerendered /architecture page imports no app component.
+        const page = readFileSync(
+            join(appDir, 'dist', 'client', 'architecture.html'),
+            'utf8'
+        )
+        expect(page).toContain(`href="/assets/${withMark[0]}"`)
+    })
+})

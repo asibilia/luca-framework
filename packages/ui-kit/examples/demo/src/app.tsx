@@ -20,6 +20,7 @@ import {
 import { routePage } from './page-models/shell.page-model.ts'
 import { routes } from './routes.ts'
 import { agentSurface, siteSettings } from './site.ts'
+import { ShellFooter } from './views/shell-footer.tsx'
 import { ViewerBadge } from './views/shell-viewer-badge.tsx'
 
 /**
@@ -93,6 +94,7 @@ function Shell() {
                     sendNav={sendNav}
                 />
             </PageBoundary>
+            <ShellFooter />
         </Page>
     )
 }
