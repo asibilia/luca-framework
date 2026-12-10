@@ -102,3 +102,6 @@ packages/luca-tools/skill-opt/staging/
 # Harness caches live under .claude/cache/ in every package too
 **/.claude/cache/
 .firecrawl/
+
+# Junie MCP config holds a local token; keep it out of git
+.junie/mcp/mcp.json
