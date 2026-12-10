@@ -280,6 +280,11 @@ export function navItems(model: RouteModel): readonly NavItem[] {
     }))
 }
 
+/** The live demo's URL, for a page's way home (the NotFound page's `LinkButton`). */
+export function liveDemoHref(paths: AppPaths): string {
+    return hrefFor({ table: paths, route: to.liveDemo() })
+}
+
 /** Label of the nav bar's route badge: the current URL. */
 export function routeBadgeLabel(model: RouteModel): string {
     const route = model.route

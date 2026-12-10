@@ -32,6 +32,7 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--accent-edge': '#075985',
     '--success': '#047857',
     '--success-soft': 'rgba(4, 120, 87, 0.1)',
+    '--success-edge': '#065f46',
     '--warning': '#b45309',
     '--warning-soft': 'rgba(180, 83, 9, 0.1)',
     '--danger': '#b91c1c',
@@ -52,6 +53,9 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-chart-12': '#c026d3',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
+
+/** Every token kind the guide table may name. */
+const KINDS = ['color', 'radius', 'font', 'size', 'weight', 'border-width']
 
 /** The declarations of a block body, by property name. */
 function declarations(body: string): Record<string, string> {
@@ -162,6 +166,41 @@ describe('tokens.css and the theme guide', () => {
                     value: LIGHT[token],
                 })
         }
+    })
+})
+
+describe('token kinds', () => {
+    test('every row names a known Kind', () => {
+        const unknown = tableRows()
+            .filter((row) => !KINDS.includes(row.Kind ?? ''))
+            .map((row) => `${row.Token}: ${row.Kind}`)
+        expect(unknown).toEqual([])
+    })
+
+    test('every token that is not a color is set once, in the first :root block, to its table value', () => {
+        const shared = firstRoot()
+        const schemes = [dark(), mediaLight(), forcedLight()]
+        for (const row of tableRows().filter((r) => r.Kind !== 'color')) {
+            const token = row.Token ?? ''
+            expect({ token, value: shared[token] }).toEqual({
+                token,
+                value: row.Dark,
+            })
+            expect({ token, light: row.Light }).toEqual({
+                token,
+                light: row.Dark,
+            })
+            for (const scheme of schemes)
+                expect({ token, inScheme: token in scheme }).toEqual({
+                    token,
+                    inScheme: false,
+                })
+        }
+    })
+
+    test('the guide says which Kinds there are', () => {
+        const guide = readFileSync(GUIDE, 'utf8')
+        for (const kind of KINDS) expect(guide).toContain(`\`${kind}\``)
     })
 })
 

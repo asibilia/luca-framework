@@ -19,5 +19,6 @@ To add a feature, add a section to its area's page: a heading, one sentence, a `
 - [board-and-cli.md](board-and-cli.md): the board, the command line, the publish package, the docs, and repo tooling.
 - [walk.md](walk.md): Luca Walk, the VS Code extension that walks a pull request's story and sends one review.
 - [ui-kit.md](ui-kit.md): the UI kit (`@alecsibilia/ui-kit`): models, queries, islands, navigation, forms, live rooms, the server runner and sessions, the Worker, and the build and Alchemy tooling.
+- [ui-kit-parts.md](ui-kit-parts.md): the UI kit's view parts: static parts, buttons, form fields, navigation, page heads, charts, popovers and drag parts.
 - [ui-kit-lint.md](ui-kit-lint.md): the kit's lint plugin (`@alecsibilia/oxlint-plugin-ui-kit`).
 - [ui-kit-demo.md](ui-kit-demo.md): the kit's demo app, feature by feature, and its end-to-end checks.

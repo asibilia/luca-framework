@@ -86,6 +86,7 @@ export * from './fake-mailer.ts'
 export * from './fake-room.ts'
 export {
     renderHtml,
+    renderHtmlAsync,
     type RenderedHtml,
     type ViewComponent,
 } from './render-html.ts'

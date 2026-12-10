@@ -111,6 +111,9 @@ describe('the theme in the docs', () => {
             .split('\n')
             .find((l) => l.includes('Views, server markup'))
         expect(line).toContain('request')
+        expect(line).toContain('locals')
+        expect(line).toContain('renderHtmlAsync')
+        expect(line).toContain('formFlash')
     })
 
     it('the theme guide says prerendered pages have no data-theme and follow only prefers-color-scheme, and covers auto', () => {

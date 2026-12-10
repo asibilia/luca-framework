@@ -2,6 +2,7 @@
 
 import { For, Show, type Element as SolidElement } from 'solid-js'
 
+import { isPlainClick } from './plain-click.ts'
 import { Badge } from './text.tsx'
 
 import { byId } from '../list-keys.ts'
@@ -137,11 +138,6 @@ export function FilterBar(props: {
             </For>
         </div>
     )
-}
-
-/** A plain left click (no modifier, main button): the app handles it; others keep the browser default. */
-function isPlainClick(e: MouseEvent): boolean {
-    return !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
 }
 
 /**

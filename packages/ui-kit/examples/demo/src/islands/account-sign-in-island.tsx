@@ -37,7 +37,13 @@ export default function SignInIsland(props: { readonly next: string }) {
                 hint="2 to 32 letters, digits, spaces, dots, dashes or underscores."
                 testId="sign-in-name"
             />
-            <FormSubmit pendingLabel="Signing in..." testId="sign-in-submit">
+            <FormSubmit
+                pendingLabel="Signing in..."
+                size="lg"
+                fullWidth
+                edge
+                testId="sign-in-submit"
+            >
                 Sign in
             </FormSubmit>
         </Form>

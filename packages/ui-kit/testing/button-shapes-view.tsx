@@ -1,9 +1,9 @@
-import { Button, SubmitButton } from '../src/ui/index.ts'
+import { Button, LinkButton, SubmitButton } from '../src/ui/index.ts'
 
 /**
- * A view of `Button` and `SubmitButton` shapes for `button-shapes.test.ts`:
- * a plain button, a large full-width primary button with an edge, a small
- * default button with an edge, and a large full-width submit button.
+ * A view of the button parts' looks and shapes for `button-shapes.test.ts`:
+ * `Button` and `SubmitButton` plain and shaped, the success variant, and
+ * `LinkButton` in each variant and shape.
  */
 export function ButtonShapesView(_props: {
     readonly state: null
@@ -21,9 +21,42 @@ export function ButtonShapesView(_props: {
             <Button testId="medium" size="md">
                 Medium
             </Button>
+            <Button testId="approve" variant="success" edge>
+                Approve
+            </Button>
             <SubmitButton testId="submit" size="lg" fullWidth edge>
                 Sign in
             </SubmitButton>
+            <SubmitButton testId="submit-success" variant="success">
+                Approve
+            </SubmitButton>
+            <LinkButton testId="link-plain" href="/plain">
+                Plain link
+            </LinkButton>
+            <LinkButton
+                testId="link-cta"
+                href="/sign-in"
+                variant="primary"
+                size="lg"
+                fullWidth
+                edge
+            >
+                Sign in
+            </LinkButton>
+            <LinkButton
+                testId="link-danger"
+                href="/d"
+                variant="danger"
+                size="sm"
+            >
+                Danger
+            </LinkButton>
+            <LinkButton testId="link-ghost" href="/g" variant="ghost">
+                Ghost
+            </LinkButton>
+            <LinkButton testId="link-success" href="/s" variant="success" edge>
+                Approve
+            </LinkButton>
         </section>
     )
 }

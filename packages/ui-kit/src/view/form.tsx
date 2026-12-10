@@ -31,6 +31,9 @@ import {
     Notice,
     SubmitButton,
     TextInput,
+    type ButtonShape,
+    type ButtonVariant,
+    type TextInputMode,
 } from '../ui/index.ts'
 
 interface FormContextValue {
@@ -81,6 +84,10 @@ export interface FormProps<Input, T, E extends Tagged> {
      * (the flash outcome), so both ways show the same confirmation.
      */
     readonly success?: SolidElement
+    /** The title of the notice a failed submit shows (default "Couldn't submit"); its message is the description. */
+    readonly errorTitle?: string
+    /** `stack` (the default): one column; `inline`: the fields and the submit in one row that wraps. */
+    readonly layout?: 'stack' | 'inline'
     readonly testId?: string
     readonly children: SolidElement
 }
@@ -150,13 +157,14 @@ export function Form<Input, T, E extends Tagged>(
             <FormFrame
                 action={url}
                 testId={props.testId}
+                layout={props.layout}
                 busy={isFormPending(status())}
                 onSubmit={(data) => props.onSubmit(formFieldsOf(data))}
             >
                 {message() ? (
                     <Notice
                         tone="danger"
-                        title="Couldn't submit"
+                        title={props.errorTitle ?? "Couldn't submit"}
                         description={message()}
                     />
                 ) : null}
@@ -185,6 +193,15 @@ export function FormField(props: {
     readonly required?: boolean
     /** Prefilled value when the form has nothing typed (e.g. the current display name). */
     readonly initial?: string
+    /** The most characters it takes (`maxlength`). */
+    readonly maxLength?: number
+    /** Which keyboard a phone shows (`inputmode`). */
+    readonly inputMode?: TextInputMode
+    /** How a phone keyboard capitalizes what is typed. */
+    readonly autocapitalize?: 'off' | 'characters' | 'words' | 'sentences'
+    /** Whether the browser checks the spelling. */
+    readonly spellcheck?: boolean
+    readonly placeholder?: string
     readonly testId?: string
 }): SolidElement {
     const form = useForm('FormField')
@@ -205,24 +222,39 @@ export function FormField(props: {
                 required={props.required}
                 defaultValue={typed()}
                 invalid={error() !== undefined}
+                maxLength={props.maxLength}
+                inputMode={props.inputMode}
+                autocapitalize={props.autocapitalize}
+                spellcheck={props.spellcheck}
+                placeholder={props.placeholder}
                 testId={props.testId}
             />
         </Field>
     )
 }
 
-/** The enclosing `<Form>`'s submit button: disabled, with `pendingLabel`, while it submits. */
-export function FormSubmit(props: {
-    readonly pendingLabel: string
-    readonly variant?: 'primary' | 'default' | 'danger'
-    readonly testId?: string
-    readonly children: SolidElement
-}): SolidElement {
+/**
+ * The enclosing `<Form>`'s submit button: disabled, with `pendingLabel`,
+ * while it submits. It takes `SubmitButton`'s look and shape (`variant`,
+ * `size`, `fullWidth`, `edge`), so a form's submit can be the page's 52 px
+ * full-width call to action.
+ */
+export function FormSubmit(
+    props: ButtonShape & {
+        readonly pendingLabel: string
+        readonly variant?: ButtonVariant
+        readonly testId?: string
+        readonly children: SolidElement
+    }
+): SolidElement {
     const form = useForm('FormSubmit')
     const pending = () => isFormPending(form.status())
     return (
         <SubmitButton
             variant={props.variant}
+            size={props.size}
+            fullWidth={props.fullWidth}
+            edge={props.edge}
             disabled={pending()}
             testId={props.testId}
         >

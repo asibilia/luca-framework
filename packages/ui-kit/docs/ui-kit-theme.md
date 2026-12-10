@@ -6,7 +6,7 @@ The kit's design tokens are CSS custom properties, and they are a public contrac
 
 `src/ui/styles/tokens.css` (loaded by the kit's `styles.css`) has four blocks, in this order:
 
-1. `:root`: the tokens every scheme shares (radii and fonts).
+1. `:root`: the tokens every scheme shares (radii, fonts, sizes, weights and border widths).
 2. `:root, html[data-theme="dark"]`: `color-scheme: dark` and every color token's dark value. Dark is the default when the system states no preference.
 3. `@media (prefers-color-scheme: light)` with `:root:not([data-theme="dark"])`: `color-scheme: light` and every light value, so a light system setting wins unless the visitor forced dark.
 4. `html[data-theme="light"]`: `color-scheme: light` and every light value, for a visitor who forced light.
@@ -17,7 +17,7 @@ Kit parts follow the scheme: `components.css` reads only tokens, and a transluce
 
 ## Tokens
 
-A color token is every token but `--radius-*` and `--font-*`. For a color token, `Dark` and `Light` hold its two values; any other token has one value, shown in both columns.
+A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `weight` (a font weight) or `border-width`. A color token is one whose `Kind` is `color`: it is set in the dark block and both light blocks, and `Dark` and `Light` hold its two values (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block, and has one value, shown in both columns.
 
 | Token | Kind | Dark | Light | Use |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | `--accent-edge` | color | `#0284c7` | `#075985` | The bottom edge of a primary `Button` with `edge` |
 | `--success` | color | `#34d399` | `#047857` | Success tone |
 | `--success-soft` | color | `rgba(52, 211, 153, 0.14)` | `rgba(4, 120, 87, 0.1)` | Success fills |
+| `--success-edge` | color | `#059669` | `#065f46` | The bottom edge of a success `Button` with `edge` |
 | `--warning` | color | `#fbbf24` | `#b45309` | Warning tone |
 | `--warning-soft` | color | `rgba(251, 191, 36, 0.14)` | `rgba(180, 83, 9, 0.1)` | Warning fills |
 | `--danger` | color | `#f87171` | `#b91c1c` | Danger tone and errors |
@@ -60,18 +61,33 @@ A color token is every token but `--radius-*` and `--font-*`. For a color token,
 | `--font-sans` | font | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Body text |
 | `--font-mono` | font | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | Code and numbers |
 | `--font-display` | font | `var(--font-sans)` | `var(--font-sans)` | Headings and display text |
+| `--ui-button-height-sm` | size | `auto` | `auto` | Minimum height of a `sm` button |
+| `--ui-button-height-md` | size | `auto` | `auto` | Minimum height of a `md` (default) button |
+| `--ui-button-height-lg` | size | `52px` | `52px` | Minimum height of a `lg` button |
+| `--ui-button-radius-sm` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `sm` button |
+| `--ui-button-radius-md` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `md` button |
+| `--ui-button-radius-lg` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `lg` button |
+| `--ui-button-font-weight-lg` | weight | `700` | `700` | Label weight of a `lg` button |
+| `--ui-input-height` | size | `auto` | `auto` | Minimum height of a text input, `Select` and `NumberField` (not a text area) |
+| `--ui-input-border-width` | border-width | `1px` | `1px` | Border of text inputs and text areas |
+| `--ui-input-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of text inputs and text areas |
+| `--ui-input-font-size` | size | `0.9rem` | `0.9rem` | Text size of text inputs and text areas |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
 
 ## Button shapes
 
-`Button` and `SubmitButton` (from `/ui`) take three shape props besides `variant`, all optional and off by default:
+`Button`, `SubmitButton` and `LinkButton` (from `/ui`) and `FormSubmit` (from `/view`) take one `variant` (`ButtonVariant`: `'default'`, `'primary'`, `'danger'`, `'ghost'` or `'success'`) and three shape props (`ButtonShape`), all optional and off by default:
 
 - `size`: `'sm'`, `'md'` (the default) or `'lg'`, a 52 px call to action (`.ui-button--lg`).
 - `fullWidth`: the button fills its container's width (`.ui-button--full`).
-- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover.
+- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--success-edge` on `success`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover.
 
 An app gives its primary button its own edge by setting `--accent` and `--accent-edge` in `src/theme.css`, for example a red `--accent: #d7261e` with `--accent-edge: #a51d16`.
+
+Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; their defaults are the kit's look. An app sets them in `src/theme.css` like any token, for example `--ui-button-height-md: 36px; --ui-button-radius-md: 8px; --ui-button-font-weight-lg: 800`. `LinkButton` is a real `<a href>` with the same classes, so a call to action that goes somewhere works with JS off.
+
+Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`.
 
 ## The app's theme: `src/theme.css`
 

@@ -73,6 +73,8 @@ export default function PlanMembersIsland(props: { readonly planId: string }) {
                     />
                 }
                 testId="invite-form"
+                layout="inline"
+                errorTitle="Couldn't invite"
                 onSubmit={(fields) => send({ _tag: 'InviteSubmitted', fields })}
             >
                 <HiddenInput name="plan_id" value={props.planId} />

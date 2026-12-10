@@ -267,12 +267,12 @@
   min-height: 84px;
   resize: vertical;
   padding: 9px 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border-radius: var(--ui-input-radius);
+  border: var(--ui-input-border-width) solid var(--border-strong);
   background: var(--bg-input);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 0.85rem;
+  font-size: var(--ui-input-font-size);
   line-height: 1.45;
 }
 
@@ -346,19 +346,51 @@
   max-width: 420px;
 }
 
+/*
+ * `layout="inline"`: the fields and the submit in one row that wraps. Each
+ * label is one 1rem line, so the submit lines up with the inputs' tops
+ * whatever hint or error shows under a field.
+ */
+.ui-form--inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  max-width: none;
+}
+
+.ui-form--inline > .ui-field {
+  flex: 1 1 220px;
+}
+
+.ui-form--inline > .ui-field > .ui-field-label {
+  line-height: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-form--inline > .ui-button {
+  margin-top: calc(1rem + 6px);
+}
+
+.ui-form--inline > .ui-notice {
+  flex-basis: 100%;
+}
+
 .ui-form[aria-busy="true"] {
   opacity: 0.85;
 }
 
 .ui-input {
   width: 100%;
+  min-height: var(--ui-input-height);
   padding: 8px 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border-radius: var(--ui-input-radius);
+  border: var(--ui-input-border-width) solid var(--border-strong);
   background: var(--bg-input);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 0.9rem;
+  font-size: var(--ui-input-font-size);
 }
 
 .ui-input:focus {

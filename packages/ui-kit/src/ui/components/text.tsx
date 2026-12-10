@@ -2,7 +2,7 @@
 
 import { createSignal, For, Show, type Element as SolidElement } from 'solid-js'
 
-import { Button } from './controls.tsx'
+import { Button } from './buttons.tsx'
 import type { Tone } from './layout.tsx'
 
 import { byId } from '../list-keys.ts'

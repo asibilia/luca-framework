@@ -2,7 +2,7 @@
 
 import { createEffect, Show, type Element as SolidElement } from 'solid-js'
 
-import { Button } from './controls.tsx'
+import { Button } from './buttons.tsx'
 
 export function Spinner(props: { readonly label?: string }): SolidElement {
     return (

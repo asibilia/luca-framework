@@ -1,6 +1,17 @@
+import {
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'bun:test'
 
 import * as check from './check.ts'
+import { themeFileProblems } from './theme-check.ts'
 
 /**
  * `themeProblems`: what an app's `src/theme.css` may hold (custom
@@ -138,5 +149,38 @@ describe('componentCssProblems', () => {
 
     it('ignores a commented-out rule', () => {
         expect(problems('/* .card { color: red } */')).toEqual([])
+    })
+})
+
+describe('themeFileProblems: the kit tokens', () => {
+    it('accepts every token in the theme guide table in an app src/theme.css, the part tokens too', () => {
+        const guide = readFileSync(
+            join(import.meta.dir, '..', '..', 'docs', 'ui-kit-theme.md'),
+            'utf8'
+        )
+        const tokens = [...guide.matchAll(/^\| `(--[a-z0-9-]+)` \|/gm)].map(
+            (m) => m[1] ?? ''
+        )
+        expect(tokens).toEqual(
+            expect.arrayContaining([
+                '--success-edge',
+                '--ui-button-height-md',
+                '--ui-button-radius-lg',
+                '--ui-button-font-weight-lg',
+                '--ui-input-height',
+                '--ui-input-border-width',
+            ])
+        )
+        const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-theme-tokens-'))
+        try {
+            mkdirSync(join(appDir, 'src'), { recursive: true })
+            writeFileSync(
+                join(appDir, 'src/theme.css'),
+                `:root {\n${tokens.map((t) => `    ${t}: var(--app-x);`).join('\n')}\n}\n`
+            )
+            expect(themeFileProblems(appDir)).toEqual([])
+        } finally {
+            rmSync(appDir, { recursive: true, force: true })
+        }
     })
 })
