@@ -213,7 +213,7 @@ a.ui-button {
 
 .ui-button:hover:not(:disabled) {
   background: var(--bg-muted);
-  border-color: var(--accent);
+  border-color: var(--ui-button-default-hover-border);
 }
 
 .ui-button:active:not(:disabled) {
@@ -310,10 +310,19 @@ a.ui-button {
   width: 100%;
 }
 
-/* Edge: a 3 px darker bottom border, kept on hover, so the button looks pressable. */
-.ui-button--edge,
-.ui-button--edge:hover:not(:disabled) {
+/* Edge: a 3 px darker bottom border, so the button looks pressable. */
+.ui-button--edge {
   border-bottom-width: 3px;
+  border-bottom-color: var(--border-strong);
+}
+
+/* A default edge button's hover colours the whole border, its bottom edge too. */
+.ui-button--edge:hover:not(:disabled) {
+  border-bottom-color: var(--ui-button-default-hover-edge);
+}
+
+.ui-button--ghost.ui-button--edge,
+.ui-button--ghost.ui-button--edge:hover:not(:disabled) {
   border-bottom-color: var(--border-strong);
 }
 

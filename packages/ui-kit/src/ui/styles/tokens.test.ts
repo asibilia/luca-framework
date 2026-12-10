@@ -100,6 +100,8 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-button-default-bg': 'var(--bg-surface)',
     '--ui-button-default-text': 'var(--text)',
     '--ui-button-default-border': 'var(--border-strong)',
+    '--ui-button-default-hover-border': 'var(--accent)',
+    '--ui-button-default-hover-edge': 'var(--accent-edge)',
     '--ui-button-primary-text': 'var(--bg)',
     '--ui-button-success-text': 'var(--bg)',
     '--ui-button-danger-text': 'var(--danger)',
