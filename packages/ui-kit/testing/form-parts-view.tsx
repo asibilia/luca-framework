@@ -20,10 +20,11 @@ export const formPartsMutations = createMutationRegistry({
     mutations: { redeem: { run: redeem, invalidates: [] } },
 })
 
-/** What `FormPartsView` shows: the form's status, and the error title and layout to pass. */
+/** What `FormPartsView` shows: the form's status, and the error title, failed label and layout to pass. */
 export interface FormPartsState {
     readonly status: FormStatus
     readonly errorTitle?: string
+    readonly failedLabel?: string
     readonly layout?: 'stack' | 'inline'
 }
 
@@ -56,6 +57,7 @@ export function FormPartsView(props: {
             <FormField name="note" label="Note" />
             <FormSubmit
                 pendingLabel="Redeeming..."
+                failedLabel={props.state.failedLabel}
                 variant="primary"
                 size="lg"
                 fullWidth

@@ -111,6 +111,75 @@ describe('FormCodeField', () => {
         const input = /\.ui-code-field-input \{([^}]*)\}/.exec(css)?.[1] ?? ''
         expect(input).toContain('width: calc(100% + 12ch)')
     })
+
+    test('required sets minlength to length; non-required omits minlength (#981)', async () => {
+        const page = await render(formIdle)
+        const requiredCode = page.getByRole('textbox', 'Code on your BLOCK')
+        expect(requiredCode.attributes.required).toBeDefined()
+        expect(requiredCode.attributes.minlength).toBe('8')
+        const optionalPin = page.getByRole('textbox', 'Six-digit PIN')
+        expect(optionalPin.attributes.required).toBeUndefined()
+        expect(optionalPin.attributes.minlength).toBeUndefined()
+    })
+
+    test('marks boxes with ui-code-field--failed on Failed and Rejected statuses, on JS and no-JS re-render (#981)', async () => {
+        const idle = await render(formIdle)
+        expect(idle.html).not.toContain('ui-code-field--failed')
+
+        const jsFailed = await render({
+            _tag: 'Failed',
+            message: 'That code does not match a BLOCK.',
+        })
+        expect(jsFailed.html).toContain(
+            'class="ui-code-field ui-code-field--failed"'
+        )
+
+        const jsRejected = await render(
+            rejected([{ field: 'heard_from', message: 'Too long' }])
+        )
+        expect(jsRejected.html).toContain(
+            'class="ui-code-field ui-code-field--failed"'
+        )
+
+        if (!Reflect.has(globalThis, '__SOLID_SECRET__'))
+            Reflect.set(
+                globalThis,
+                '__SOLID_SECRET__',
+                'test-secret-0123456789abcdef0123456789abcdef'
+            )
+        for (const outcome of [
+            err({ _tag: 'InvalidCode', message: 'Not found' }),
+            err({
+                _tag: 'ValidationFailed',
+                message: 'Check fields',
+                field_errors: [{ field: 'code', message: 'Wrong' }],
+            }),
+        ]) {
+            const fields = { code: 'BADCODE1', _return: '/join' }
+            const request = new Request('http://127.0.0.1:4849/_server/join', {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/x-www-form-urlencoded',
+                },
+                body: new URLSearchParams(fields),
+            })
+            const response = await formActionHandler(outcome, request, [
+                new URLSearchParams(fields),
+            ])
+            const cookie = response.headers
+                .getSetCookie()
+                .find((c) => c.startsWith('flash='))
+            const back = await readFormFlash(
+                new Request('http://127.0.0.1:4849/join', {
+                    headers: { cookie: cookie?.split(';')[0] ?? '' },
+                })
+            )
+            const noJs = await render(formIdle, { formFlash: back.flash })
+            expect(noJs.html).toContain(
+                'class="ui-code-field ui-code-field--failed"'
+            )
+        }
+    })
 })
 
 describe('FormChoiceTiles and FormSegmentedControl', () => {

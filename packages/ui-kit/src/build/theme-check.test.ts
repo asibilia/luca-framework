@@ -174,6 +174,11 @@ describe('themeFileProblems: the kit tokens', () => {
                 '--ui-button-font-weight-lg',
                 '--ui-input-height',
                 '--ui-input-border-width',
+                '--ui-space-2xs',
+                '--ui-list-gap',
+                '--ui-badge-danger-solid-bg',
+                '--ui-form-submit-incomplete-opacity',
+                '--ui-code-field-box-failed-border',
             ])
         )
         const appDir = mkdtempSync(join(tmpdir(), 'ui-kit-theme-tokens-'))

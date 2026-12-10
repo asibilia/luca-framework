@@ -70,6 +70,19 @@ Tests:
 - `packages/ui-kit/src/view/form-options.test.ts` (`errorTitle` by tag for the model's and a no-JS post's failure, `hideLabel`, `optional`, `span`, the track variant, a `StickyBottomBar` in a form)
 - `packages/ui-kit/src/vite/preview-media.test.ts` (the origin check, the proxied GET and HEAD, the headers kept and dropped, 405 on other methods, and the generated entry)
 
+## Design pass round 4 (#981)
+
+New inline/list parts (`Strong`, `List`, `ListItem`), `Space` `2xs` (`--ui-space-2xs`), `Header` `media` (`--ui-header-media-gap`) and `--ui-header-eyebrow-leading`, `Card` gap/title tokens (`--ui-card-gap`, `--ui-card-title-size`, `-weight`, `-tracking`, per-tone `-title`, with `--ui-card-muted-title-*` defaulting to `--ui-card-title-*`), `Notice` `tone="neutral"`, `Disclosure` `marker` (`'start' | 'end'`, reading `--ui-disclosure-marker` / `-open` and `--ui-disclosure-marker-end-color`), `StatusDot` per-tone label weights and text colours, `Badge` orthogonal `variant` (`'soft' | 'solid'`, per-tone solid tokens, `justify-content: center`, `--ui-badge-min-size`, `--ui-badge-font`), small button tokens (`--ui-button-sm-font-size`, `-padding`, `-font-weight`, `-emphasis-font-weight`), `opacity` token kind and `--ui-form-submit-incomplete-opacity` (`.ui-button:disabled` keeps precedence), `FormCodeField` `required` `minlength` and `--ui-code-field-box-border` / `-failed-border` (on `Failed` and `Rejected`, `:focus-within` winning), `FormSubmit` `failedLabel` (on `Failed` and `Rejected`, JS and no-JS), `StickyBottomBar` `fill` (`'content' | 'full'`, omitting empty slots), field hint tokens (`--ui-field-hint-size`, `-color`), `underline` tabs `padding-block`/`padding-inline` + `--ui-tabs-underline-gap`, `segmented` tabs `--ui-tabs-segmented-active-font-weight`, `LinkList` optional `href` (discriminated union, narrowed `onNavigate`, omitting `<nav>` when all rows are plain, `Image` fill/clip in row icon), and `BarChart` per-bar `max` (fallback when `<= 0`, clamped to 100) plus `stackBelow` narrowed to `variant="stat"`.
+
+Reached by: `@alecsibilia/ui-kit/ui`, `@alecsibilia/ui-kit/view`, `@alecsibilia/ui-kit/logic` and the kit's `styles.css`.
+
+Tests:
+
+- `packages/ui-kit/src/ui/styles/part-tokens-round-4.test.ts` (every round-4 token reads its token and resolves to today's default, plus the CSS structure checks)
+- `packages/ui-kit/src/ui/part-props-round-4.test.ts` (server markup for every round-4 part, prop and union member)
+- `packages/ui-kit/src/view/form.test.ts` (`FormSubmit` `failedLabel` on `Failed` and `Rejected`, JS and no-JS re-render)
+- `packages/ui-kit/src/view/form-fields.test.ts` (`FormCodeField` `minlength` when `required`, and failed boxes on `Failed` and `Rejected`, JS and no-JS re-render)
+
 ## Kit static parts
 
 The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt; with a `fallback` label a missing picture draws as a panel of its size, never a broken-image icon: CSS alone with JS off in Chromium and Firefox, and the island client's `watchImageFallbacks`, started before anything else, marks a failed frame in every engine; with no `src` the panel is a sized `<svg>`) and `Icon` (twenty-six bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, or `minColumn` on a `planner` or `arch` `Grid`, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.

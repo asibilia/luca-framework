@@ -42,6 +42,7 @@ export {
     CursorSurface,
     StickyAside,
     StickyBottomBar,
+    type StickyBottomBarFill,
     type Tone,
     type HeaderBack,
     type Breakpoint,
@@ -50,13 +51,17 @@ export {
     type GridMinColumn,
 } from './components/layout.tsx'
 export {
+    List,
+    ListItem,
     DataTable,
     StatTile,
     BarChart,
     FeedbackList,
     StepStrip,
+    type ListVariant,
     type DataTableColumn,
     type BarChartItem,
+    type BarChartProps,
     type BarChartVariant,
     type FeedbackListItem,
     type StepStripItem,
@@ -80,13 +85,17 @@ export {
     type TabBarItem,
     type TabBarVariant,
     type LinkListItem,
+    type LinkedLinkListItem,
+    type PlainLinkListItem,
     type LinkListVariant,
 } from './components/app-nav.tsx'
 export {
     Heading,
     Text,
+    Strong,
     Badge,
     type BadgeTone,
+    type BadgeVariant,
     CodeLog,
     CodeBlock,
     type CodeLogEntry,
@@ -96,6 +105,7 @@ export {
     Progress,
     Image,
     Icon,
+    type DisclosureMarker,
     type IconName,
 } from './components/static.tsx'
 export { byId, liveView } from './list-keys.ts'

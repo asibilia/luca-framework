@@ -47,7 +47,7 @@
   width: var(--ui-code-field-box-width);
   height: var(--ui-code-field-box-height);
   border-style: solid;
-  border-color: var(--ui-input-border-color);
+  border-color: var(--ui-code-field-box-border);
   border-width: var(--ui-code-field-box-border-width) var(--ui-code-field-box-border-width) var(--ui-code-field-box-edge-width);
   border-radius: var(--ui-code-field-box-radius);
   background: var(--ui-code-field-box-bg);
@@ -81,12 +81,21 @@
   outline: none;
 }
 
+.ui-code-field--failed .ui-code-field-box {
+  border-color: var(--ui-code-field-box-failed-border);
+}
+
 .ui-code-field:focus-within .ui-code-field-box {
   border-color: var(--accent);
 }
 
 .ui-field--invalid .ui-code-field-box {
   border-color: var(--danger);
+}
+
+/* FormSubmit in an incomplete (`:invalid`) form; disabled while submitting still wins. */
+.ui-form:invalid .ui-button[type="submit"]:not(:disabled) {
+  opacity: var(--ui-form-submit-incomplete-opacity);
 }
 
 /* ---- ChoiceTiles: radios drawn as picture tiles ---- */

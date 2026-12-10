@@ -67,7 +67,7 @@
   padding: var(--ui-card-padding);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ui-card-gap);
   transition: border-color 220ms ease, box-shadow 220ms ease;
 }
 
@@ -100,6 +100,12 @@
   border-color: var(--ui-card-muted-border);
   border-radius: var(--ui-card-muted-radius);
   background: var(--ui-card-muted-bg);
+}
+
+.ui-card > .ui-card-head > .ui-heading {
+  font-size: var(--ui-card-title-size);
+  font-weight: var(--ui-card-title-weight);
+  letter-spacing: var(--ui-card-title-tracking);
 }
 
 .ui-card--muted > .ui-card-head > .ui-heading {
@@ -161,9 +167,13 @@
 .ui-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: var(--ui-badge-min-size);
+  min-height: var(--ui-badge-min-size);
   padding: var(--ui-badge-padding);
   border-radius: 999px;
+  font-family: var(--ui-badge-font);
   font-size: var(--ui-badge-font-size);
   font-weight: var(--ui-badge-font-weight);
   letter-spacing: 0.01em;
@@ -308,10 +318,16 @@ a.ui-button {
 }
 
 .ui-button--sm {
-  font-size: 0.78rem;
-  padding: 5px 10px;
+  font-size: var(--ui-button-sm-font-size);
+  font-weight: var(--ui-button-sm-font-weight);
+  padding: var(--ui-button-sm-padding);
   min-height: var(--ui-button-height-sm);
   border-radius: var(--ui-button-radius-sm);
+}
+
+.ui-button--sm.ui-button--primary,
+.ui-button--sm.ui-button--success {
+  font-weight: var(--ui-button-sm-emphasis-font-weight);
 }
 
 /* Large: a 52 px call to action (by default). */
@@ -462,6 +478,11 @@ a.ui-button {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.ui-notice--neutral {
+  background: var(--ui-notice-neutral-bg);
+  border-color: var(--ui-notice-neutral-border);
 }
 
 .ui-notice--danger {

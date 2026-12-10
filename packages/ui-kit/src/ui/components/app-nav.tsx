@@ -5,7 +5,7 @@ import { For, Show, type Element as SolidElement } from 'solid-js'
 import type { Selection } from './navigation.tsx'
 import { isPlainClick } from './plain-click.ts'
 import { Icon, isIconName, type IconName } from './static.tsx'
-import { Badge, type BadgeTone } from './text.tsx'
+import { Badge, type BadgeTone, type BadgeVariant } from './text.tsx'
 
 import { byId } from '../list-keys.ts'
 
@@ -118,34 +118,64 @@ export function TabBar<Item extends TabBarItem>(props: {
     )
 }
 
-export interface LinkListItem {
+interface LinkListItemBase {
     /** Stable id; the row is mounted once per id. */
     readonly id: string
-    readonly href: string
     readonly label: string
     readonly icon?: NavIcon
     /** A quieter line under the label (beside it in a wide container). */
     readonly hint?: string
     /** A `Badge` before the chevron ("Update", tone `danger`). */
-    readonly badge?: { readonly label: string; readonly tone?: BadgeTone }
-    /** `chevron` (the default) or `none`, for a row with nothing after it. */
-    readonly trailing?: 'chevron' | 'none'
+    readonly badge?: {
+        readonly label: string
+        readonly tone?: BadgeTone
+        readonly variant?: BadgeVariant
+    }
     readonly testId?: string
 }
+
+/** A linked row in a `LinkList`: draws an `<a>` with an optional chevron. */
+export interface LinkedLinkListItem extends LinkListItemBase {
+    readonly href: string
+    /** `chevron` (the default) or `none`, for a row with nothing after it. */
+    readonly trailing?: 'chevron' | 'none'
+}
+
+/** A plain (non-link) row in a `LinkList`: draws no link, no chevron and no hover. */
+export interface PlainLinkListItem extends LinkListItemBase {
+    readonly href?: undefined
+    readonly trailing?: undefined
+}
+
+export type LinkListItem = LinkedLinkListItem | PlainLinkListItem
 
 /** A `LinkList` look: `inset` (the default, rows in a box) or `plain` (rows on the page). */
 export type LinkListVariant = 'inset' | 'plain'
 
+function isLinkedRow<Item extends LinkListItem>(
+    item: Item
+): item is Extract<Item, LinkedLinkListItem> {
+    return item.href !== undefined
+}
+
+function asLinkedRow<Item extends LinkListItem>(
+    item: Item
+): Extract<Item, LinkedLinkListItem> | undefined {
+    return isLinkedRow(item) ? item : undefined
+}
+
 /**
- * A menu of link rows (a "More" or settings page): each row a real link
- * with an optional icon, its label, an optional hint, an optional badge
- * and a chevron (`trailing: 'none'` drops it).
+ * A list of rows (a "More" menu, settings page, or mixed link/plain rows):
+ * rows with `href` render as links with an optional chevron (`trailing: 'none'`
+ * drops it); rows without `href` render as plain rows with no chevron and no
+ * hover. When every row is plain, the outer `<nav>` is omitted in favour of a
+ * plain wrapper and a labelled `<ul>`.
  *
  * @example
  * ```tsx
  * <LinkList label="More" items={[
  *   { id: 'game', href: '/game', label: 'Game', badge: { label: 'Update', tone: 'danger' } },
- *   { id: 'about', href: '/about', label: 'About', trailing: 'none' },
+ *   { id: 'version', label: 'Version 1.2', hint: 'Up to date' },
  * ]} />
  * ```
  */
@@ -153,59 +183,85 @@ export function LinkList<Item extends LinkListItem>(props: {
     readonly label: string
     readonly items: readonly Item[]
     readonly variant?: LinkListVariant
-    /** Client-side handler for a plain click; omit it for plain links (full page load). */
-    readonly onNavigate?: (item: Item) => void
+    /** Client-side handler for a plain click on a linked row; omit it for plain links (full page load). */
+    readonly onNavigate?: (item: Extract<Item, LinkedLinkListItem>) => void
 }): SolidElement {
-    return (
-        <nav
-            class={[
-                'ui-link-list',
-                { 'ui-link-list--plain': props.variant === 'plain' },
-            ]}
-            aria-label={props.label}
+    const hasLinks = () => props.items.some((item) => item.href !== undefined)
+    const classes = () => [
+        'ui-link-list',
+        { 'ui-link-list--plain': props.variant === 'plain' },
+    ]
+    const rowBody = (item: () => Item) => (
+        <>
+            <Show when={item().icon}>
+                {(icon) => <NavIconMark icon={icon()} />}
+            </Show>
+            <span class="ui-link-list-text">
+                <span class="ui-link-list-label">{item().label}</span>
+                <Show when={item().hint}>
+                    {(hint) => <span class="ui-link-list-hint">{hint()}</span>}
+                </Show>
+            </span>
+            <Show when={item().badge}>
+                {(badge) => (
+                    <Badge tone={badge().tone} variant={badge().variant}>
+                        {badge().label}
+                    </Badge>
+                )}
+            </Show>
+        </>
+    )
+    const list = (labelled: boolean) => (
+        <ul
+            class="ui-link-list-rows"
+            aria-label={labelled ? props.label : undefined}
         >
-            <ul class="ui-link-list-rows">
-                <For each={props.items} keyed={byId}>
-                    {(item) => (
-                        <li>
-                            <a
-                                href={item().href}
-                                data-testid={item().testId}
-                                class="ui-link-list-row"
-                                onClick={plainClick(props.onNavigate, item)}
-                            >
-                                <Show when={item().icon}>
-                                    {(icon) => <NavIconMark icon={icon()} />}
-                                </Show>
-                                <span class="ui-link-list-text">
-                                    <span class="ui-link-list-label">
-                                        {item().label}
-                                    </span>
-                                    <Show when={item().hint}>
-                                        {(hint) => (
-                                            <span class="ui-link-list-hint">
-                                                {hint()}
-                                            </span>
-                                        )}
-                                    </Show>
-                                </span>
-                                <Show when={item().badge}>
-                                    {(badge) => (
-                                        <Badge tone={badge().tone}>
-                                            {badge().label}
-                                        </Badge>
+            <For each={props.items} keyed={byId}>
+                {(item) => (
+                    <li>
+                        <Show
+                            when={asLinkedRow(item())}
+                            fallback={
+                                <div
+                                    data-testid={item().testId}
+                                    class="ui-link-list-row"
+                                >
+                                    {rowBody(item)}
+                                </div>
+                            }
+                        >
+                            {(linked) => (
+                                <a
+                                    href={linked().href}
+                                    data-testid={linked().testId}
+                                    class="ui-link-list-row"
+                                    onClick={plainClick(
+                                        props.onNavigate,
+                                        linked
                                     )}
-                                </Show>
-                                <Show when={item().trailing !== 'none'}>
-                                    <span class="ui-link-list-chevron">
-                                        <Icon name="chevron-right" />
-                                    </span>
-                                </Show>
-                            </a>
-                        </li>
-                    )}
-                </For>
-            </ul>
-        </nav>
+                                >
+                                    {rowBody(item)}
+                                    <Show when={linked().trailing !== 'none'}>
+                                        <span class="ui-link-list-chevron">
+                                            <Icon name="chevron-right" />
+                                        </span>
+                                    </Show>
+                                </a>
+                            )}
+                        </Show>
+                    </li>
+                )}
+            </For>
+        </ul>
+    )
+    return (
+        <Show
+            when={hasLinks()}
+            fallback={<div class={classes()}>{list(true)}</div>}
+        >
+            <nav class={classes()} aria-label={props.label}>
+                {list(false)}
+            </nav>
+        </Show>
     )
 }

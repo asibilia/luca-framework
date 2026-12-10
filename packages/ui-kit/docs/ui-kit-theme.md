@@ -17,7 +17,7 @@ Kit parts follow the scheme: `components.css` reads only tokens, and a transluce
 
 ## Tokens
 
-A token's `Kind` is `color`, `radius`, `font`, `size` (a length, `auto`, or a padding's lengths), `weight` (a font weight or `inherit`), `border-width`, `letter-spacing`, `line-height`, `content` (a marker: `normal` or a string), `keyword` (a CSS keyword, such as `uppercase` or `underline`) or `shadow` (a `box-shadow`, or `none`). A `color` token is set in the dark block and both light blocks, with its two values in `Dark` and `Light` (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block; its one value is shown in both columns.
+A token's `Kind` is `color`, `radius`, `font`, `size` (a length, `auto`, or a padding's lengths), `weight` (a font weight or `inherit`), `border-width`, `letter-spacing`, `line-height`, `content` (a marker: `normal` or a string), `keyword` (a CSS keyword, such as `uppercase` or `underline`), `shadow` (a `box-shadow`, or `none`) or `opacity` (a number from `0` to `1`). A `color` token is set in the dark block and both light blocks, with its two values in `Dark` and `Light` (a color may be another token, `var(--accent)`). Any other token is set once, in the first `:root` block; its one value is shown in both columns.
 
 This table holds the base tokens: the palette, chart series, radii, fonts, spacing and the page's layout. Each part's own tokens are in two more guides: [ui-kit-theme-parts.md](ui-kit-theme-parts.md) (buttons, inputs, headers, cards, tabs, lists, charts; `tokens.css`) and [ui-kit-theme-forms.md](ui-kit-theme-forms.md) (text, notices, disclosures, field labels, code fields, choice tiles, the segmented track and the bottom bar; `text-form-tokens.css`). The defaults keep the kit's look; an app changes a part by setting its tokens.
 
@@ -65,6 +65,7 @@ This table holds the base tokens: the palette, chart series, radii, fonts, spaci
 | `--font-display` | font | `var(--font-sans)` | `var(--font-sans)` | Headings and display text |
 | `--ui-body-size` | size | `0.9rem` | `0.9rem` | Body text size (`Text`) |
 | `--ui-body-leading` | line-height | `1.5` | `1.5` | The page's line height, which body text inherits |
+| `--ui-space-2xs` | size | `2px` | `2px` | Spacing step `2xs` (`Stack` `gap`) |
 | `--ui-space-xs` | size | `6px` | `6px` | Spacing step `xs` (`Stack` `gap`) |
 | `--ui-space-sm` | size | `10px` | `10px` | Spacing step `sm` (the default `Stack` gap) |
 | `--ui-space-md` | size | `16px` | `16px` | Spacing step `md` |

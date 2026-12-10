@@ -8,6 +8,47 @@ import { Text } from './text.tsx'
 
 import { byId, liveView } from '../list-keys.ts'
 
+/** A `List`'s marker style: `bullet` (`<ul>`, the default) or `numbered` (`<ol>`). */
+export type ListVariant = 'bullet' | 'numbered'
+
+/**
+ * A semantic bulleted or numbered list (`<ul>` or `<ol>`), reading
+ * `--ui-list-gap`, `--ui-list-indent`, `--ui-list-marker-color` and
+ * `--ui-list-marker-weight`. Populate it with `<ListItem>`.
+ */
+export function List(props: {
+    readonly variant?: ListVariant
+    readonly testId?: string
+    readonly children: SolidElement
+}): SolidElement {
+    return (
+        <Show
+            when={props.variant === 'numbered'}
+            fallback={
+                <ul class="ui-list ui-list--bullet" data-testid={props.testId}>
+                    {props.children}
+                </ul>
+            }
+        >
+            <ol class="ui-list ui-list--numbered" data-testid={props.testId}>
+                {props.children}
+            </ol>
+        </Show>
+    )
+}
+
+/** One item inside a `List`. */
+export function ListItem(props: {
+    readonly testId?: string
+    readonly children: SolidElement
+}): SolidElement {
+    return (
+        <li class="ui-list-item" data-testid={props.testId}>
+            {props.children}
+        </li>
+    )
+}
+
 export interface DataTableColumn<Row> {
     readonly key: string
     readonly label: string
@@ -90,6 +131,8 @@ export interface BarChartItem {
     readonly id: string
     readonly label: string
     readonly value: number
+    /** Scales this bar instead of the chart's `max` (falls back to chart `max` when `<= 0`). */
+    readonly max?: number
     readonly unit?: string
     /**
      * The value as shown, formatted by the app ("45 / 255"); `value` and
@@ -101,18 +144,31 @@ export interface BarChartItem {
 /** A `BarChart` look: `bars` (the default) or `stat`. */
 export type BarChartVariant = 'bars' | 'stat'
 
-/**
- * Labelled bars, each scaled to `max` (the largest value when omitted).
- * `variant="stat"` draws stat rows (label, bar, the app's `valueText` such
- * as "45 / 255"), whose label and value share a line above the bar in a
- * narrow (`xs`) container. Bars read `--ui-bar-fill`, `--ui-bar-track` and
- * `--ui-bar-height`; labels `--ui-bar-label-width`.
- */
-export function BarChart(props: {
+/** Props for `BarChart`: `stackBelow` is narrowed to `variant="stat"`. */
+export type BarChartProps = {
     readonly items: readonly BarChartItem[]
     readonly max?: number
-    readonly variant?: BarChartVariant
-}): SolidElement {
+} & (
+    | {
+          readonly variant: 'stat'
+          /** Container width below which a stat row stacks label+value above the bar (`xs` by default; `none` keeps one line). */
+          readonly stackBelow?: 'xs' | 'none'
+      }
+    | {
+          readonly variant?: 'bars'
+          readonly stackBelow?: undefined
+      }
+)
+
+/**
+ * Labelled bars, each scaled to `item.max` (when positive) or the chart's
+ * `max` (the largest value when omitted), clamped to 100%. `variant="stat"`
+ * draws stat rows (label, bar, the app's `valueText` such as "45 / 255"),
+ * whose label and value share a line above the bar in a narrow (`xs`)
+ * container unless `stackBelow="none"`. Bars read `--ui-bar-fill`,
+ * `--ui-bar-track` and `--ui-bar-height`; labels `--ui-bar-label-width`.
+ */
+export function BarChart(props: BarChartProps): SolidElement {
     const maxVal = () => {
         if (props.max !== undefined && props.max > 0) return props.max
         let hi = 1
@@ -121,12 +177,20 @@ export function BarChart(props: {
         }
         return hi
     }
+    const barWidth = (item: BarChartItem) => {
+        const cap = item.max !== undefined && item.max > 0 ? item.max : maxVal()
+        return Math.min(100, Math.max(4, Math.round((item.value / cap) * 100)))
+    }
 
     return (
         <div
             class={[
                 'ui-bar-list',
-                { 'ui-bar-list--stat': props.variant === 'stat' },
+                {
+                    'ui-bar-list--stat': props.variant === 'stat',
+                    'ui-bar-list--no-stack':
+                        props.variant === 'stat' && props.stackBelow === 'none',
+                },
             ]}
         >
             <For each={props.items} keyed={byId}>
@@ -144,10 +208,7 @@ export function BarChart(props: {
                                 x={0}
                                 y={0}
                                 height={12}
-                                width={Math.max(
-                                    4,
-                                    Math.round((item().value / maxVal()) * 100)
-                                )}
+                                width={barWidth(item())}
                             />
                         </svg>
                         <span class="ui-bar-value">

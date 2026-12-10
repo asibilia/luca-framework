@@ -78,11 +78,14 @@ export type HeaderBack = { readonly href: string; readonly label: string }
  * `variant="plain"` sits on the page with no box. `size="display"` draws the
  * title with the `--ui-header-display-*` tokens. An optional `back` link and
  * `eyebrow` line sit above the title, which stays the page's `<h1>`;
- * `subtitle` is the lede. A plain left click on `back` calls `onBack`.
+ * `subtitle` is the lede. Optional `media` sits beside the eyebrow, title
+ * and subtitle block (separated by `--ui-header-media-gap`); without `media`
+ * the markup is unchanged. A plain left click on `back` calls `onBack`.
  */
 export function Header(props: {
     readonly title: string
     readonly subtitle?: string
+    readonly media?: SolidElement
     readonly badges?: SolidElement
     readonly actions?: SolidElement
     readonly variant?: 'card' | 'plain'
@@ -91,6 +94,38 @@ export function Header(props: {
     readonly back?: HeaderBack
     readonly onBack?: () => void
 }): SolidElement {
+    const content = () => (
+        <>
+            <Show when={props.eyebrow}>
+                {(text) => <p class="ui-header-eyebrow">{text()}</p>}
+            </Show>
+            <h1
+                class={[
+                    'ui-heading ui-heading--1',
+                    {
+                        'ui-header-title--display': props.size === 'display',
+                    },
+                ]}
+            >
+                {props.title}
+            </h1>
+            <Show when={props.subtitle}>
+                {(sub) => (
+                    <p
+                        class={[
+                            'ui-text ui-text--muted',
+                            { 'ui-header-lede': props.size === 'display' },
+                        ]}
+                    >
+                        {sub()}
+                    </p>
+                )}
+            </Show>
+            <Show when={props.badges}>
+                {(b) => <div class="ui-header-meta">{b()}</div>}
+            </Show>
+        </>
+    )
     return (
         <header
             class={[
@@ -116,34 +151,13 @@ export function Header(props: {
                         </a>
                     )}
                 </Show>
-                <Show when={props.eyebrow}>
-                    {(text) => <p class="ui-header-eyebrow">{text()}</p>}
-                </Show>
-                <h1
-                    class={[
-                        'ui-heading ui-heading--1',
-                        {
-                            'ui-header-title--display':
-                                props.size === 'display',
-                        },
-                    ]}
-                >
-                    {props.title}
-                </h1>
-                <Show when={props.subtitle}>
-                    {(sub) => (
-                        <p
-                            class={[
-                                'ui-text ui-text--muted',
-                                { 'ui-header-lede': props.size === 'display' },
-                            ]}
-                        >
-                            {sub()}
-                        </p>
+                <Show when={props.media} fallback={content()}>
+                    {(media) => (
+                        <div class="ui-header-body">
+                            <div class="ui-header-media">{media()}</div>
+                            <div class="ui-header-main">{content()}</div>
+                        </div>
                     )}
-                </Show>
-                <Show when={props.badges}>
-                    {(b) => <div class="ui-header-meta">{b()}</div>}
                 </Show>
             </div>
             <Show when={props.actions}>
@@ -160,7 +174,7 @@ export function Header(props: {
 export type Breakpoint = 'xs' | 'sm' | 'md' | 'lg'
 
 /** The kit's spacing steps (`--ui-space-*`). */
-export type Space = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+export type Space = 'none' | '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
 /**
  * The kit's flex layout part: every row or column an app needs, with no
@@ -195,6 +209,7 @@ export function Stack(props: {
                 {
                     'ui-stack--row': props.direction === 'row',
                     'ui-stack--gap-none': props.gap === 'none',
+                    'ui-stack--gap-2xs': props.gap === '2xs',
                     'ui-stack--gap-xs': props.gap === 'xs',
                     'ui-stack--gap-sm': !props.gap || props.gap === 'sm',
                     'ui-stack--gap-md': props.gap === 'md',
@@ -451,17 +466,45 @@ export function StickyAside(props: {
     return <aside class="ui-sticky-col">{props.children}</aside>
 }
 
+/** How a `StickyBottomBar`'s non-empty groups size: fit their content (`content`, default) or fill the bar (`full`). */
+export type StickyBottomBarFill = 'content' | 'full'
+
 export function StickyBottomBar(props: {
     readonly left?: SolidElement
     readonly center?: SolidElement
     readonly right?: SolidElement
+    readonly fill?: StickyBottomBarFill
     readonly testId?: string
 }): SolidElement {
     return (
-        <div class="ui-bottom-bar" data-testid={props.testId}>
-            <div class="ui-bottom-bar-group">{props.left}</div>
-            <div class="ui-bottom-bar-group">{props.center}</div>
-            <div class="ui-bottom-bar-group">{props.right}</div>
+        <div
+            class={[
+                'ui-bottom-bar',
+                { 'ui-bottom-bar--full': props.fill === 'full' },
+            ]}
+            data-testid={props.testId}
+        >
+            <Show when={props.left}>
+                {(left) => (
+                    <div class="ui-bottom-bar-group ui-bottom-bar-group--left">
+                        {left()}
+                    </div>
+                )}
+            </Show>
+            <Show when={props.center}>
+                {(center) => (
+                    <div class="ui-bottom-bar-group ui-bottom-bar-group--center">
+                        {center()}
+                    </div>
+                )}
+            </Show>
+            <Show when={props.right}>
+                {(right) => (
+                    <div class="ui-bottom-bar-group ui-bottom-bar-group--right">
+                        {right()}
+                    </div>
+                )}
+            </Show>
         </div>
     )
 }
