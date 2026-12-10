@@ -1,0 +1,120 @@
+/*
+ * Layout: Stack (the kit's flex part), StackItem and Grid. Parts lay out
+ * by their container, never the viewport: `.ui-page` and a stack's
+ * `stackBelow` frame are inline-size containers, and every `@container`
+ * condition uses a named breakpoint (docs/ui-kit-theme.md, "Breakpoints":
+ * xs 22rem, sm 36rem, md 48rem, lg 60rem; and 65rem for the `arch` grid).
+ */
+
+.ui-page {
+  container-type: inline-size;
+}
+
+/* ---- Stack ---- */
+.ui-stack--gap-none { gap: 0; }
+.ui-stack--gap-xs { gap: var(--ui-space-xs); }
+.ui-stack--gap-sm { gap: var(--ui-space-sm); }
+.ui-stack--gap-md { gap: var(--ui-space-md); }
+.ui-stack--gap-lg { gap: var(--ui-space-lg); }
+.ui-stack--gap-xl { gap: var(--ui-space-xl); }
+
+.ui-stack--align-start { align-items: flex-start; }
+.ui-stack--align-center { align-items: center; }
+.ui-stack--align-end { align-items: flex-end; }
+.ui-stack--align-baseline { align-items: baseline; }
+.ui-stack--align-stretch { align-items: stretch; }
+.ui-stack--justify-center { justify-content: center; }
+.ui-stack--justify-between { justify-content: space-between; }
+.ui-stack--justify-around { justify-content: space-around; }
+.ui-stack--justify-end { justify-content: flex-end; }
+
+.ui-stack--wrap { flex-wrap: wrap; }
+.ui-stack--nowrap { flex-wrap: nowrap; }
+
+/* A `stackBelow` stack sits in a full-width frame, the container it reads. */
+.ui-stack-frame {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+@container (max-width: 22rem) {
+  .ui-stack--below-xs { flex-direction: column; align-items: stretch; }
+}
+
+@container (max-width: 36rem) {
+  .ui-stack--below-sm { flex-direction: column; align-items: stretch; }
+}
+
+@container (max-width: 48rem) {
+  .ui-stack--below-md { flex-direction: column; align-items: stretch; }
+}
+
+@container (max-width: 60rem) {
+  .ui-stack--below-lg { flex-direction: column; align-items: stretch; }
+}
+
+/* ---- StackItem ---- */
+.ui-stack-item { min-width: 0; }
+.ui-stack-item--grow { flex-grow: 1; }
+.ui-stack-item--fixed { flex-shrink: 0; }
+.ui-stack-item--basis-sm { flex-basis: var(--ui-stack-basis-sm); }
+.ui-stack-item--basis-md { flex-basis: var(--ui-stack-basis-md); }
+.ui-stack-item--basis-lg { flex-basis: var(--ui-stack-basis-lg); }
+.ui-stack-item--basis-full { flex-basis: 100%; }
+
+/* ---- Grid: at most N columns, fewer when its own width is narrow ---- */
+.ui-grid {
+  display: grid;
+  gap: var(--ui-grid-gap);
+}
+
+.ui-grid--cols-2 {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, var(--ui-grid-min-column)), calc((100% - var(--ui-grid-gap)) / 2)), 1fr)
+  );
+}
+
+.ui-grid--cols-3 {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, var(--ui-grid-min-column)), calc((100% - 2 * var(--ui-grid-gap)) / 3)), 1fr)
+  );
+}
+
+.ui-grid--cols-4 {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, var(--ui-grid-min-column)), calc((100% - 3 * var(--ui-grid-gap)) / 4)), 1fr)
+  );
+}
+
+.ui-grid--cols-auto {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ui-grid-min-column)), 1fr));
+}
+
+.ui-grid--cols-planner {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
+.ui-grid--cols-arch {
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+}
+
+@container (max-width: 60rem) {
+  .ui-grid--cols-planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 65rem) {
+  .ui-grid--cols-arch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-sticky-col {
+    position: static;
+  }
+}

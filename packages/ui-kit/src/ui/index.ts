@@ -32,6 +32,7 @@ export {
     Page,
     Header,
     Stack,
+    StackItem,
     Grid,
     Section,
     Card,
@@ -42,6 +43,8 @@ export {
     StickyBottomBar,
     type Tone,
     type HeaderBack,
+    type Breakpoint,
+    type Space,
 } from './components/layout.tsx'
 export {
     DataTable,

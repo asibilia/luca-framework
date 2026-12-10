@@ -123,8 +123,34 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-link-list-inset-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of an `inset` (default) `LinkList` |
 | `--ui-image-fallback-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a missing picture's panel (`Image` `fallback`) |
 | `--ui-image-fallback-font-size` | size | `0.75rem` | `0.75rem` | Its label's size |
+| `--ui-space-xs` | size | `6px` | `6px` | Spacing step `xs` (`Stack` `gap`) |
+| `--ui-space-sm` | size | `10px` | `10px` | Spacing step `sm` (the default `Stack` gap) |
+| `--ui-space-md` | size | `16px` | `16px` | Spacing step `md` |
+| `--ui-space-lg` | size | `24px` | `24px` | Spacing step `lg` |
+| `--ui-space-xl` | size | `32px` | `32px` | Spacing step `xl` |
+| `--ui-stack-basis-sm` | size | `12rem` | `12rem` | A `StackItem` with `basis="sm"` |
+| `--ui-stack-basis-md` | size | `18rem` | `18rem` | A `StackItem` with `basis="md"` |
+| `--ui-stack-basis-lg` | size | `24rem` | `24rem` | A `StackItem` with `basis="lg"` |
+| `--ui-grid-gap` | size | `var(--ui-space-md)` | `var(--ui-space-md)` | A `Grid`'s gap |
+| `--ui-grid-min-column` | size | `14rem` | `14rem` | The narrowest a `Grid` column gets before the grid drops a column |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
+
+## Variants and breakpoints
+
+**Variants.** A visual part picks its look with `variant` (or `size`, `tone`) from a closed union, and each look reads its own tokens, named `--ui-<part>-<variant>-*` (or shared ones such as `--ui-space-*`), all in the table above. So an app retunes a look in `src/theme.css`, not with its own CSS. The part sheets (`fields.css`, `display.css`, `navigation.css`, `layout.css`) hold no color literal and define no token.
+
+**Breakpoints.** Parts lay out by their container's width, not the viewport's, so they fit a phone page, a side panel or a card. Kit CSS has no width `@media` query (only `prefers-*` and `print`), and every `@container` condition uses one of these widths (a test holds both). CSS can't read a token in a container condition, so the breakpoints are fixed names, not tokens:
+
+| Name | Width | Used by |
+| --- | --- | --- |
+| `xs` | `22rem` | `ChoiceTiles` (one column), `Stack stackBelow="xs"` |
+| `sm` | `36rem` | `LinkList` (hint beside the label above it), `stackBelow="sm"` |
+| `md` | `48rem` | `stackBelow="md"` |
+| `lg` | `60rem` | `Grid columns="planner"` (one column), `stackBelow="lg"` |
+| `arch` | `65rem` | `Grid columns="arch"` (one column) |
+
+`.ui-page` is a container, and so is a `stackBelow` stack's frame, a `ChoiceTiles` fieldset and a `LinkList`. `Grid` with `2`, `3` or `4` needs no query: it drops columns when they would be narrower than `--ui-grid-min-column`.
 
 ## Button shapes
 
@@ -140,7 +166,7 @@ Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-butto
 
 Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`. The kit `Form`'s code boxes (`FormCodeField`) and choice tiles (`ChoiceTiles`) read the same border width and radius tokens (`src/ui/styles/fields.css`).
 
-`Header`, `Avatar`, `StatusDot` and the strong `Badge` read only their own tokens (`--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*`, `--ui-badge-strong-*`; `src/ui/styles/display.css`). Each `variant`, `size` or `tone` has its own token, so an app retunes a look in `src/theme.css` without new CSS: for example `--ui-header-display-size: 2.25rem; --ui-header-display-weight: 900;` for a large page title, or `--ui-status-dot-online: var(--accent);`.
+`Header`, `Avatar`, `StatusDot` and the strong `Badge` read `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*` and `--ui-badge-strong-*` (`src/ui/styles/display.css`); for a large page title, `--ui-header-display-size: 2.25rem; --ui-header-display-weight: 900;`.
 
 ## The app's theme: `src/theme.css`
 

@@ -2,6 +2,17 @@
 
 The UI kit's view parts (`@alecsibilia/ui-kit/ui` and `/ui/chart`, with the form parts of `/view`): the closed component set an app's pages, islands and views draw with. They read only theme tokens (`docs/ui-kit-theme.md`), never write a `style` attribute, and work with JS off unless a section says otherwise. Their server markup is checked with `renderHtml` (or `renderHtmlAsync` for a kit `Form`), and their behaviour in view probes under `packages/ui-kit/testing/`. Forms, the theme and the rest of the kit are on [ui-kit.md](ui-kit.md).
 
+## Layout: Stack, StackItem, Grid and container queries
+
+`Stack` is the kit's one flex part: `direction`, `gap` (`none` to `xl`, the `--ui-space-*` steps), `align` (`start`, `center`, `end`, `baseline`, `stretch`), `justify` (`start`, `center`, `between`, `around`, `end`), `wrap`, and `stackBelow` (a row that becomes a column in a container narrower than `xs`, `sm`, `md` or `lg`). `StackItem` sizes one child (`grow`, `shrink`, `basis`). `Grid` with `2`, `3` or `4` drops columns by its own width (`--ui-grid-min-column`), `auto` fits as many as there is room for, and `planner` and `arch` go to one column by container query. Kit CSS has no width `@media` query; every `@container` condition uses a named breakpoint, and visual parts take token-driven variants (the theme guide's "Variants and breakpoints"; the owner decision of 2026-12-09 in `ui-kit-rules.md`). The styles are `src/ui/styles/layout.css`.
+
+Reached by: `@alecsibilia/ui-kit/ui` (`Stack`, `StackItem`, `Grid`).
+
+Tests:
+
+- `packages/ui-kit/src/ui/components/layout-parts.test.ts` (today's `Stack` markup pinned; the new props; `Grid`'s reflow)
+- `packages/ui-kit/src/ui/styles/container-queries.test.ts` (no width `@media` in kit CSS; only named breakpoints in `@container`)
+
 ## Buttons
 
 `Button`, `SubmitButton`, `LinkButton` (a real `<a href>` drawn as a button, `onNavigate` for a plain click) and the kit `Form`'s `FormSubmit` share one `ButtonVariant` (`default`, `primary`, `danger`, `ghost`, `success`) and one `ButtonShape` (`size`, `fullWidth`, `edge`). Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; a success edge reads `--success-edge`.

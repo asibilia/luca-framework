@@ -53,6 +53,7 @@ describe('the part stylesheets follow the scheme', () => {
         'src/ui/styles/fields.css',
         'src/ui/styles/display.css',
         'src/ui/styles/navigation.css',
+        'src/ui/styles/layout.css',
     ]
 
     it.each(sheets)('%s has no hex or rgb color literal', (path) => {

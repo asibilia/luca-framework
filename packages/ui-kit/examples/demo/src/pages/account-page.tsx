@@ -1,4 +1,13 @@
-import { Header, LinkList, Stack, TabBar, Tabs } from '@alecsibilia/ui-kit/ui'
+import {
+    Grid,
+    Header,
+    LinkList,
+    Stack,
+    StackItem,
+    StatTile,
+    TabBar,
+    Tabs,
+} from '@alecsibilia/ui-kit/ui'
 import { Island, type PageProps } from '@alecsibilia/ui-kit/view'
 
 import { islands } from '../islands.ts'
@@ -22,7 +31,8 @@ type AccountRoute = Extract<Route, { readonly _tag: 'Account' }>
  * client-navigation section with `/sign-in`: signing in swaps to this page
  * in place; links to the rest of the app are full loads. The page head is
  * a plain, display `Header`: a back link, an eyebrow, the title, a lede.
- * Below the island, a `LinkList` of more pages and a phone-style `TabBar`
+ * Below the island, a `LinkList` of more pages, one `Grid` at two
+ * container widths, and a phone-style `TabBar`
  * (plain links, fixed to the bottom, with its own spacer).
  */
 export default function AccountPage(
@@ -51,6 +61,37 @@ export default function AccountPage(
                 items={demoSectionTabs(props.paths)}
             />
             <LinkList label="More pages" items={accountLinks(props.paths)} />
+            {/* One Grid at two container widths: a narrow side and a wide one (a column below `md`). */}
+            <Stack direction="row" gap="lg" align="start" stackBelow="md">
+                <StackItem basis="sm" shrink="none">
+                    <Grid columns={2}>
+                        <StatTile
+                            label="Narrow"
+                            value="1 column"
+                            hint="12rem wide"
+                        />
+                        <StatTile
+                            label="Same grid"
+                            value="columns={2}"
+                            hint="By its container"
+                        />
+                    </Grid>
+                </StackItem>
+                <StackItem grow="grow">
+                    <Grid columns={2}>
+                        <StatTile
+                            label="Wide"
+                            value="2 columns"
+                            hint="The rest of the row"
+                        />
+                        <StatTile
+                            label="Same grid"
+                            value="columns={2}"
+                            hint="By its container"
+                        />
+                    </Grid>
+                </StackItem>
+            </Stack>
             <TabBar
                 label="Phone tabs"
                 variant="pill"

@@ -153,28 +153,104 @@ export function Header(props: {
     )
 }
 
+/**
+ * A container-width breakpoint (`docs/ui-kit-theme.md`, "Breakpoints"):
+ * `xs` 22rem, `sm` 36rem, `md` 48rem, `lg` 60rem.
+ */
+export type Breakpoint = 'xs' | 'sm' | 'md' | 'lg'
+
+/** The kit's spacing steps (`--ui-space-*`). */
+export type Space = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+
+/**
+ * The kit's flex layout part: every row or column an app needs, with no
+ * app CSS. `direction`, `gap` (the `--ui-space-*` steps), `align`,
+ * `justify` and `wrap` (a row wraps unless `nowrap`). `stackBelow` turns a
+ * row into a column when the space it sits in is narrower than that
+ * breakpoint (a container query: the stack is wrapped in a full-width
+ * frame that is the container, so use it on a stack that takes the full
+ * width). Size a child with `StackItem`.
+ *
+ * @example
+ * ```tsx
+ * <Stack direction="row" justify="between" align="center" stackBelow="sm">
+ *     <StackItem grow="grow"><Heading level={2}>Party</Heading></StackItem>
+ *     <Button>Edit</Button>
+ * </Stack>
+ * ```
+ */
 export function Stack(props: {
     readonly direction?: 'column' | 'row'
-    readonly gap?: 'xs' | 'sm' | 'md' | 'lg'
-    readonly align?: 'start' | 'center' | 'stretch'
-    readonly justify?: 'start' | 'between' | 'end'
+    readonly gap?: Space
+    readonly align?: 'start' | 'center' | 'end' | 'baseline' | 'stretch'
+    readonly justify?: 'start' | 'center' | 'between' | 'around' | 'end'
+    readonly wrap?: 'wrap' | 'nowrap'
+    readonly stackBelow?: Breakpoint
     readonly children: SolidElement
 }): SolidElement {
-    return (
+    const stack = () => (
         <div
             class={[
                 'ui-stack',
                 {
                     'ui-stack--row': props.direction === 'row',
+                    'ui-stack--gap-none': props.gap === 'none',
                     'ui-stack--gap-xs': props.gap === 'xs',
                     'ui-stack--gap-sm': !props.gap || props.gap === 'sm',
                     'ui-stack--gap-md': props.gap === 'md',
                     'ui-stack--gap-lg': props.gap === 'lg',
+                    'ui-stack--gap-xl': props.gap === 'xl',
                     'ui-stack--align-start': props.align === 'start',
                     'ui-stack--align-center': props.align === 'center',
+                    'ui-stack--align-end': props.align === 'end',
+                    'ui-stack--align-baseline': props.align === 'baseline',
                     'ui-stack--align-stretch': props.align === 'stretch',
+                    'ui-stack--justify-center': props.justify === 'center',
                     'ui-stack--justify-between': props.justify === 'between',
+                    'ui-stack--justify-around': props.justify === 'around',
                     'ui-stack--justify-end': props.justify === 'end',
+                    'ui-stack--wrap':
+                        props.wrap === 'wrap' && props.direction !== 'row',
+                    'ui-stack--nowrap': props.wrap === 'nowrap',
+                    'ui-stack--below-xs': props.stackBelow === 'xs',
+                    'ui-stack--below-sm': props.stackBelow === 'sm',
+                    'ui-stack--below-md': props.stackBelow === 'md',
+                    'ui-stack--below-lg': props.stackBelow === 'lg',
+                },
+            ]}
+        >
+            {props.children}
+        </div>
+    )
+    return (
+        <Show when={props.stackBelow} fallback={stack()}>
+            <div class="ui-stack-frame">{stack()}</div>
+        </Show>
+    )
+}
+
+/**
+ * Sizes one child of a `Stack`: `grow` takes the free space, `shrink="none"`
+ * keeps its size, and `basis` starts it at a `--ui-stack-basis-*` width
+ * (`full` for a whole row).
+ */
+export function StackItem(props: {
+    readonly grow?: 'none' | 'grow'
+    readonly shrink?: 'shrink' | 'none'
+    readonly basis?: 'auto' | 'sm' | 'md' | 'lg' | 'full'
+    readonly children: SolidElement
+}): SolidElement {
+    return (
+        <div
+            class={[
+                'ui-stack-item',
+                {
+                    'ui-stack-item--grow': props.grow === 'grow',
+                    'ui-stack-item--fixed': props.shrink === 'none',
+                    'ui-stack-item--basis-sm': props.basis === 'sm',
+                    'ui-stack-item--basis-md': props.basis === 'md',
+                    'ui-stack-item--basis-lg': props.basis === 'lg',
+                    'ui-stack-item--basis-full': props.basis === 'full',
                 },
             ]}
         >
@@ -183,8 +259,15 @@ export function Stack(props: {
     )
 }
 
+/**
+ * A grid. `2`, `3` and `4` are at most that many columns, fewer when the
+ * grid's space is narrow (each at least `--ui-grid-min-column` wide);
+ * `auto` fits as many such columns as there is room for. `planner` and
+ * `arch` are two-column layouts that become one column in a narrow
+ * container (`lg`, and 65rem for `arch`).
+ */
 export function Grid(props: {
-    readonly columns: 2 | 3 | 4 | 'planner' | 'arch'
+    readonly columns: 2 | 3 | 4 | 'auto' | 'planner' | 'arch'
     readonly children: SolidElement
 }): SolidElement {
     return (
@@ -195,6 +278,7 @@ export function Grid(props: {
                     'ui-grid--cols-2': props.columns === 2,
                     'ui-grid--cols-3': props.columns === 3,
                     'ui-grid--cols-4': props.columns === 4,
+                    'ui-grid--cols-auto': props.columns === 'auto',
                     'ui-grid--cols-planner': props.columns === 'planner',
                     'ui-grid--cols-arch': props.columns === 'arch',
                 },

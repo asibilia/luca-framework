@@ -3,27 +3,13 @@
  * The code workbench (code blocks, the code editor) stays dark in both
  * schemes; the form fields, tabs and bottom bar read tokens.
  */
-/* ---- Architecture layout grid ---- */
-.ui-grid--cols-arch {
-  grid-template-columns: minmax(0, 1fr) 330px;
-  align-items: start;
-}
-
+/* ---- Architecture layout grid (its one-column switch is in layout.css) ---- */
 .ui-sticky-col {
   position: sticky;
   top: 76px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-@media (max-width: 1040px) {
-  .ui-grid--cols-arch {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ui-sticky-col {
-    position: static;
-  }
 }
 
 .ui-card,

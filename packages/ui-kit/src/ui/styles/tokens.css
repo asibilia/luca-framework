@@ -60,6 +60,17 @@
   /* Image: the panel a missing picture draws. */
   --ui-image-fallback-radius: var(--radius-sm);
   --ui-image-fallback-font-size: 0.75rem;
+  /* Layout: spacing steps, StackItem bases, Grid. */
+  --ui-space-xs: 6px;
+  --ui-space-sm: 10px;
+  --ui-space-md: 16px;
+  --ui-space-lg: 24px;
+  --ui-space-xl: 32px;
+  --ui-stack-basis-sm: 12rem;
+  --ui-stack-basis-md: 18rem;
+  --ui-stack-basis-lg: 24rem;
+  --ui-grid-gap: var(--ui-space-md);
+  --ui-grid-min-column: 14rem;
 }
 
 /* Dark: the default with no preference, and a forced choice. */

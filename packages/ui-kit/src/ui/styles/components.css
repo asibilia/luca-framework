@@ -43,51 +43,7 @@
   flex-wrap: wrap;
 }
 
-.ui-stack--gap-xs { gap: 6px; }
-.ui-stack--gap-sm { gap: 10px; }
-.ui-stack--gap-md { gap: 16px; }
-.ui-stack--gap-lg { gap: 24px; }
-
-.ui-stack--align-start { align-items: flex-start; }
-.ui-stack--align-center { align-items: center; }
-.ui-stack--align-stretch { align-items: stretch; }
-.ui-stack--justify-between { justify-content: space-between; }
-.ui-stack--justify-end { justify-content: flex-end; }
-
-.ui-grid {
-  display: grid;
-  gap: 16px;
-}
-
-.ui-grid--cols-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.ui-grid--cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.ui-grid--cols-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.ui-grid--cols-planner {
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-}
-
-@media (max-width: 960px) {
-  .ui-grid--cols-3,
-  .ui-grid--cols-4,
-  .ui-grid--cols-planner {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 680px) {
-  .ui-grid--cols-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* Stack and Grid: gaps, alignment, wrapping and reflow are in layout.css. */
 
 .ui-section {
   display: flex;
