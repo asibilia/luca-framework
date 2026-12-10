@@ -1,5 +1,11 @@
 # @alecsibilia/ui-kit
 
+## 0.1.0-alpha.13
+
+### Patch Changes
+
+- 54be8fd: Design-pass follow-ups (#961): `chips` tabs take their colours from `--ui-tabs-chips-*` tokens; a `TabItem` with no `href` renders as an unlinked tab; `Card` gains `tone="warning"` and every tone reads `--ui-card-<tone>-border` and `-bg`; the `NavBar` brand reads `--ui-navbar-brand-size`, `-weight` and `-tracking`; `FormCodeField`'s `maxlength` makes room for a pasted code's separators, with or without groups; `ButtonVariant` gains `dashed`; `Grid` takes `minColumn` `sm` or `lg`; and `BarChart` takes `variant="stat"` with an item's `valueText`, its bars read `--ui-bar-*` tokens; `Link` takes `variant="plain"` (a whole row, no underline, `--ui-link-plain-*` hover and focus); and `Popover` takes `trigger={{ icon }}`, with `label` its accessible name only; and `StatusDot` with a `label` and no words is the dot alone, named by `label`. `Text` reads `--ui-body-size` and the page's line height `--ui-body-leading`. `Page` fills its parent's width (an inline-size container in a flex parent no longer shrinks to its padding), and its side padding reads `--ui-page-padding-inline`. The `primary`, `success` and `danger` button labels read `--ui-button-primary-text`, `--ui-button-success-text` and `--ui-button-danger-text`. A `default` button reads `--ui-button-default-bg`, `-text` and `-border`; an inset `LinkList`'s border width is `--ui-link-list-inset-border-width`, and a row's icon can be a tile through `--ui-link-list-icon-size`, `-bg`, `-color` and `-radius`. Defaults keep today's look.
+
 ## 0.1.0-alpha.12
 
 ### Patch Changes
