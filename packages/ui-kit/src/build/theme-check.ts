@@ -7,7 +7,7 @@ import { statements, withoutComments } from './css-scan.ts'
 
 /**
  * The app's theme file, `src/theme.css`: its token values and nothing else
- * (the kit's docs/ui-kit-theme.md). A small scanner over the CSS text:
+ * (the kit's docs/ui-kit-theme*.md tables). A small scanner over the CSS text:
  *
  * - `:root`, `html[data-theme="light"]` and `html[data-theme="dark"]`
  *   blocks (or a comma list of these) of custom properties;
@@ -187,11 +187,20 @@ export function themeProblems({
     })
 }
 
-/** The kit's public tokens: the `Token` column of docs/ui-kit-theme.md. */
+/** The theme guides whose tables list the kit's public tokens. */
+export const THEME_GUIDES = [
+    'ui-kit-theme.md',
+    'ui-kit-theme-parts.md',
+    'ui-kit-theme-forms.md',
+] as const
+
+/** The kit's public tokens: the `Token` column of every theme guide's tables. */
 function kitPublicTokens(): string[] {
-    const guide = new URL('../../docs/ui-kit-theme.md', import.meta.url)
-    const text = readFileSync(fileURLToPath(guide), 'utf8')
-    return [...text.matchAll(TOKEN_ROW)].map((m) => m[1] ?? '')
+    return THEME_GUIDES.flatMap((name) => {
+        const guide = new URL(`../../docs/${name}`, import.meta.url)
+        const text = readFileSync(fileURLToPath(guide), 'utf8')
+        return [...text.matchAll(TOKEN_ROW)].map((m) => m[1] ?? '')
+    })
 }
 
 /** The problems of the app's `src/theme.css` (none without the file). */

@@ -3,7 +3,7 @@
  * by their container, never the viewport: `.ui-page` and a stack's
  * `stackBelow` frame are inline-size containers, and every `@container`
  * condition uses a named breakpoint (docs/ui-kit-theme.md, "Breakpoints":
- * xs 22rem, sm 36rem, md 48rem, lg 60rem; and 65rem for the `arch` grid).
+ * 2xs 20rem, xs 22rem, sm 36rem, md 48rem, lg 60rem; and 65rem for the `arch` grid).
  */
 
 /* An inline-size container has no width of its own content, so in a flex
@@ -121,4 +121,9 @@
   .ui-sticky-col {
     position: static;
   }
+}
+
+/* ---- Bleed: its children reach the page column's edges ---- */
+.ui-bleed {
+  margin-inline: calc(-1 * var(--ui-page-padding-inline));
 }

@@ -5,9 +5,11 @@
 
 /* ---- FormCodeField: one input over one box per character ---- */
 /*
- * The boxes and the input share one monospace pitch: a box is 2.6ch wide
- * with 0.8ch between boxes (3.4ch a character), and the input spaces its
- * letters by the same pitch, starting at the middle of the first box. A
+ * The boxes and the input share one monospace pitch: a box is
+ * --ui-code-field-box-width wide (2.6ch) with --ui-code-field-box-gap (0.8ch)
+ * between boxes, and the
+ * input spaces its letters by the same pitch, starting at the middle of
+ * the first box. --ui-code-field-font must be monospace for that to hold. A
  * group's gap is a short dash drawn in the space after its last box, so
  * the pitch never changes and every character lands in its box. The input
  * is wider than the boxes by a fixed 12ch, so neither the last character
@@ -19,8 +21,8 @@
   display: inline-block;
   max-width: 100%;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 1.25rem;
+  font-family: var(--ui-code-field-font);
+  font-size: var(--ui-code-field-font-size);
 }
 
 /* The field around the boxes is their container: a narrow one (`xs`) draws them smaller. */
@@ -29,31 +31,33 @@
 }
 
 @container (max-width: 22rem) {
-  .ui-code-field {
-    font-size: 1rem;
+  .ui-field .ui-code-field {
+    font-size: calc(var(--ui-code-field-font-size) * 0.8);
   }
 }
 
 .ui-code-field-boxes {
   display: flex;
-  gap: 0.8ch;
+  gap: var(--ui-code-field-box-gap);
 }
 
 .ui-code-field-box {
   position: relative;
   flex: none;
-  width: 2.6ch;
-  height: 2.4em;
-  border: var(--ui-input-border-width) solid var(--border-strong);
-  border-radius: var(--ui-input-radius);
-  background: var(--bg-input);
+  width: var(--ui-code-field-box-width);
+  height: var(--ui-code-field-box-height);
+  border-style: solid;
+  border-color: var(--ui-input-border-color);
+  border-width: var(--ui-code-field-box-border-width) var(--ui-code-field-box-border-width) var(--ui-code-field-box-edge-width);
+  border-radius: var(--ui-code-field-box-radius);
+  background: var(--ui-code-field-box-bg);
 }
 
 .ui-code-field-box--group-end::after {
   content: "";
   position: absolute;
   top: 50%;
-  right: calc(-0.6ch - var(--ui-input-border-width));
+  right: calc((var(--ui-code-field-box-gap) + 0.4ch) / -2 - var(--ui-code-field-box-border-width));
   width: 0.4ch;
   border-top: 2px solid var(--text-subtle);
 }
@@ -63,13 +67,13 @@
   inset: 0 auto 0 0;
   width: calc(100% + 12ch);
   margin: 0;
-  padding: 0 0 0 0.8ch;
+  padding: 0 0 0 calc((var(--ui-code-field-box-width) - 1ch) / 2);
   border: 0;
   background: transparent;
   color: var(--text);
   caret-color: var(--accent);
   font: inherit;
-  letter-spacing: 2.4ch;
+  letter-spacing: calc(var(--ui-code-field-box-width) + var(--ui-code-field-box-gap) - 1ch);
   text-transform: uppercase;
 }
 
@@ -112,8 +116,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* Narrow container (the `xs` breakpoint, docs/ui-kit-theme.md): one column. */
-@container (max-width: 22rem) {
+/* Narrow container (the `2xs` breakpoint, docs/ui-kit-theme.md): one column. */
+@container (max-width: 20rem) {
   .ui-choice-tiles-grid,
   .ui-choice-tiles-grid--3 {
     grid-template-columns: minmax(0, 1fr);
@@ -126,9 +130,11 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 12px 10px;
-  border: var(--ui-input-border-width) solid var(--border);
-  border-radius: var(--radius-md);
+  min-height: var(--ui-choice-tile-min-height);
+  padding: var(--ui-choice-tile-padding);
+  border: var(--ui-choice-tile-border-width) solid var(--border);
+  border-bottom-width: var(--ui-choice-tile-edge-width);
+  border-radius: var(--ui-choice-tile-radius);
   background: var(--bg-surface);
   color: var(--text);
   text-align: center;
@@ -142,9 +148,29 @@
   pointer-events: none;
 }
 
+.ui-choice-tile--full {
+  grid-column: 1 / -1;
+}
+
 .ui-choice-tile:has(.ui-choice-tile-input:checked) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--ui-choice-tile-checked-border);
+  border-width: var(--ui-choice-tile-checked-border-width);
+  border-bottom-width: var(--ui-choice-tile-checked-edge-width);
+  background: var(--ui-choice-tile-checked-bg);
+}
+
+/* The tick: a corner mark drawn in CSS, transparent until a theme colours it. */
+.ui-choice-tile:has(.ui-choice-tile-input:checked)::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 5px;
+  height: 9px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  border-color: var(--ui-choice-tile-check-color);
+  transform: rotate(45deg);
 }
 
 .ui-choice-tile:has(.ui-choice-tile-input:focus-visible) {
@@ -159,8 +185,8 @@
 }
 
 .ui-choice-tile-label {
-  font-size: 0.9rem;
-  font-weight: 650;
+  font-size: var(--ui-choice-tile-label-size);
+  font-weight: var(--ui-choice-tile-label-weight);
 }
 
 .ui-choice-tile-description {
@@ -189,4 +215,40 @@
 .ui-segmented-option--aside {
   border-radius: 999px;
   border-style: dashed;
+}
+
+/* ---- SegmentedControl variant track: one track, a thumb on the choice ---- */
+.ui-segmented--track > .ui-segmented-track {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  min-height: var(--ui-segmented-height);
+  padding: var(--ui-segmented-track-padding);
+  border-radius: var(--ui-segmented-track-radius);
+  background: var(--ui-segmented-track-bg);
+}
+
+.ui-segmented-track > .ui-segmented-option {
+  position: relative;
+  flex: 1 1 0;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--ui-segmented-thumb-radius);
+  background: none;
+  font-size: var(--ui-segmented-font-size);
+  font-weight: var(--ui-segmented-font-weight);
+}
+
+.ui-segmented-track > .ui-segmented-option:has(input:checked) {
+  background: var(--ui-segmented-thumb-bg);
+  box-shadow: var(--ui-segmented-thumb-shadow);
+  font-weight: var(--ui-segmented-active-font-weight);
+}
+
+/* The thumb shows the choice: the radio stays, focusable, without its dot. */
+.ui-segmented-track > .ui-segmented-option > input {
+  position: absolute;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
 }

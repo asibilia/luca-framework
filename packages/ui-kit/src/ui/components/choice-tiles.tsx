@@ -2,11 +2,15 @@
 
 import { For, Show, type Element as SolidElement } from 'solid-js'
 
+import { FieldLegend } from './field-label.tsx'
+
 /** One tile of a `ChoiceTiles`: its value, name, and a line of description. */
 export interface ChoiceTileOption {
     readonly value: string
     readonly label: string
     readonly description?: string
+    /** `full` spans the whole row (a "None" tile under a grid of looks). */
+    readonly span?: 'full'
 }
 
 const byValue = (option: ChoiceTileOption) => option.value
@@ -36,8 +40,12 @@ export function ChoiceTiles(props: {
     readonly value: string | undefined
     readonly options: readonly ChoiceTileOption[]
     readonly media?: (option: ChoiceTileOption) => SolidElement
-    /** Tiles per row on a wide screen (2 by default); one column on a phone below 360 px. */
+    /** Tiles per row (2 by default); one column in a container under the `2xs` breakpoint (20rem). */
     readonly columns?: 2 | 3
+    /** Keeps the legend for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly required?: boolean
     readonly disabled?: boolean
     /** A field error under the tiles (`role="alert"`). */
@@ -59,7 +67,11 @@ export function ChoiceTiles(props: {
             data-testid={props.testId}
             aria-describedby={props.error === undefined ? undefined : errorId()}
         >
-            <legend class="ui-field-label">{props.label}</legend>
+            <FieldLegend
+                label={props.label}
+                hideLabel={props.hideLabel}
+                optional={props.optional}
+            />
             <div
                 class={[
                     'ui-choice-tiles-grid',
@@ -68,7 +80,15 @@ export function ChoiceTiles(props: {
             >
                 <For each={props.options} keyed={byValue}>
                     {(option) => (
-                        <label class="ui-choice-tile">
+                        <label
+                            class={[
+                                'ui-choice-tile',
+                                {
+                                    'ui-choice-tile--full':
+                                        option().span === 'full',
+                                },
+                            ]}
+                        >
                             <input
                                 class="ui-choice-tile-input"
                                 type="radio"

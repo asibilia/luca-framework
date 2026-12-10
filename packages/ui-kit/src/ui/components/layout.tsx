@@ -329,6 +329,32 @@ export function Section(props: {
 }
 
 /** A `Card`'s tones: each but `default` reads `--ui-card-<tone>-border` and `-bg`. */
+/**
+ * Its children edge to edge: the box cancels the page's side padding
+ * (`--ui-page-padding-inline`), so a picture or a strip reaches the edges
+ * of the page column. It stays inside `Page`'s max width: on a wide screen
+ * it reaches the column's edges, not the window's.
+ *
+ * @example
+ * ```tsx
+ * <Bleed><Image src={banner} alt="" width={390} height={120} /></Bleed>
+ * ```
+ */
+export function Bleed(props: {
+    readonly testId?: string
+    readonly children: SolidElement
+}): SolidElement {
+    return (
+        <div class="ui-bleed" data-testid={props.testId}>
+            {props.children}
+        </div>
+    )
+}
+
+/**
+ * A card's look: `default`, a colour tone, or `muted` (a quiet fill with
+ * no edge, read from `--ui-card-muted-*`, for an aside like "Got a BLOCK?").
+ */
 export type CardTone =
     | 'default'
     | 'accent'
@@ -336,6 +362,7 @@ export type CardTone =
     | 'warning'
     | 'danger'
     | 'violet'
+    | 'muted'
 
 export function Card(props: {
     readonly title?: string
@@ -369,6 +396,7 @@ export function Card(props: {
                     'ui-card--warning': props.tone === 'warning',
                     'ui-card--danger': props.tone === 'danger',
                     'ui-card--violet': props.tone === 'violet',
+                    'ui-card--muted': props.tone === 'muted',
                     'ui-card--pulse': pulsing(),
                 },
             ]}

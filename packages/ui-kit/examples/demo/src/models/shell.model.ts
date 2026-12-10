@@ -408,6 +408,7 @@ export function accountLinks(paths: AppPaths): readonly LinkListItem[] {
             label: 'Architecture & Code',
             icon: 'help',
             hint: 'A prerendered page',
+            badge: { label: 'New', tone: 'info' },
         },
     ]
 }

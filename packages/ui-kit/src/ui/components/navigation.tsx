@@ -24,6 +24,18 @@ export interface NavLinkItem {
 }
 
 /**
+ * A label and its count as two words ("Party 6"), for the item's
+ * `aria-label`: a browser joins the label and the count's span with no
+ * space ("Party6"). `undefined` when there is no count.
+ */
+function countedName(item: {
+    readonly label: string
+    readonly count?: number
+}): string | undefined {
+    return item.count === undefined ? undefined : `${item.label} ${item.count}`
+}
+
+/**
  * Primary navigation. Links are keyed by `id`, so a rebuilt `items` array
  * (e.g. a selector returning fresh objects on every route change) updates
  * the kept links in place. A plain left click calls `onNavigate(item)` (send
@@ -144,6 +156,7 @@ export function FilterBar(props: {
                     <button
                         type="button"
                         data-testid={`filter-${item().id}`}
+                        aria-label={countedName(item())}
                         aria-pressed={
                             item().active === 'Active' ? 'true' : 'false'
                         }
@@ -289,6 +302,7 @@ export function Tabs<Item extends TabItem>(props: {
                             item().id === focusTab() ? props.focusId : undefined
                         }
                         aria-current={current(item()) ? 'page' : undefined}
+                        aria-label={countedName(item())}
                         class={[
                             'ui-tab',
                             {

@@ -119,7 +119,7 @@ describe('Page', () => {
             /\.ui-page \{([^}]*)\}/.exec(await read('components.css'))?.[1] ??
             ''
         expect(page).toContain(
-            'padding: 28px var(--ui-page-padding-inline) 96px'
+            'padding: var(--ui-page-padding-top) var(--ui-page-padding-inline) var(--ui-page-padding-bottom)'
         )
         expect(await read('tokens.css')).toContain(
             '--ui-page-padding-inline: 24px;'

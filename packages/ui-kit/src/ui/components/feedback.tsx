@@ -3,6 +3,7 @@
 import { createEffect, Show, type Element as SolidElement } from 'solid-js'
 
 import { Button } from './buttons.tsx'
+import { Icon, type IconName } from './static.tsx'
 
 export function Spinner(props: { readonly label?: string }): SolidElement {
     return (
@@ -15,17 +16,40 @@ export function Spinner(props: { readonly label?: string }): SolidElement {
 
 /**
  * Inline status message. `tone="danger"` also sets `role="alert"` so screen
- * readers announce it (used by `<Query>`'s default error view).
+ * readers announce it (used by `<Query>`'s default error view);
+ * `announce="none"` keeps a danger notice quiet (a static warning that is
+ * not news), and `announce="alert"` announces any tone. `icon` draws a kit
+ * icon before the title (none by default). Each tone's fill, edge, title
+ * and text colours are `--ui-notice-<tone>-*` tokens.
+ *
+ * @example
+ * ```tsx
+ * <Notice tone="danger" announce="none" icon="warning" title="Mighty Pokemon"
+ *   description="It can't be traded." />
+ * ```
  */
 export function Notice(props: {
     readonly tone?: 'info' | 'success' | 'warning' | 'danger'
     readonly title: string
     readonly description?: string
     readonly action?: SolidElement
+    /** A kit icon before the title; none by default. */
+    readonly icon?: IconName
+    /** `alert` announces it (`role="alert"`); `none` never does. Default: only `danger` is announced. */
+    readonly announce?: 'alert' | 'none'
 }): SolidElement {
+    const announced = () =>
+        props.announce === undefined
+            ? props.tone === 'danger'
+            : props.announce === 'alert'
+    const title = () => (
+        <strong class="ui-heading ui-heading--3 ui-notice-title">
+            {props.title}
+        </strong>
+    )
     return (
         <div
-            role={props.tone === 'danger' ? 'alert' : undefined}
+            role={announced() ? 'alert' : undefined}
             class={[
                 'ui-notice',
                 {
@@ -36,9 +60,20 @@ export function Notice(props: {
                 },
             ]}
         >
-            <strong class="ui-heading ui-heading--3">{props.title}</strong>
+            <Show when={props.icon} fallback={title()}>
+                {(icon) => (
+                    <div class="ui-notice-head">
+                        <Icon name={icon()} />
+                        {title()}
+                    </div>
+                )}
+            </Show>
             <Show when={props.description}>
-                {(desc) => <p class="ui-text ui-text--muted">{desc()}</p>}
+                {(desc) => (
+                    <p class="ui-text ui-text--muted ui-notice-text">
+                        {desc()}
+                    </p>
+                )}
             </Show>
             <Show when={props.action}>
                 {(act) => (

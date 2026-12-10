@@ -54,8 +54,29 @@ export function Heading(props: {
     )
 }
 
+/**
+ * A paragraph. `variant` is its look: `muted`, `subtle`, `mono`, `strong`,
+ * or a status colour (`danger`, `warning`, `success`). `size` is a step of
+ * the type scale (`xs`, `sm`, `md` the body size, `lg`), each read from its
+ * `--ui-text-size-*` and `--ui-text-*-weight` tokens.
+ *
+ * @example
+ * ```tsx
+ * <Text size="sm" variant="danger">This code has expired.</Text>
+ * ```
+ */
 export function Text(props: {
-    readonly variant?: 'body' | 'muted' | 'subtle' | 'mono' | 'strong'
+    readonly variant?:
+        | 'body'
+        | 'muted'
+        | 'subtle'
+        | 'mono'
+        | 'strong'
+        | 'danger'
+        | 'warning'
+        | 'success'
+    /** A step of the type scale; `md` (the default) is the body size. */
+    readonly size?: 'xs' | 'sm' | 'md' | 'lg'
     readonly testId?: string
     readonly children: SolidElement
 }): SolidElement {
@@ -69,6 +90,12 @@ export function Text(props: {
                     'ui-text--subtle': props.variant === 'subtle',
                     'ui-text--mono': props.variant === 'mono',
                     'ui-text--strong': props.variant === 'strong',
+                    'ui-text--danger': props.variant === 'danger',
+                    'ui-text--warning': props.variant === 'warning',
+                    'ui-text--success': props.variant === 'success',
+                    'ui-text--xs': props.size === 'xs',
+                    'ui-text--sm': props.size === 'sm',
+                    'ui-text--lg': props.size === 'lg',
                 },
             ]}
         >

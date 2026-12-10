@@ -29,6 +29,9 @@ export const ICON_NAMES = [
     'help',
     'gift',
     'download',
+    'plus',
+    'minus',
+    'more-vertical',
 ] as const
 
 export function StaticPartsView(_props: {

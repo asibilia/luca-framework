@@ -13,6 +13,10 @@
     /* The More pages list: each row's icon in a 40px tile. */
     --ui-link-list-icon-size: 40px;
     --ui-link-list-icon-radius: var(--radius-md);
+    /* A button's icon and word apart (a full-width or link button). */
+    --ui-button-gap: 6px;
+    /* A pinned bottom bar sits above the account page's phone tab bar. */
+    --ui-bottom-bar-offset: calc(var(--ui-tab-bar-height) + 12px);
 }
 
 :root,

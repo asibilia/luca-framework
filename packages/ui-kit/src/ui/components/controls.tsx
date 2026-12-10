@@ -2,6 +2,8 @@
 
 import { Show, untrack, type Element as SolidElement } from 'solid-js'
 
+import { FieldLabel } from './field-label.tsx'
+
 export function TextArea(props: {
     readonly label: string
     readonly value: string
@@ -81,15 +83,22 @@ export function Field(props: {
     readonly for: string
     readonly hint?: string
     readonly error?: string
+    /** Keeps the label for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly children: SolidElement
 }): SolidElement {
     return (
         <div
             class={['ui-field', { 'ui-field--invalid': Boolean(props.error) }]}
         >
-            <label class="ui-field-label" for={props.for}>
-                {props.label}
-            </label>
+            <FieldLabel
+                label={props.label}
+                for={props.for}
+                hideLabel={props.hideLabel}
+                optional={props.optional}
+            />
             {props.children}
             <Show when={props.hint}>
                 {(hint) => <p class="ui-field-hint">{hint()}</p>}

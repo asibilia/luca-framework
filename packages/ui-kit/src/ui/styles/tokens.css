@@ -23,11 +23,16 @@
   --ui-button-radius-lg: var(--radius-md);
   --ui-button-font-weight-lg: 700;
   --ui-button-dashed-border-width: 2px;
+  --ui-button-gap: 0;
+  /* The large button's label size and its padding above and below. */
+  --ui-button-lg-font-size: 1.06rem;
+  --ui-button-lg-padding-block: 12px;
   /* Text field shapes: `.ui-input` (and `Select`, `NumberField`) and `.ui-textarea`. */
   --ui-input-height: auto;
   --ui-input-border-width: 1px;
   --ui-input-radius: var(--radius-sm);
   --ui-input-font-size: 0.9rem;
+  --ui-input-padding-inline: 11px;
   /* Page head (`Header`): the display title, its lede and eyebrow, the card look. */
   --ui-header-card-radius: var(--radius-lg);
   --ui-header-card-border-width: 1px;
@@ -40,6 +45,15 @@
   --ui-header-eyebrow-font: var(--font-display);
   --ui-header-eyebrow-size: 0.75rem;
   --ui-header-eyebrow-weight: 700;
+  --ui-header-eyebrow-tracking: 0.08em;
+  /* The gap between the head's eyebrow, title and subtitle. */
+  --ui-header-gap: 6px;
+  --ui-header-back-height: auto;
+  --ui-header-back-padding-inline: 0;
+  --ui-header-back-border-width: 0;
+  --ui-header-back-radius: 0;
+  --ui-header-back-font-size: 0.85rem;
+  --ui-header-back-font-weight: inherit;
   /* Avatar sizes and shapes; StatusDot's dot. */
   --ui-avatar-size-sm: 36px;
   --ui-avatar-size-md: 44px;
@@ -48,16 +62,44 @@
   --ui-avatar-font: var(--font-display);
   --ui-avatar-circle-radius: 50%;
   --ui-avatar-square-radius: var(--radius-md);
+  --ui-avatar-font-size-sm: 0.85rem;
+  --ui-avatar-font-size-md: 1rem;
+  --ui-avatar-font-size-lg: 1.5rem;
+  --ui-avatar-font-size-xl: 2.25rem;
   --ui-status-dot-size: 7px;
+  --ui-status-dot-text-weight: inherit;
+  /* Badge: its text and padding. */
+  --ui-badge-font-size: 0.74rem;
+  --ui-badge-font-weight: 600;
+  --ui-badge-padding: 3px 9px;
+  /* Card: its box, its bottom edge and the muted tone's title. */
+  --ui-card-padding: 18px 20px;
+  --ui-card-radius: var(--radius-lg);
+  --ui-card-edge-width: 1px;
+  --ui-card-muted-radius: var(--ui-card-radius);
+  --ui-card-muted-title-size: 0.98rem;
+  --ui-card-muted-title-weight: 650;
+  /* Popover: an icon trigger. */
+  --ui-popover-trigger-size: 1.1rem;
   /* Navigation: NavBar, Tabs looks, TabBar, LinkList. */
   --ui-navbar-panel-radius: var(--radius-lg);
   --ui-navbar-brand-size: 0.94rem;
   --ui-navbar-brand-weight: 700;
   --ui-navbar-brand-tracking: -0.01em;
+  --ui-navbar-padding-block: 12px;
+  --ui-navbar-padding-inline: 18px;
   --ui-tabs-pill-radius: var(--radius-sm);
   --ui-tabs-underline-width: 3px;
   --ui-tabs-underline-weight: 700;
+  --ui-tabs-underline-inactive-weight: 550;
+  --ui-tabs-underline-font-size: 0.85rem;
+  --ui-tabs-underline-padding-block: 8px;
+  --ui-tabs-underline-padding-inline: 2px;
   --ui-tabs-segmented-radius: var(--radius-md);
+  --ui-tabs-segmented-width: auto;
+  --ui-tabs-segmented-font-size: 0.85rem;
+  --ui-tabs-segmented-font-weight: 550;
+  --ui-tabs-segmented-shadow: none;
   --ui-tabs-chips-radius: 999px;
   --ui-tab-bar-height: 64px;
   --ui-tab-bar-label-size: 0.7rem;
@@ -68,11 +110,22 @@
   --ui-link-list-inset-border-width: 1px;
   --ui-link-list-icon-size: auto;
   --ui-link-list-icon-radius: var(--radius-md);
+  --ui-link-list-row-padding-inline: 14px;
+  --ui-link-list-row-gap: 12px;
+  --ui-link-list-label-size: 1em;
+  --ui-link-list-label-weight: 600;
+  --ui-link-list-hint-size: 0.82rem;
+  --ui-link-weight: inherit;
+  --ui-link-size: 1em;
+  --ui-link-decoration: underline;
   /* Image: the panel a missing picture draws. */
   --ui-image-fallback-radius: var(--radius-sm);
   --ui-image-fallback-font-size: 0.75rem;
-  /* Page: its side padding. */
+  /* Page: its padding; a Section's gap under its title. */
+  --ui-page-padding-top: 28px;
+  --ui-page-padding-bottom: 96px;
   --ui-page-padding-inline: 24px;
+  --ui-section-gap: 14px;
   /* Layout: spacing steps, StackItem bases, Grid. */
   --ui-space-xs: 6px;
   --ui-space-sm: 10px;
@@ -89,6 +142,10 @@
   /* BarChart: its bars and its label column. */
   --ui-bar-height: 12px;
   --ui-bar-label-width: 140px;
+  --ui-bar-row-gap: 10px;
+  --ui-bar-text-size: 0.83rem;
+  --ui-bar-value-font: var(--font-mono);
+  --ui-bar-fill-radius: 999px;
 }
 
 /* Dark: the default with no preference, and a forced choice. */
@@ -182,6 +239,21 @@ html[data-theme="dark"] {
   --ui-bar-track: var(--bg-muted);
   --ui-link-plain-hover-bg: var(--bg-muted);
   --ui-link-plain-focus-ring: var(--accent);
+  --ui-header-back-text: var(--text-muted);
+  --ui-header-back-bg: transparent;
+  --ui-header-back-border: transparent;
+  --ui-button-danger-bg: var(--danger-soft);
+  --ui-button-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+  --ui-card-muted-bg: var(--bg-surface);
+  --ui-card-muted-border: transparent;
+  --ui-card-edge-color: var(--border);
+  --ui-tabs-underline-active-text: var(--ui-tabs-underline-color);
+  --ui-status-dot-online-text: var(--text-muted);
+  --ui-link-color: var(--accent);
+  --ui-popover-trigger-bg: var(--ui-button-default-bg);
+  --ui-popover-trigger-border: var(--ui-button-default-border);
+  --ui-bar-value-color: var(--text-muted);
+  --ui-input-border-color: var(--border-strong);
 }
 
 /* Light, following the system unless a choice forces dark. */
@@ -274,6 +346,21 @@ html[data-theme="dark"] {
     --ui-bar-track: var(--bg-muted);
     --ui-link-plain-hover-bg: var(--bg-muted);
     --ui-link-plain-focus-ring: var(--accent);
+    --ui-header-back-text: var(--text-muted);
+    --ui-header-back-bg: transparent;
+    --ui-header-back-border: transparent;
+    --ui-button-danger-bg: var(--danger-soft);
+    --ui-button-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+    --ui-card-muted-bg: var(--bg-surface);
+    --ui-card-muted-border: transparent;
+    --ui-card-edge-color: var(--border);
+    --ui-tabs-underline-active-text: var(--ui-tabs-underline-color);
+    --ui-status-dot-online-text: var(--text-muted);
+    --ui-link-color: var(--accent);
+    --ui-popover-trigger-bg: var(--ui-button-default-bg);
+    --ui-popover-trigger-border: var(--ui-button-default-border);
+    --ui-bar-value-color: var(--text-muted);
+    --ui-input-border-color: var(--border-strong);
   }
 }
 
@@ -366,4 +453,19 @@ html[data-theme="light"] {
   --ui-bar-track: var(--bg-muted);
   --ui-link-plain-hover-bg: var(--bg-muted);
   --ui-link-plain-focus-ring: var(--accent);
+  --ui-header-back-text: var(--text-muted);
+  --ui-header-back-bg: transparent;
+  --ui-header-back-border: transparent;
+  --ui-button-danger-bg: var(--danger-soft);
+  --ui-button-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+  --ui-card-muted-bg: var(--bg-surface);
+  --ui-card-muted-border: transparent;
+  --ui-card-edge-color: var(--border);
+  --ui-tabs-underline-active-text: var(--ui-tabs-underline-color);
+  --ui-status-dot-online-text: var(--text-muted);
+  --ui-link-color: var(--accent);
+  --ui-popover-trigger-bg: var(--ui-button-default-bg);
+  --ui-popover-trigger-border: var(--ui-button-default-border);
+  --ui-bar-value-color: var(--text-muted);
+  --ui-input-border-color: var(--border-strong);
 }

@@ -72,14 +72,14 @@ describe('static parts: server markup', () => {
 })
 
 describe('static parts: Icon names', () => {
-    test('draws each of the twenty-three names as an inline SVG in currentColor', () => {
-        expect(ICON_NAMES).toHaveLength(23)
+    test('draws each of the twenty-six names as an inline SVG in currentColor', () => {
+        expect(ICON_NAMES).toHaveLength(26)
         const html = renderHtml({
             view: AllIconsView,
             state: null,
             send: noop,
         }).html
-        expect(html.match(/<svg\b/g)).toHaveLength(23)
+        expect(html.match(/<svg\b/g)).toHaveLength(26)
         expect(html).toContain('currentColor')
         expect(html).not.toMatch(/<img\b/)
     })
@@ -178,5 +178,20 @@ describe('Image: fallback', () => {
             /\.ui-image::after \{[^}]*content: attr\(data-fallback\)/
         )
         expect(css).toContain('var(--ui-image-fallback-bg)')
+    })
+
+    test("the no-JS panel over a broken image is square, so Chromium's broken-image icon in the corner stays covered (#44)", async () => {
+        const css = (
+            await Bun.file(
+                new URL('./styles/display.css', import.meta.url)
+            ).text()
+        ).replace(/\/\*[^]*?\*\//g, '')
+        const before =
+            /\.ui-image-frame > \.ui-image::before \{([^}]*)\}/.exec(
+                css
+            )?.[1] ?? ''
+        expect(before).toContain('inset: 0;')
+        expect(before).toContain('border-radius: 0;')
+        expect(before).not.toContain('--ui-image-fallback-radius')
     })
 })

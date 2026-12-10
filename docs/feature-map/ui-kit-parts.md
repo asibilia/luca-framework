@@ -57,9 +57,22 @@ Tests:
 
 - `packages/ui-kit/src/ui/navigation.test.ts` (today's `NavBar` and `Tabs` markup pinned; each new part and prop; an unlinked tab; the chip and brand tokens; the tab bar's transition name and shared height)
 
+## Design pass round 3 (#973)
+
+More of each part's look as tokens, every default today's look: `Page` top padding, `Section` gap, the level-2 heading, `Text`, `Notice` (per tone), `Disclosure` (its closed and open markers, from `details[open]` with no JS), field labels, input padding and border colour, `FormCodeField`, `ChoiceTiles` (a CSS tick, off by default), `Tabs`, `LinkList`, `Link`, `Badge`, `Card` (its edge, and `tone="muted"`), the `Header` back link, `Avatar` letters, `StatusDot`, the icon `Popover` trigger, `NavBar` padding, `BarChart` rows and `StickyBottomBar`. Also `Page`'s bottom padding, the `Header` gap, the large button's label size and padding, the code boxes' gap, border and bottom edge, and a field's error colour. The text, notice and form tokens live in `src/ui/styles/text-form-tokens.css`, and the token table is split into `docs/ui-kit-theme.md`, `ui-kit-theme-parts.md` and `ui-kit-theme-forms.md`, all three read by `ui-kit check`. New props: `Text`'s `size` and its `danger`, `warning` and `success` variants; `Notice`'s `icon` and `announce`; `Card tone="muted"`; `Bleed`; `LinkListItem`'s `badge` and `trailing`; `ChoiceTileOption.span`; `SegmentedControl`'s `variant` (`chips` or `track`); `hideLabel` and `optional` on `Field` and every form field; and `Form`'s `errorTitle` by error tag (`formErrorTagOf`). A tab, filter chip or tab bar item with a count is named "label count". Three icons: `plus`, `minus`, `more-vertical`. The `2xs` breakpoint (20rem) is `ChoiceTiles`' one-column width. `ui-kit preview --media-origin` serves a local picture server at the same-origin `/_preview-media/` path, on a preview only: GET and HEAD, no cookies upstream, never in `_headers` or a deploy, and the CSP unchanged.
+
+Reached by: `@alecsibilia/ui-kit/ui`, `@alecsibilia/ui-kit/view` and the kit's `styles.css`.
+
+Tests:
+
+- `packages/ui-kit/src/ui/styles/part-tokens.test.ts` (each part reads its token, and each token's default resolves to alpha.14's value)
+- `packages/ui-kit/src/ui/part-props.test.ts` (each new `/ui` prop's markup, and the counted names)
+- `packages/ui-kit/src/view/form-options.test.ts` (`errorTitle` by tag for the model's and a no-JS post's failure, `hideLabel`, `optional`, `span`, the track variant, a `StickyBottomBar` in a form)
+- `packages/ui-kit/src/vite/preview-media.test.ts` (the origin check, the proxied GET and HEAD, the headers kept and dropped, 405 on other methods, and the generated entry)
+
 ## Kit static parts
 
-The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt; with a `fallback` label a missing picture draws as a panel of its size, never a broken-image icon: CSS alone with JS off in Chromium and Firefox, and the island client's `watchImageFallbacks`, started before anything else, marks a failed frame in every engine; with no `src` the panel is a sized `<svg>`) and `Icon` (twenty-three bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, or `minColumn` on a `planner` or `arch` `Grid`, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt; with a `fallback` label a missing picture draws as a panel of its size, never a broken-image icon: CSS alone with JS off in Chromium and Firefox, and the island client's `watchImageFallbacks`, started before anything else, marks a failed frame in every engine; with no `src` the panel is a sized `<svg>`) and `Icon` (twenty-six bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, or `minColumn` on a `planner` or `arch` `Grid`, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
 
 Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
 

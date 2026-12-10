@@ -4,17 +4,25 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
 /**
- * The kit's theme tokens as a public contract: `tokens.css` holds a `:root`
- * block of non-color tokens, a dark block, and two light blocks (the
- * `prefers-color-scheme` one and the forced `data-theme` one), and
- * `docs/ui-kit-theme.md` lists every token in one table.
+ * The kit's theme tokens as a public contract: each token sheet
+ * (`tokens.css`, and `text-form-tokens.css` for the text, feedback and form
+ * parts) holds a `:root` block of non-color tokens, a dark block, and two
+ * light blocks (the `prefers-color-scheme` one and the forced `data-theme`
+ * one), and the theme guides list every token in their token tables.
  */
 const KIT = join(import.meta.dir, '..', '..', '..')
-const CSS = readFileSync(join(import.meta.dir, 'tokens.css'), 'utf8').replace(
-    /\/\*[^]*?\*\//g,
-    ''
-)
-const GUIDE = join(KIT, 'docs', 'ui-kit-theme.md')
+const SHEETS = ['tokens.css', 'text-form-tokens.css'].map((name) => ({
+    name,
+    css: readFileSync(join(import.meta.dir, name), 'utf8').replace(
+        /\/\*[^]*?\*\//g,
+        ''
+    ),
+}))
+const GUIDES = [
+    'ui-kit-theme.md',
+    'ui-kit-theme-parts.md',
+    'ui-kit-theme-forms.md',
+].map((name) => join(KIT, 'docs', name))
 
 const LIGHT: Readonly<Record<string, string>> = {
     '--bg': '#f7f9fc',
@@ -109,6 +117,58 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-bar-track': 'var(--bg-muted)',
     '--ui-link-plain-hover-bg': 'var(--bg-muted)',
     '--ui-link-plain-focus-ring': 'var(--accent)',
+    '--ui-header-back-text': 'var(--text-muted)',
+    '--ui-header-back-bg': 'transparent',
+    '--ui-header-back-border': 'transparent',
+    '--ui-button-danger-bg': 'var(--danger-soft)',
+    '--ui-button-danger-border':
+        'color-mix(in srgb, var(--danger) 40%, transparent)',
+    '--ui-card-muted-bg': 'var(--bg-surface)',
+    '--ui-card-muted-border': 'transparent',
+    '--ui-card-edge-color': 'var(--border)',
+    '--ui-tabs-underline-active-text': 'var(--ui-tabs-underline-color)',
+    '--ui-status-dot-online-text': 'var(--text-muted)',
+    '--ui-link-color': 'var(--accent)',
+    '--ui-popover-trigger-bg': 'var(--ui-button-default-bg)',
+    '--ui-popover-trigger-border': 'var(--ui-button-default-border)',
+    '--ui-bar-value-color': 'var(--text-muted)',
+    '--ui-input-border-color': 'var(--border-strong)',
+    '--ui-text-danger': 'var(--danger)',
+    '--ui-text-warning': 'var(--warning)',
+    '--ui-text-success': 'var(--success)',
+    '--ui-notice-info-bg': 'var(--accent-soft)',
+    '--ui-notice-info-border':
+        'color-mix(in srgb, var(--accent) 35%, transparent)',
+    '--ui-notice-info-title': 'var(--text)',
+    '--ui-notice-info-text': 'var(--text-muted)',
+    '--ui-notice-success-bg': 'var(--success-soft)',
+    '--ui-notice-success-border':
+        'color-mix(in srgb, var(--success) 35%, transparent)',
+    '--ui-notice-success-title': 'var(--text)',
+    '--ui-notice-success-text': 'var(--text-muted)',
+    '--ui-notice-warning-bg': 'var(--warning-soft)',
+    '--ui-notice-warning-border':
+        'color-mix(in srgb, var(--warning) 35%, transparent)',
+    '--ui-notice-warning-title': 'var(--text)',
+    '--ui-notice-warning-text': 'var(--text-muted)',
+    '--ui-notice-danger-bg': 'var(--danger-soft)',
+    '--ui-notice-danger-border':
+        'color-mix(in srgb, var(--danger) 40%, transparent)',
+    '--ui-notice-danger-title': 'var(--text)',
+    '--ui-notice-danger-text': 'var(--text-muted)',
+    '--ui-disclosure-bg': 'var(--bg-surface)',
+    '--ui-disclosure-border': 'var(--border)',
+    '--ui-field-label-color': 'var(--text-muted)',
+    '--ui-code-field-box-bg': 'var(--bg-input)',
+    '--ui-choice-tile-checked-border': 'var(--accent)',
+    '--ui-choice-tile-checked-bg': 'var(--accent-soft)',
+    '--ui-choice-tile-check-color': 'transparent',
+    '--ui-segmented-track-bg': 'var(--ui-tabs-segmented-bg)',
+    '--ui-segmented-thumb-bg': 'var(--ui-tabs-segmented-active-bg)',
+    '--ui-bottom-bar-bg':
+        'color-mix(in srgb, var(--bg-elevated) 94%, transparent)',
+    '--ui-bottom-bar-border': 'var(--border-strong)',
+    '--ui-field-error-color': '#fca5a5',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
 
@@ -122,6 +182,9 @@ const KINDS = [
     'border-width',
     'letter-spacing',
     'line-height',
+    'content',
+    'keyword',
+    'shadow',
 ]
 
 /** The declarations of a block body, by property name. */
@@ -135,11 +198,17 @@ function declarations(body: string): Record<string, string> {
     return out
 }
 
-/** The body of the first block `pattern` matches (group 1), or a failure. */
+/** Every sheet's first block `pattern` matches (group 1), merged, or a failure. */
 function block(pattern: RegExp, what: string): Record<string, string> {
-    const body = pattern.exec(CSS)?.[1]
-    if (body === undefined) throw new Error(`tokens.css has no ${what} block`)
-    return declarations(body)
+    const out: Record<string, string> = {}
+    for (const sheet of SHEETS) {
+        const body = pattern.exec(sheet.css)?.[1]
+        if (body === undefined)
+            throw new Error(`${sheet.name} has no ${what} block`)
+        for (const [name, value] of Object.entries(declarations(body)))
+            if (!(name in out)) out[name] = value
+    }
+    return out
 }
 
 const Q = `["']`
@@ -168,33 +237,40 @@ const forcedLight = () =>
 
 const unticked = (cell: string) => cell.trim().replace(/^`(.*)`$/, '$1')
 
-/** The guide's token table rows, keyed by the header cells. */
+/** Every token table row in the theme guides, keyed by the header cells. */
 function tableRows(): Record<string, string>[] {
-    const lines = readFileSync(GUIDE, 'utf8').split('\n')
-    const cells = (line: string) => line.trim().slice(1, -1).split('|')
-    const start = lines.findIndex(
-        (line) =>
+    const rows: Record<string, string>[] = []
+    for (const guide of GUIDES) {
+        const lines = readFileSync(guide, 'utf8').split('\n')
+        const cells = (line: string) => line.trim().slice(1, -1).split('|')
+        const isHeader = (line: string) =>
             line.trim().startsWith('|') &&
             cells(line)
                 .map((cell) => cell.trim())
                 .join(',') === 'Token,Kind,Dark,Light,Use'
-    )
-    if (start < 0) throw new Error('ui-kit-theme.md has no token table')
-    const header = cells(lines[start] ?? '').map((cell) => cell.trim())
-    const rows: Record<string, string>[] = []
-    for (const line of lines.slice(start + 2)) {
-        if (!line.trim().startsWith('|')) break
-        const values = cells(line).map(unticked)
-        rows.push(
-            Object.fromEntries(header.map((key, i) => [key, values[i] ?? '']))
-        )
+        const starts = lines.flatMap((line, i) => (isHeader(line) ? [i] : []))
+        if (starts.length === 0) throw new Error(`${guide} has no token table`)
+        for (const start of starts) {
+            const header = cells(lines[start] ?? '').map((cell) => cell.trim())
+            for (const line of lines.slice(start + 2)) {
+                if (!line.trim().startsWith('|')) break
+                const values = cells(line).map(unticked)
+                rows.push(
+                    Object.fromEntries(
+                        header.map((key, i) => [key, values[i] ?? ''])
+                    )
+                )
+            }
+        }
     }
     return rows
 }
 
 describe('tokens.css and the theme guide', () => {
-    test('the set of -- names in tokens.css equals the Token column of the guide table', () => {
-        const names = new Set(CSS.match(/--[a-z0-9-]+(?=\s*:)/g) ?? [])
+    test('the set of -- names in the token sheets equals the Token column of the guide tables', () => {
+        const names = new Set(
+            SHEETS.flatMap((s) => s.css.match(/--[a-z0-9-]+(?=\s*:)/g) ?? [])
+        )
         const tokens = new Set(tableRows().map((row) => row.Token))
         expect([...tokens].sort()).toEqual([...names].sort())
         expect(names.has('--font-display')).toBe(true)
@@ -266,8 +342,27 @@ describe('token kinds', () => {
     })
 
     test('the guide says which Kinds there are', () => {
-        const guide = readFileSync(GUIDE, 'utf8')
+        const guide = readFileSync(GUIDES[0] ?? '', 'utf8')
         for (const kind of KINDS) expect(guide).toContain(`\`${kind}\``)
+    })
+})
+
+describe('the token sheets', () => {
+    test('a token is declared in one sheet only', () => {
+        const [first, second] = SHEETS.map(
+            (s) => new Set(s.css.match(/--[a-z0-9-]+(?=\s*:)/g) ?? [])
+        )
+        expect([...(first ?? [])].filter((n) => second?.has(n))).toEqual([])
+    })
+
+    test('styles.css loads text-form-tokens.css right after tokens.css', () => {
+        const styles = readFileSync(
+            join(import.meta.dir, '..', 'styles.css'),
+            'utf8'
+        )
+        expect(styles).toContain(
+            "@import './styles/tokens.css';\n@import './styles/text-form-tokens.css';"
+        )
     })
 })
 

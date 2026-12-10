@@ -10,6 +10,7 @@ import {
     Stack,
     StatTile,
     StatusDot,
+    StickyBottomBar,
 } from '@alecsibilia/ui-kit/ui'
 import {
     createModel,
@@ -173,8 +174,13 @@ function AccountCard(props: {
             <Form
                 mutation={accountMutations.linkDevice}
                 status={props.state.linkDevice}
-                success={<Notice tone="success" title="Device linked" />}
-                errorTitle="That code didn't work"
+                success={
+                    <Notice tone="success" icon="check" title="Device linked" />
+                }
+                errorTitle={{
+                    ValidationFailed: "That code didn't work",
+                    Unexpected: "Couldn't reach the device",
+                }}
                 testId="link-device-form"
                 onSubmit={(fields) =>
                     props.send({ _tag: 'LinkDeviceSubmitted', fields })
@@ -188,13 +194,17 @@ function AccountCard(props: {
                     hint="Demo: the pretend device shows DEMO-2026. Paste it, dash and all."
                     testId="link-device-code"
                 />
-                <FormSubmit
-                    pendingLabel="Linking..."
-                    variant="success"
-                    testId="link-device-submit"
-                >
-                    Link device
-                </FormSubmit>
+                <StickyBottomBar
+                    center={
+                        <FormSubmit
+                            pendingLabel="Linking..."
+                            variant="success"
+                            testId="link-device-submit"
+                        >
+                            Link device
+                        </FormSubmit>
+                    }
+                />
             </Form>
         </Card>
     )

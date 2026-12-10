@@ -42,8 +42,15 @@ export type FormStatus =
           readonly message: string
           readonly field_errors: readonly FieldError[]
       }
-    /** Any other failure (a typed error or `Unexpected`): one message. */
-    | { readonly _tag: 'Failed'; readonly message: string }
+    /**
+     * Any other failure (a typed error or `Unexpected`): one message, and
+     * the error's `_tag` when known (a `Form`'s `errorTitle` map reads it).
+     */
+    | {
+          readonly _tag: 'Failed'
+          readonly message: string
+          readonly errorTag?: string
+      }
 
 export const formIdle: FormStatus = { _tag: 'Idle' }
 export const formSubmitting: FormStatus = { _tag: 'Submitting' }
@@ -71,7 +78,21 @@ export function formStatusOf(
             field_errors: error.field_errors ?? [],
         }
     }
-    return { _tag: 'Failed', message: error.message }
+    return { _tag: 'Failed', message: error.message, errorTag: error._tag }
+}
+
+/**
+ * The error tag behind a failed status: `Failed`'s `errorTag`, or
+ * `ValidationFailed` for `Rejected`; `undefined` for anything else.
+ *
+ * @example
+ * ```ts
+ * formErrorTagOf(formStatusOf(err({ _tag: 'RateLimited', message: 'Wait.' }))) // 'RateLimited'
+ * ```
+ */
+export function formErrorTagOf(status: FormStatus): string | undefined {
+    if (status._tag === 'Failed') return status.errorTag
+    return status._tag === 'Rejected' ? 'ValidationFailed' : undefined
 }
 
 /** The first error for `field` in a status (`undefined` when none). */
@@ -178,7 +199,11 @@ export function flashViewFor({
     const outcome = flash.outcome
     if (outcome._tag === 'Thrown') {
         return {
-            status: { _tag: 'Failed', message: FORM_UNEXPECTED_MESSAGE },
+            status: {
+                _tag: 'Failed',
+                message: FORM_UNEXPECTED_MESSAGE,
+                errorTag: 'Unexpected',
+            },
             values: flash.values,
         }
     }

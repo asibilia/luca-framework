@@ -14,6 +14,7 @@ import { requestUrl } from './router.ts'
 import {
     fieldErrorOf,
     flashViewFor,
+    formErrorTagOf,
     formFieldsOf,
     formMessageOf,
     isFormPending,
@@ -85,12 +86,39 @@ export interface FormProps<Input, T, E extends Tagged> {
      * (the flash outcome), so both ways show the same confirmation.
      */
     readonly success?: SolidElement
-    /** The title of the notice a failed submit shows (default "Couldn't submit"); its message is the description. */
-    readonly errorTitle?: string
+    /**
+     * The title of the notice a failed submit shows (default "Couldn't
+     * submit"); its message is the description. One string for every
+     * failure, or a title per error tag (`{ RateLimited: "Too many tries" }`,
+     * also `ValidationFailed` and `Unexpected`): a tag with no title keeps
+     * the default. Used for the model's status and a no-JS post's alike.
+     */
+    readonly errorTitle?:
+        | string
+        | Partial<Record<E['_tag'] | 'ValidationFailed' | 'Unexpected', string>>
     /** `stack` (the default): one column; `inline`: the fields and the submit in one row that wraps. */
     readonly layout?: 'stack' | 'inline'
     readonly testId?: string
     readonly children: SolidElement
+}
+
+const DEFAULT_ERROR_TITLE = "Couldn't submit"
+
+/** The failure notice's title: one string, or the status's tag's from a map. */
+function errorTitleFor({
+    titles,
+    status,
+}: {
+    readonly titles:
+        | string
+        | Readonly<Partial<Record<string, string>>>
+        | undefined
+    readonly status: FormStatus
+}): string {
+    if (titles === undefined) return DEFAULT_ERROR_TITLE
+    if (typeof titles === 'string') return titles
+    const tag = formErrorTagOf(status)
+    return (tag === undefined ? undefined : titles[tag]) ?? DEFAULT_ERROR_TITLE
 }
 
 /**
@@ -165,7 +193,10 @@ export function Form<Input, T, E extends Tagged>(
                 {message() ? (
                     <Notice
                         tone="danger"
-                        title={props.errorTitle ?? "Couldn't submit"}
+                        title={errorTitleFor({
+                            titles: props.errorTitle,
+                            status: status(),
+                        })}
                         description={message()}
                     />
                 ) : null}
@@ -203,6 +234,10 @@ export function FormField(props: {
     /** Whether the browser checks the spelling. */
     readonly spellcheck?: boolean
     readonly placeholder?: string
+    /** Keeps the label for screen readers only. */
+    readonly hideLabel?: boolean
+    /** The app's word for an optional field ("Optional"), after the label. */
+    readonly optional?: string
     readonly testId?: string
 }): SolidElement {
     const form = useForm('FormField')
@@ -214,7 +249,14 @@ export function FormField(props: {
             ? undefined
             : (form.value(props.name) ?? props.initial)
     return (
-        <Field label={props.label} for={id} hint={props.hint} error={error()}>
+        <Field
+            label={props.label}
+            for={id}
+            hint={props.hint}
+            error={error()}
+            hideLabel={props.hideLabel}
+            optional={props.optional}
+        >
             <TextInput
                 id={id}
                 name={props.name}
