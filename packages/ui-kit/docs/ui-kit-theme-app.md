@@ -1,0 +1,79 @@
+# Theme: part looks, the app's file and the visitor's choice
+
+Which tokens each part's looks read, how an app sets its own token values, and how a visitor's light, dark or auto choice is kept. The tokens themselves, their dark and light values and the part looks are in the [theme guide](ui-kit-theme.md). Back to the [kit README](../README.md).
+
+## Button shapes
+
+`Button`, `SubmitButton` and `LinkButton` (from `/ui`) and `FormSubmit` (from `/view`) take one `variant` (`ButtonVariant`: `'default'`, `'primary'`, `'danger'`, `'ghost'`, `'success'` or `'dashed'`) and three shape props (`ButtonShape`), all optional and off by default:
+
+- `size`: `'sm'`, `'md'` (the default) or `'lg'`, a 52 px call to action (`.ui-button--lg`).
+- `fullWidth`: the button fills its container's width (`.ui-button--full`).
+- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--success-edge` on `success`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover. On `dashed` it is ignored (no class is added): the dashes go all round.
+
+`dashed` is a dashed outline for an "add one" row, such as an "Add a BLOCK" `LinkButton` with `fullWidth`. It reads `--ui-button-dashed-border` (the dashes' colour), `--ui-button-dashed-border-width`, `--ui-button-dashed-text` and `--ui-button-dashed-bg`; on hover its dashes and label brighten.
+
+An app gives its primary button its own edge by setting `--accent` and `--accent-edge` in `src/theme.css`, for example a red `--accent: #d7261e` with `--accent-edge: #a51d16`. The label on `primary`, `success` and `danger` reads `--ui-button-primary-text`, `--ui-button-success-text` and `--ui-button-danger-text` (`var(--bg)`, `var(--bg)` and `var(--danger)`): on a red accent in dark mode, set `--ui-button-primary-text: #fff` so the label stays white.
+
+Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; their defaults are the kit's look. An app sets them in `src/theme.css` like any token, for example `--ui-button-height-md: 36px; --ui-button-radius-md: 8px; --ui-button-font-weight-lg: 800`. `LinkButton` is a real `<a href>` with the same classes, so a call to action that goes somewhere works with JS off.
+
+Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`. The kit `Form`'s code boxes (`FormCodeField`) and choice tiles (`ChoiceTiles`) read the same border width and radius tokens (`src/ui/styles/fields.css`).
+
+`Header`, `Avatar`, `StatusDot` and the strong `Badge` read `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*` and `--ui-badge-strong-*` (`src/ui/styles/display.css`); for a large page title, `--ui-header-display-size: 2.25rem; --ui-header-display-weight: 900;`. An `Avatar`'s letters use `--ui-avatar-font` (the display font); for body-font letters, `--ui-avatar-font: var(--font-sans)`.
+
+## Per-part looks
+
+A visual part picks its look with `variant` (or `size`, `tone`) from a closed union, and each look reads its own tokens, named `--ui-<part>-<variant>-*` (or shared ones such as `--ui-space-*`), all in the [theme table](ui-kit-theme.md#tokens). An app retunes a look in `src/theme.css`, not with its own CSS, and a look it wants is a token it sets there, not a new part, prop or variant (`ui-kit-rules.md`, "Expose a token, don't add a part"). The part sheets (`fields.css`, `display.css`, `navigation.css`, `layout.css`) hold no color literal and define no token.
+
+- **Page.** `Page`'s side padding is `--ui-page-padding-inline` (24 px). The page fills its parent's width up to its maximum, in a flex parent too.
+- **Body text.** `Text` reads `--ui-body-size`, and the page's line height, which body text inherits, is `--ui-body-leading` (16 px text on a 23 px line: `--ui-body-size: 1rem; --ui-body-leading: 23px`).
+- **Card tones.** `Card`'s `tone` (`accent`, `success`, `warning`, `danger`, `violet`) reads `--ui-card-<tone>-border` and `--ui-card-<tone>-bg`. The fills default to `--bg-elevated`, the plain card's, and the borders to the tone's colour mixed with transparent.
+- **Chips.** A `chips` tab reads `--ui-tabs-chips-bg`, `-text` and `-border`; the active one `--ui-tabs-chips-active-bg`, `-active-text` and `-active-border`. For a black chip with white text, set the active fill and border to `var(--text)` and the text to `var(--bg)`.
+- **Default buttons.** A `default` button reads `--ui-button-default-bg`, `--ui-button-default-text` and `--ui-button-default-border` (a white Sign in button: `--ui-button-default-bg: #fff; --ui-button-default-text: #0f172a`).
+- **Link lists.** An `inset` `LinkList`'s outer border is `--ui-link-list-inset-border-width` (`0` for rows with no box). A row's icon reads `--ui-link-list-icon-color`; give it `--ui-link-list-icon-size` (such as `40px`), `--ui-link-list-icon-bg` and `--ui-link-list-icon-radius` and it is a coloured tile. Every row's tile is the same colour.
+- **Plain links.** `Link variant="plain"` wraps a whole row: it inherits its colour, has no underline, and reads `--ui-link-plain-hover-bg`, `--ui-link-plain-focus-ring` and `--ui-link-plain-radius`.
+- **NavBar brand.** The brand text reads `--ui-navbar-brand-size`, `--ui-navbar-brand-weight` and `--ui-navbar-brand-tracking`.
+- **Grid density.** Every `Grid` reads `--ui-grid-min-column`. For two densities on one page (a row of small stat tiles above wider cards), a `Grid` with `2`, `3`, `4` or `auto` takes `minColumn` `sm` or `lg`, which use `--ui-grid-min-column-sm` or `-lg` for that grid only.
+- **Stat bars.** `BarChart`'s bars read `--ui-bar-fill`, `--ui-bar-track` and `--ui-bar-height`, its labels `--ui-bar-label-width`. `variant="stat"` draws a stat row (label, bar, the app's `valueText`, such as `45 / 255`), whose label and value share a line above the bar in an `xs` container.
+
+## The app's theme: `src/theme.css`
+
+An app sets its token values in one file, `src/theme.css`. `src/document.tsx` imports it after its `@alecsibilia/ui-kit/ui` import, so it loads after the kit's `styles.css`; lint (`ui-kit/layer-imports`) fails if any other file imports it. App component classes don't go here.
+
+```css
+:root { --app-brand: #f59e0b; }
+:root, html[data-theme="dark"] { --accent: #2dd4bf; }
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --accent: #0f766e; }
+}
+html[data-theme="light"] { --accent: #0f766e; }
+```
+
+`ui-kit check` fails if the file holds anything but (comments aside):
+
+- `:root`, `html[data-theme="light"]` and `html[data-theme="dark"]` blocks (or a comma list of them) of custom properties;
+- `@media (prefers-color-scheme: light)` or `(prefers-color-scheme: dark)` blocks of `:root`, `:root:not([data-theme="light"])` and `:root:not([data-theme="dark"])` blocks of custom properties, to set light and dark values as `tokens.css` does;
+- custom properties that are a token in the [theme guide](ui-kit-theme.md)'s table or start with `--app-`;
+- `@font-face`, each `src` `url()` relative, `data:`, or on a `font` host in `src/security.ts`;
+- `@import` of an `https://` URL on a `style` host in `src/security.ts`.
+
+## The visitor's choice
+
+`ThemeChoice` (from `/logic`) is exactly `'light' | 'dark' | 'auto'`. `auto` means follow the system's light or dark setting: no cookie and no `data-theme` on `html`, so `prefers-color-scheme` decides.
+
+- **The cookie.** The choice is the kit cookie `ui_theme`, `light` or `dark`; absent means `auto`. `themeOfCookieHeader(header)` from `/logic` parses a `Cookie` header to `'light'`, `'dark'` or `undefined` (any other value, a malformed header or no header).
+- **The page.** `DocumentShell` reads the current request's cookie and writes `data-theme="light"` or `data-theme="dark"` on `html`; with no choice it writes none. The app's `src/document.tsx` doesn't change.
+- **Saving it, JS off too.** `themeCookie({ url, theme })` from `/server` gives the `Set-Cookie` value for a mutation's `ResponseCookies`: `light` and `dark` set the cookie for a year (`Max-Age=31536000`), `auto` clears it (`Max-Age=0`). `url` (the request's URL) decides only `Secure`, as for the session cookie: a plain `http:` request to `localhost`, `127.0.0.1` or `[::1]` gets none. The cookie is never `HttpOnly`. With JS off, the kit `Form` post's redirect is a full load, which reads the new cookie.
+- **The open page, JS on.** After the mutation, `html[data-theme]` would stay stale until the next load, so the model returns the kit Command `applyTheme({ theme })` from `update` on the mutation's `Ok`. It sets `data-theme` to `light` or `dark`, or removes it for `auto`. It writes no cookie.
+- Where else the app keeps the choice (an account, say) is the app's.
+
+```ts
+// server program
+const setTheme = ({ theme }: { readonly theme: ThemeChoice }) =>
+    Effect.gen(function* () {
+        const cookies = yield* ResponseCookies
+        yield* cookies.set(themeCookie({ url: cookies.requestUrl, theme }))
+    })
+
+// model
+ThemeSaved: (msg) => [model, [applyTheme({ theme: msg.theme })]]
+```

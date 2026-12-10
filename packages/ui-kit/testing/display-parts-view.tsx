@@ -1,4 +1,4 @@
-import { Avatar, Badge, Header, StatusDot } from '../src/ui/index.ts'
+import { Avatar, Badge, BarChart, Header, StatusDot } from '../src/ui/index.ts'
 
 /** Today's `Header` props only: its markup is pinned in `layout.test.ts`. */
 export function ClassicHeaderView(_props: {
@@ -32,7 +32,10 @@ export function PageHeadView(_props: {
     )
 }
 
-/** Avatars, status dots and a strong badge, for `display-parts.test.ts`. */
+/**
+ * Avatars, status dots, a strong badge and stat
+ * bars, for `display-parts.test.ts`.
+ */
 export function DisplayPartsView(_props: {
     readonly state: null
     readonly send: (msg: never) => void
@@ -57,6 +60,28 @@ export function DisplayPartsView(_props: {
             <Badge tone="strong" testId="owner">
                 Owner
             </Badge>
+            <StatusDot tone="online" label="Online now" testId="dot-only" />
+            <BarChart
+                variant="stat"
+                max={255}
+                items={[
+                    { id: 'hp', label: 'HP', value: 45, valueText: '45 / 255' },
+                    { id: 'atk', label: 'Attack', value: 49 },
+                ]}
+            />
         </section>
+    )
+}
+
+/** Today's `BarChart` props only: its markup is pinned in `display-parts.test.ts`. */
+export function ClassicBarChartView(_props: {
+    readonly state: null
+    readonly send: (msg: never) => void
+}) {
+    return (
+        <BarChart
+            max={100}
+            items={[{ id: 'a', label: 'Haste', value: 50, unit: '%' }]}
+        />
     )
 }

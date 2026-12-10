@@ -6,8 +6,12 @@
  * xs 22rem, sm 36rem, md 48rem, lg 60rem; and 65rem for the `arch` grid).
  */
 
+/* An inline-size container has no width of its own content, so in a flex
+   parent it would shrink to its padding: the page takes its parent's width
+   (up to its max-width) instead. */
 .ui-page {
   container-type: inline-size;
+  inline-size: 100%;
 }
 
 /* ---- Stack ---- */
@@ -72,26 +76,26 @@
 .ui-grid--cols-2 {
   grid-template-columns: repeat(
     auto-fill,
-    minmax(max(min(100%, var(--ui-grid-min-column)), calc((100% - var(--ui-grid-gap)) / 2)), 1fr)
+    minmax(max(min(100%, var(--ui-grid-min, var(--ui-grid-min-column))), calc((100% - var(--ui-grid-gap)) / 2)), 1fr)
   );
 }
 
 .ui-grid--cols-3 {
   grid-template-columns: repeat(
     auto-fill,
-    minmax(max(min(100%, var(--ui-grid-min-column)), calc((100% - 2 * var(--ui-grid-gap)) / 3)), 1fr)
+    minmax(max(min(100%, var(--ui-grid-min, var(--ui-grid-min-column))), calc((100% - 2 * var(--ui-grid-gap)) / 3)), 1fr)
   );
 }
 
 .ui-grid--cols-4 {
   grid-template-columns: repeat(
     auto-fill,
-    minmax(max(min(100%, var(--ui-grid-min-column)), calc((100% - 3 * var(--ui-grid-gap)) / 4)), 1fr)
+    minmax(max(min(100%, var(--ui-grid-min, var(--ui-grid-min-column))), calc((100% - 3 * var(--ui-grid-gap)) / 4)), 1fr)
   );
 }
 
 .ui-grid--cols-auto {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ui-grid-min-column)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ui-grid-min, var(--ui-grid-min-column))), 1fr));
 }
 
 .ui-grid--cols-planner {

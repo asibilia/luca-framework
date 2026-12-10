@@ -34,6 +34,7 @@ Look for:
 
 - a plan that breaks a kit rule or goes against an owner's decision;
 - a plan that builds by hand what the kit already gives;
+- a plan that asks the kit for a new part, prop or variant only to change a look, where the owner's decisions say an app sets a theme token instead;
 - a plan that uses the kit in a way its guides say costs more, or doesn't work on Cloudflare Workers;
 - a gap the kit really has, which the plan should name as one, not work around.
 

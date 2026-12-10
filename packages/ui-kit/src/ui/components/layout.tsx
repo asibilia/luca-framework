@@ -259,17 +259,32 @@ export function StackItem(props: {
     )
 }
 
+/** The narrowest column a `Grid` keeps: `--ui-grid-min-column-sm` or `-lg`. */
+export type GridMinColumn = 'sm' | 'lg'
+
 /**
  * A grid. `2`, `3` and `4` are at most that many columns, fewer when the
  * grid's space is narrow (each at least `--ui-grid-min-column` wide);
  * `auto` fits as many such columns as there is room for. `planner` and
  * `arch` are two-column layouts that become one column in a narrow
  * container (`lg`, and 65rem for `arch`).
+ *
+ * `minColumn` (only with `2`, `3`, `4` or `auto`) gives this grid its own
+ * narrowest column, `--ui-grid-min-column-sm` or `-lg`, where one app needs
+ * two grid densities.
  */
-export function Grid(props: {
-    readonly columns: 2 | 3 | 4 | 'auto' | 'planner' | 'arch'
-    readonly children: SolidElement
-}): SolidElement {
+export function Grid(
+    props: { readonly children: SolidElement } & (
+        | {
+              readonly columns: 2 | 3 | 4 | 'auto'
+              readonly minColumn?: GridMinColumn
+          }
+        | {
+              readonly columns: 'planner' | 'arch'
+              readonly minColumn?: undefined
+          }
+    )
+): SolidElement {
     return (
         <div
             class={[
@@ -281,6 +296,8 @@ export function Grid(props: {
                     'ui-grid--cols-auto': props.columns === 'auto',
                     'ui-grid--cols-planner': props.columns === 'planner',
                     'ui-grid--cols-arch': props.columns === 'arch',
+                    'ui-grid--min-sm': props.minColumn === 'sm',
+                    'ui-grid--min-lg': props.minColumn === 'lg',
                 },
             ]}
         >
@@ -311,10 +328,19 @@ export function Section(props: {
     )
 }
 
+/** A `Card`'s tones: each but `default` reads `--ui-card-<tone>-border` and `-bg`. */
+export type CardTone =
+    | 'default'
+    | 'accent'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'violet'
+
 export function Card(props: {
     readonly title?: string
     readonly badge?: SolidElement
-    readonly tone?: 'default' | 'accent' | 'success' | 'danger' | 'violet'
+    readonly tone?: CardTone
     readonly pulseKey?: string | number
     readonly testId?: string
     readonly children: SolidElement
@@ -340,6 +366,7 @@ export function Card(props: {
                 {
                     'ui-card--accent': props.tone === 'accent',
                     'ui-card--success': props.tone === 'success',
+                    'ui-card--warning': props.tone === 'warning',
                     'ui-card--danger': props.tone === 'danger',
                     'ui-card--violet': props.tone === 'violet',
                     'ui-card--pulse': pulsing(),

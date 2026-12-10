@@ -223,7 +223,7 @@ Tests:
 
 ## The UI kit advocate
 
-The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.
+The UI kit advocate: a Claude Code subagent (`agents/ui-kit-advocate.md`, shipped in the package with the kit's guides in `docs/`) that reviews a plan against the kit, reading the kit's README and guides fresh each run from the installed kit. Among what it looks for: a plan that asks the kit for a new part, prop or variant only to change a look, where an app theme token does the job. `ui-kit advocate install` copies it into the app's `.claude/agents/`, and never overwrites a different copy without `--force`.
 
 Reached by: `ui-kit advocate install [--force]` in an app, then the `ui-kit-advocate` subagent (or `/luca-spec-check` in a repo that depends on the kit).
 

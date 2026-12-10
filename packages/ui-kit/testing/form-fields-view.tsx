@@ -37,7 +37,7 @@ const SCALE = [
 
 /**
  * A kit `Form` with every field part beyond the text input, for
- * `form-fields.test.ts`: a text area, an eight-box code in two groups,
+ * `form-fields.test.ts`: a text area, an eight-box code in two groups, a six-box PIN with no groups,
  * picture tiles (media drawn here, in the view's own JSX) and a scale with
  * an option set apart.
  */
@@ -65,6 +65,12 @@ export function FormFieldsView(props: {
                 groups={[4, 4]}
                 hint="Eight letters and digits."
                 testId="block-code"
+            />
+            <FormCodeField
+                name="pin"
+                label="Six-digit PIN"
+                length={6}
+                inputMode="numeric"
             />
             <FormChoiceTiles
                 name="look"

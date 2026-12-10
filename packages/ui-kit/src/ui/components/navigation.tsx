@@ -173,9 +173,15 @@ export function FilterBar(props: {
  * An in-app link: a real `<a href>` (works without JS, opens in a new tab
  * with a modifier). A plain left click calls `onNavigate()` instead (send a
  * `Navigated` Message).
+ *
+ * `variant="plain"` wraps a whole row (an avatar, a name, a meta line): a
+ * block that inherits its colour, with no underline, a hover fill and a
+ * focus ring from the `--ui-link-plain-*` tokens.
  */
 export function Link(props: {
     readonly href: string
+    /** `default` (an accent, underlined link) or `plain` (a row). */
+    readonly variant?: 'default' | 'plain'
     /** Client-side handler for a plain click; omit it for a plain link (full page load). */
     readonly onNavigate?: () => void
     readonly testId?: string
@@ -188,7 +194,7 @@ export function Link(props: {
             href={props.href}
             data-testid={props.testId}
             data-focus-id={props.focusId}
-            class="ui-link"
+            class={['ui-link', { 'ui-link--plain': props.variant === 'plain' }]}
             onClick={
                 props.onNavigate
                     ? (e) => {
@@ -207,7 +213,12 @@ export function Link(props: {
 export interface TabItem {
     /** Stable id; the tab is mounted once per id. */
     readonly id: string
-    readonly href: string
+    /**
+     * The tab's URL. Without one the tab is unlinked (a chip whose count is
+     * 0, with nothing to filter to): drawn in its place but not a link, not
+     * focusable, and never the current one, whatever `active` says.
+     */
+    readonly href?: string
     readonly label: string
     readonly active: Selection
     readonly testId?: string
@@ -228,6 +239,11 @@ export type TabsVariant = 'pill' | 'underline' | 'segmented' | 'chips'
  * (a two- or three-way switch) or `chips` (filter links, `?show=shinies`,
  * with `count`s). `overflow="scroll"` keeps one row that scrolls sideways
  * inside itself, in the server's order; `wrap` (the default) wraps.
+ *
+ * An item with no `href` renders as `<a role="link" aria-disabled="true">`
+ * with no `href` and no `tabindex` (`.ui-tab--unlinked`, no hover): it is
+ * skipped by `onSelect` and by `focusId`, and its `active` is read as
+ * `'Inactive'`.
  */
 export function Tabs<Item extends TabItem>(props: {
     readonly label: string
@@ -239,9 +255,13 @@ export function Tabs<Item extends TabItem>(props: {
     readonly variant?: TabsVariant
     readonly overflow?: 'wrap' | 'scroll'
 }): SolidElement {
+    /** An unlinked tab is never the current one. */
+    const current = (item: Item) =>
+        item.href !== undefined && item.active === 'Active'
     const focusTab = () => {
-        const active = props.items.find((item) => item.active === 'Active')
-        return (active ?? props.items[0])?.id
+        const linked = props.items.filter((item) => item.href !== undefined)
+        const active = linked.find(current)
+        return (active ?? linked[0])?.id
     }
     return (
         <nav
@@ -260,20 +280,26 @@ export function Tabs<Item extends TabItem>(props: {
                 {(item) => (
                     <a
                         href={item().href}
+                        role={item().href === undefined ? 'link' : undefined}
+                        aria-disabled={
+                            item().href === undefined ? 'true' : undefined
+                        }
                         data-testid={item().testId}
                         data-focus-id={
                             item().id === focusTab() ? props.focusId : undefined
                         }
-                        aria-current={
-                            item().active === 'Active' ? 'page' : undefined
-                        }
+                        aria-current={current(item()) ? 'page' : undefined}
                         class={[
                             'ui-tab',
-                            { 'ui-tab--active': item().active === 'Active' },
+                            {
+                                'ui-tab--active': current(item()),
+                                'ui-tab--unlinked': item().href === undefined,
+                            },
                         ]}
                         onClick={
                             props.onSelect
                                 ? (e) => {
+                                      if (item().href === undefined) return
                                       if (!isPlainClick(e)) return
                                       e.preventDefault()
                                       props.onSelect?.(item())

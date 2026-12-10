@@ -4,13 +4,18 @@ import type { Element as SolidElement } from 'solid-js'
 
 import { isPlainClick } from './plain-click.ts'
 
-/** A button's look: `Button`, `SubmitButton`, `LinkButton` and `FormSubmit` share it. */
+/**
+ * A button's look: `Button`, `SubmitButton`, `LinkButton` and `FormSubmit`
+ * share it. `dashed` is a dashed outline (an "Add a BLOCK" row), drawn from
+ * the `--ui-button-dashed-*` tokens.
+ */
 export type ButtonVariant =
     | 'default'
     | 'primary'
     | 'danger'
     | 'ghost'
     | 'success'
+    | 'dashed'
 
 /** A button's size, full width and bottom edge. */
 export type ButtonShape = {
@@ -25,7 +30,8 @@ export type ButtonShape = {
     /**
      * A 3 px bottom edge in a darker color, so the button looks pressable:
      * `--accent-edge` on primary, `--success-edge` on success,
-     * `--border-strong` on default, `--danger` on danger.
+     * `--border-strong` on default, `--danger` on danger. Ignored on
+     * `dashed`, whose dashes go all round.
      */
     readonly edge?: boolean
 }
@@ -45,10 +51,11 @@ export function buttonClasses(
         'ui-button--danger': variant === 'danger',
         'ui-button--ghost': variant === 'ghost',
         'ui-button--success': variant === 'success',
+        'ui-button--dashed': variant === 'dashed',
         'ui-button--sm': props.size === 'sm',
         'ui-button--lg': props.size === 'lg',
         'ui-button--full': props.fullWidth === true,
-        'ui-button--edge': props.edge === true,
+        'ui-button--edge': props.edge === true && variant !== 'dashed',
     }
 }
 

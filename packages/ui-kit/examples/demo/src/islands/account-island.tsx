@@ -185,7 +185,7 @@ function AccountCard(props: {
                     label="Code on your device"
                     length={8}
                     groups={[4, 4]}
-                    hint="Demo: the pretend device shows DEMO-2026."
+                    hint="Demo: the pretend device shows DEMO-2026. Paste it, dash and all."
                     testId="link-device-code"
                 />
                 <FormSubmit

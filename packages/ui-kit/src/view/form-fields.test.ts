@@ -61,9 +61,14 @@ describe('FormCodeField', () => {
             autocomplete: 'one-time-code',
             autocapitalize: 'characters',
             spellcheck: 'false',
-            maxlength: '8',
+            // Eight characters, the one gap between groups and two spare:
+            // a pasted "ABCD-EFGH" or "ABCD - EFGH" fits whole (#961).
+            maxlength: '11',
         })
-        expect(page.html.match(/class="ui-code-field-box[ "]/g)?.length).toBe(8)
+        // Eight boxes for the code, and six for the ungrouped PIN.
+        expect(page.html.match(/class="ui-code-field-box[ "]/g)?.length).toBe(
+            14
+        )
         expect(page.html).toMatch(
             /<div class="ui-code-field-boxes" aria-hidden="true">/
         )
@@ -73,14 +78,38 @@ describe('FormCodeField', () => {
         const page = await render(formIdle)
         expect(page.html.match(/ui-code-field-box--group-end/g)?.length).toBe(1)
         expect(
-            codeBoxes({ length: 8, groups: [4, 4] }).map((b) => b.groupEnd)
+            codeBoxes({ length: 8, groups: [4, 4] }).boxes.map(
+                (b) => b.groupEnd
+            )
         ).toEqual([false, false, false, true, false, false, false, false])
         expect(
             codeBoxes({ length: 6, groups: [2, 2, 2] })
-                .filter((b) => b.groupEnd)
+                .boxes.filter((b) => b.groupEnd)
                 .map((b) => b.id)
         ).toEqual(['1', '3'])
-        expect(codeBoxes({ length: 4 }).some((b) => b.groupEnd)).toBe(false)
+        expect(codeBoxes({ length: 4 }).boxes.some((b) => b.groupEnd)).toBe(
+            false
+        )
+    })
+
+    test('maxLength is the length, plus one per gap between groups, plus two spare', () => {
+        expect(codeBoxes({ length: 8, groups: [4, 4] }).maxLength).toBe(11)
+        expect(codeBoxes({ length: 6, groups: [2, 2, 2] }).maxLength).toBe(10)
+        // No groups: still room for a pasted "123 456".
+        expect(codeBoxes({ length: 6 }).maxLength).toBe(8)
+        expect('123 456'.length).toBeLessThanOrEqual(
+            codeBoxes({ length: 6 }).maxLength
+        )
+        // Groups past the length draw no gap, so they add none.
+        expect(codeBoxes({ length: 4, groups: [4, 4] }).maxLength).toBe(6)
+    })
+
+    test('the input is wider than its boxes by a fixed margin, so a pasted separator never scrolls it', async () => {
+        const css = await Bun.file(
+            new URL('../ui/styles/fields.css', import.meta.url)
+        ).text()
+        const input = /\.ui-code-field-input \{([^}]*)\}/.exec(css)?.[1] ?? ''
+        expect(input).toContain('width: calc(100% + 12ch)')
     })
 })
 
@@ -175,5 +204,49 @@ describe('no JS: a failed post comes back with what was typed', () => {
         expect(
             page.getByRole('radio', 'Haven’t used it').attributes.checked
         ).toBeDefined()
+    })
+})
+
+describe('no JS: codes pasted with their separators', () => {
+    test('"ABCD-EFGH" and an ungrouped "123 456" post whole and come back whole, within the maxlength', async () => {
+        if (!Reflect.has(globalThis, '__SOLID_SECRET__'))
+            Reflect.set(
+                globalThis,
+                '__SOLID_SECRET__',
+                'test-secret-0123456789abcdef0123456789abcdef'
+            )
+        const fields = { code: 'ABCD-EFGH', pin: '123 456', _return: '/join' }
+        const request = new Request('http://127.0.0.1:4849/_server/join', {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(fields),
+        })
+        const failed = err({
+            _tag: 'ValidationFailed',
+            message: 'x',
+            field_errors: [{ field: 'code', message: 'That code didn’t work' }],
+        })
+        const response = await formActionHandler(failed, request, [
+            new URLSearchParams(fields),
+        ])
+        const cookie = response.headers
+            .getSetCookie()
+            .find((c) => c.startsWith('flash='))
+        const back = await readFormFlash(
+            new Request('http://127.0.0.1:4849/join', {
+                headers: { cookie: cookie?.split(';')[0] ?? '' },
+            })
+        )
+        const page = await render(formIdle, { formFlash: back.flash })
+        const input = page.getByRole('textbox', 'Code on your BLOCK')
+        expect(input.attributes.value).toBe('ABCD-EFGH')
+        expect(fields.code.length).toBeLessThanOrEqual(
+            Number(input.attributes.maxlength)
+        )
+        const pin = page.getByRole('textbox', 'Six-digit PIN')
+        expect(pin.attributes.value).toBe('123 456')
+        expect(fields.pin.length).toBeLessThanOrEqual(
+            Number(pin.attributes.maxlength)
+        )
     })
 })

@@ -4,7 +4,14 @@
  * tokens (docs/ui-kit-theme.md), so an app retunes it in `src/theme.css`.
  */
 
-/* ---- NavBar: logo, brand link, bar ---- */
+/* ---- NavBar: logo, brand text and link, bar ---- */
+.ui-navbar-title {
+  font-size: var(--ui-navbar-brand-size);
+  font-weight: var(--ui-navbar-brand-weight);
+  color: var(--text);
+  letter-spacing: var(--ui-navbar-brand-tracking);
+}
+
 .ui-navbar-logo {
   display: inline-flex;
   align-items: center;
@@ -31,6 +38,12 @@ a.ui-navbar-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* A tab with no link: drawn in its place, but it takes no pointer (no hover). */
+.ui-tab--unlinked {
+  cursor: default;
+  pointer-events: none;
 }
 
 .ui-tab-count {
@@ -102,15 +115,21 @@ a.ui-navbar-title {
 }
 
 .ui-tabs--chips > .ui-tab {
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-tabs-chips-border);
   border-radius: var(--ui-tabs-chips-radius);
-  background: var(--bg-surface);
+  background: var(--ui-tabs-chips-bg);
+  color: var(--ui-tabs-chips-text);
+}
+
+/* Hover brightens an inactive chip's label, as on every tab. */
+.ui-tabs--chips > .ui-tab:not(.ui-tab--active):hover {
+  color: var(--text);
 }
 
 .ui-tabs--chips > .ui-tab--active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--ui-tabs-chips-active-text);
+  background: var(--ui-tabs-chips-active-bg);
+  border-color: var(--ui-tabs-chips-active-border);
 }
 
 /* ---- TabBar: fixed to the bottom; its spacer keeps the last content clear ---- */
@@ -195,6 +214,23 @@ a.ui-navbar-title {
   flex: none;
 }
 
+/* ---- Link: plain, a whole row as one link ---- */
+.ui-link--plain {
+  display: block;
+  border-radius: var(--ui-link-plain-radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ui-link--plain:hover {
+  background: var(--ui-link-plain-hover-bg);
+}
+
+.ui-link--plain:focus-visible {
+  outline: 2px solid var(--ui-link-plain-focus-ring);
+  outline-offset: 2px;
+}
+
 /* ---- LinkList ---- */
 .ui-link-list {
   container-type: inline-size;
@@ -204,7 +240,7 @@ a.ui-navbar-title {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--border);
+  border: var(--ui-link-list-inset-border-width) solid var(--border);
   border-radius: var(--ui-link-list-inset-radius);
   background: var(--ui-link-list-inset-bg);
   overflow: hidden;
@@ -234,9 +270,14 @@ a.ui-navbar-title {
   background: var(--bg-muted);
 }
 
+/* A row's icon; its size, fill and corners make it a tile (all off by default). */
 .ui-link-list-row .ui-nav-icon {
   font-size: 1.2rem;
-  color: var(--text-muted);
+  color: var(--ui-link-list-icon-color);
+  background: var(--ui-link-list-icon-bg);
+  inline-size: var(--ui-link-list-icon-size);
+  block-size: var(--ui-link-list-icon-size);
+  border-radius: var(--ui-link-list-icon-radius);
 }
 
 .ui-link-list-text {

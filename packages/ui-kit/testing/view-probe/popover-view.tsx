@@ -1,6 +1,7 @@
 /**
  * A small view for the Popover and Tooltip tests: one popover with a
- * trigger, one tooltip on a trigger.
+ * text trigger, one with an icon trigger named by its label, one tooltip
+ * on a trigger.
  */
 import { Popover, Tooltip } from '../../src/ui/index.ts'
 
@@ -12,6 +13,9 @@ export function PopoverView(_props: {
         <section>
             <Popover label="Details">
                 <p>Gear details</p>
+            </Popover>
+            <Popover label="Options for Lyra" trigger={{ icon: 'menu' }}>
+                <p>Lyra's options</p>
             </Popover>
             <Tooltip label="Info" text="Help text" />
         </section>

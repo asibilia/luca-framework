@@ -1,6 +1,6 @@
 import type { ICON_NAMES } from './static-parts-view.tsx'
 
-import { Icon, Image, type IconName } from '../src/ui/index.ts'
+import { Grid, Icon, Image, type IconName } from '../src/ui/index.ts'
 
 /**
  * Type probe for the kit's static parts: `tsc -p packages/ui-kit` must pass,
@@ -21,6 +21,16 @@ export const probes = [
     <Image src="/a.png" alt="A" width={1} height={1} fallback="A" />,
     // @ts-expect-error src is required unless a fallback is given
     <Image alt="A" width={1} height={1} />,
+    <Grid columns={2} minColumn="sm">
+        a
+    </Grid>,
+    <Grid columns="auto" minColumn="lg">
+        a
+    </Grid>,
+    // @ts-expect-error minColumn is only for columns 2, 3, 4 and 'auto'
+    <Grid columns="planner" minColumn="sm">
+        a
+    </Grid>,
 ]
 
 /** `static-parts-view.tsx`'s `ICON_NAMES` lists every `IconName`, and only those. */

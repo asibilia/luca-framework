@@ -19,6 +19,7 @@ import {
     type RoutePaths,
 } from '@alecsibilia/ui-kit/logic'
 import type {
+    BarChartItem,
     LinkListItem,
     Selection,
     TabBarItem,
@@ -290,6 +291,11 @@ export function liveDemoHref(paths: AppPaths): string {
     return hrefFor({ table: paths, route: to.liveDemo() })
 }
 
+/** The account page's URL: the `dashed` "Add a device" link goes to its link-a-device form. */
+export function accountHref(paths: AppPaths): string {
+    return hrefFor({ table: paths, route: to.account() })
+}
+
 /** Label of the nav bar's route badge: the current URL. */
 export function routeBadgeLabel(model: RouteModel): string {
     const route = model.route
@@ -446,4 +452,34 @@ export function demoSectionTabs(paths: AppPaths): readonly TabItem[] {
             active: 'Inactive',
         },
     ]
+}
+
+/**
+ * The section tabs as count chips, plus an unlinked chip: "Trades" has a
+ * count of 0, nothing to filter to, so it has no `href`.
+ */
+export function demoChipTabs(paths: AppPaths): readonly TabItem[] {
+    return [
+        ...demoSectionTabs(paths),
+        { id: 'trades', label: 'Trades', active: 'Inactive', count: 0 },
+    ]
+}
+
+/**
+ * A character's base stats as stat bars (`BarChart variant="stat"`), each
+ * out of the 255 cap; the model formats the value shown.
+ */
+export function demoStatBars(): readonly BarChartItem[] {
+    const stats = [
+        ['stamina', 'Stamina', 45],
+        ['strength', 'Strength', 49],
+        ['agility', 'Agility', 128],
+        ['intellect', 'Intellect', 231],
+    ] as const
+    return stats.map(([id, label, value]) => ({
+        id,
+        label,
+        value,
+        valueText: `${value} / 255`,
+    }))
 }

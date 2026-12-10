@@ -1,6 +1,6 @@
 /*
  * Display parts: the page head's plain and display looks, Avatar,
- * StatusDot and the strong Badge. Every look reads a `--ui-<part>-*` token
+ * StatusDot, the strong Badge and BarChart. Every look reads a `--ui-<part>-*` token
  * (docs/ui-kit-theme.md), so an app retunes it in `src/theme.css`.
  */
 
@@ -70,6 +70,7 @@
 .ui-avatar--square {
   border-radius: var(--ui-avatar-square-radius);
 }
+
 
 .ui-avatar--sm { width: var(--ui-avatar-size-sm); height: var(--ui-avatar-size-sm); font-size: 0.85rem; }
 .ui-avatar--md { font-size: 1rem; }
@@ -199,4 +200,68 @@ a.ui-avatar:focus-visible {
   font-size: var(--ui-image-fallback-font-size);
   font-weight: 600;
   text-align: center;
+}
+
+/* ---- BarChart: a label, a bar and its value per row ---- */
+.ui-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  container-type: inline-size;
+}
+
+.ui-bar-row {
+  display: grid;
+  grid-template-columns: var(--ui-bar-label-width) minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.83rem;
+}
+
+.ui-bar-track {
+  display: block;
+  width: 100%;
+  height: var(--ui-bar-height);
+  background: var(--ui-bar-track);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ui-bar-fill {
+  fill: var(--ui-bar-fill);
+  transition: width 260ms ease;
+}
+
+.ui-bar-value {
+  text-align: right;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/*
+ * `stat`: labelled stat rows ("HP", its bar, "45 / 255"). The rows share
+ * one grid (subgrid), so every bar starts and ends at the same place and
+ * the value column fits the longest value.
+ */
+.ui-bar-list--stat {
+  display: grid;
+  grid-template-columns: var(--ui-bar-label-width) minmax(0, 1fr) max-content;
+}
+
+.ui-bar-list--stat .ui-bar-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* A narrow list (`xs`): each row puts its label and value on a line, the bar below them. */
+@container (max-width: 22rem) {
+  .ui-bar-list--stat .ui-bar-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "label value" "bar bar";
+    row-gap: 4px;
+  }
+
+  .ui-bar-list--stat .ui-bar-row > :first-child { grid-area: label; }
+  .ui-bar-list--stat .ui-bar-track { grid-area: bar; }
+  .ui-bar-list--stat .ui-bar-value { grid-area: value; }
 }

@@ -20,6 +20,7 @@ import {
 import { isHelpOpen, Modal } from './planner-help-modal.model.ts'
 import {
     accountLinks,
+    demoChipTabs,
     demoSectionTabs,
     initRouteModel,
     navItems,
@@ -518,5 +519,9 @@ describe("the account page's navigation selectors", () => {
             ['stats', 2],
         ])
         expect(accountLinks(paths).every((link) => link.hint)).toBe(true)
+        const unlinked = demoChipTabs(paths).filter((tab) => !tab.href)
+        expect(unlinked.map((tab) => [tab.id, tab.count])).toEqual([
+            ['trades', 0],
+        ])
     })
 })

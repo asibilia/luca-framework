@@ -91,11 +91,27 @@ export interface BarChartItem {
     readonly label: string
     readonly value: number
     readonly unit?: string
+    /**
+     * The value as shown, formatted by the app ("45 / 255"); `value` and
+     * `unit` when omitted. `value` still sizes the bar.
+     */
+    readonly valueText?: string
 }
 
+/** A `BarChart` look: `bars` (the default) or `stat`. */
+export type BarChartVariant = 'bars' | 'stat'
+
+/**
+ * Labelled bars, each scaled to `max` (the largest value when omitted).
+ * `variant="stat"` draws stat rows (label, bar, the app's `valueText` such
+ * as "45 / 255"), whose label and value share a line above the bar in a
+ * narrow (`xs`) container. Bars read `--ui-bar-fill`, `--ui-bar-track` and
+ * `--ui-bar-height`; labels `--ui-bar-label-width`.
+ */
 export function BarChart(props: {
     readonly items: readonly BarChartItem[]
     readonly max?: number
+    readonly variant?: BarChartVariant
 }): SolidElement {
     const maxVal = () => {
         if (props.max !== undefined && props.max > 0) return props.max
@@ -107,7 +123,12 @@ export function BarChart(props: {
     }
 
     return (
-        <div class="ui-bar-list">
+        <div
+            class={[
+                'ui-bar-list',
+                { 'ui-bar-list--stat': props.variant === 'stat' },
+            ]}
+        >
             <For each={props.items} keyed={byId}>
                 {(item) => (
                     <div class="ui-bar-row">
@@ -130,7 +151,8 @@ export function BarChart(props: {
                             />
                         </svg>
                         <span class="ui-bar-value">
-                            {`${item().value}${item().unit ?? ''}`}
+                            {item().valueText ??
+                                `${item().value}${item().unit ?? ''}`}
                         </span>
                     </div>
                 )}
