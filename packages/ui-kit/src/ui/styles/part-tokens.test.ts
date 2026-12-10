@@ -313,7 +313,7 @@ const ROWS: readonly (readonly [string, string, string, string])[] = [
     [
         '.ui-code-field-box',
         'border-color',
-        'var(--ui-input-border-color)',
+        'var(--ui-code-field-box-border)',
         'var(--border-strong)',
     ],
     // ChoiceTiles (#24)
@@ -411,9 +411,15 @@ const ROWS: readonly (readonly [string, string, string, string])[] = [
     ],
     [
         '.ui-tabs--underline > .ui-tab',
-        'padding',
-        'var(--ui-tabs-underline-padding-block) var(--ui-tabs-underline-padding-inline)',
-        '8px 2px',
+        'padding-block',
+        'var(--ui-tabs-underline-padding-block)',
+        '8px',
+    ],
+    [
+        '.ui-tabs--underline > .ui-tab',
+        'padding-inline',
+        'var(--ui-tabs-underline-padding-inline)',
+        '2px',
     ],
     [
         '.ui-tabs--underline > .ui-tab',

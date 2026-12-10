@@ -150,14 +150,14 @@ Every default keeps the kit's look. A `color` token has a dark and a light value
 | `--ui-card-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | A `Card`'s corners |
 | `--ui-card-edge-width` | border-width | `1px` | `1px` | A `Card`'s bottom border |
 | `--ui-card-muted-radius` | radius | `var(--ui-card-radius)` | `var(--ui-card-radius)` | A `muted` `Card`'s corners |
-| `--ui-card-muted-title-size` | size | `0.98rem` | `0.98rem` | A `muted` `Card` title's size |
-| `--ui-card-muted-title-weight` | weight | `650` | `650` | A `muted` `Card` title's weight |
+| `--ui-card-muted-title-size` | size | `var(--ui-card-title-size)` | `var(--ui-card-title-size)` | A `muted` `Card` title's size |
+| `--ui-card-muted-title-weight` | weight | `var(--ui-card-title-weight)` | `var(--ui-card-title-weight)` | A `muted` `Card` title's weight |
 | `--ui-popover-trigger-size` | size | `1.1rem` | `1.1rem` | An icon `Popover` trigger's icon size |
 | `--ui-navbar-padding-block` | size | `12px` | `12px` | A `NavBar`'s top and bottom padding |
 | `--ui-navbar-padding-inline` | size | `18px` | `18px` | A `NavBar`'s side padding |
 | `--ui-tabs-underline-inactive-weight` | weight | `550` | `550` | An inactive `underline` tab's label weight |
 | `--ui-tabs-underline-font-size` | size | `0.85rem` | `0.85rem` | An `underline` tab's label size |
-| `--ui-tabs-underline-padding-block` | size | `8px` | `8px` | An `underline` tab's top and bottom padding |
+| `--ui-tabs-underline-padding-block` | size | `8px` | `8px` | An `underline` tab's top and bottom padding (`padding-block`: one or two lengths, e.g. `12px 10px`) |
 | `--ui-tabs-underline-padding-inline` | size | `2px` | `2px` | An `underline` tab's side padding |
 | `--ui-tabs-segmented-width` | size | `auto` | `auto` | A `segmented` switch's width (`100%` fills its row) |
 | `--ui-tabs-segmented-font-size` | size | `0.85rem` | `0.85rem` | A `segmented` tab's label size |

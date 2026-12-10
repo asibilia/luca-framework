@@ -64,6 +64,7 @@ export function FormFieldsView(props: {
                 length={8}
                 groups={[4, 4]}
                 hint="Eight letters and digits."
+                required
                 testId="block-code"
             />
             <FormCodeField

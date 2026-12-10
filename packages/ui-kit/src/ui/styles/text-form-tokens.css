@@ -69,6 +69,31 @@
   --ui-bottom-bar-offset: 12px;
   --ui-bottom-bar-radius: var(--radius-lg);
   --ui-bottom-bar-shadow: 0 12px 32px color-mix(in srgb, black 45%, transparent);
+  /* List: bulleted and numbered lists (`List`, `ListItem`). */
+  --ui-list-gap: var(--ui-space-xs);
+  --ui-list-indent: 1.4em;
+  --ui-list-marker-weight: inherit;
+  /* Round 4 part tokens: Header media/eyebrow, Card, StatusDot, Badge, small Button, FormSubmit, Field hint, Tabs. */
+  --ui-header-media-gap: 12px;
+  --ui-header-eyebrow-leading: inherit;
+  --ui-card-gap: 14px;
+  --ui-card-title-size: 0.98rem;
+  --ui-card-title-weight: 650;
+  --ui-card-title-tracking: -0.015em;
+  --ui-status-dot-online-text-weight: var(--ui-status-dot-text-weight);
+  --ui-status-dot-offline-text-weight: var(--ui-status-dot-text-weight);
+  --ui-status-dot-warning-text-weight: var(--ui-status-dot-text-weight);
+  --ui-status-dot-danger-text-weight: var(--ui-status-dot-text-weight);
+  --ui-badge-min-size: auto;
+  --ui-badge-font: inherit;
+  --ui-button-sm-font-size: 0.78rem;
+  --ui-button-sm-padding: 5px 10px;
+  --ui-button-sm-font-weight: 550;
+  --ui-button-sm-emphasis-font-weight: 650;
+  --ui-form-submit-incomplete-opacity: 1;
+  --ui-field-hint-size: 0.78rem;
+  --ui-tabs-underline-gap: 18px;
+  --ui-tabs-segmented-active-font-weight: var(--ui-tabs-segmented-font-weight);
 }
 
 /* Dark: the default with no preference, and a forced choice. */
@@ -105,6 +130,35 @@ html[data-theme="dark"] {
   --ui-segmented-thumb-bg: var(--ui-tabs-segmented-active-bg);
   --ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
   --ui-bottom-bar-border: var(--border-strong);
+  --ui-list-marker-color: var(--text-muted);
+  --ui-card-accent-title: var(--text);
+  --ui-card-success-title: var(--text);
+  --ui-card-warning-title: var(--text);
+  --ui-card-danger-title: var(--text);
+  --ui-card-violet-title: var(--text);
+  --ui-notice-neutral-bg: var(--bg-surface);
+  --ui-notice-neutral-border: var(--border);
+  --ui-notice-neutral-title: var(--text);
+  --ui-notice-neutral-text: var(--text-muted);
+  --ui-disclosure-marker-end-color: var(--text-muted);
+  --ui-status-dot-offline-text: var(--text-muted);
+  --ui-status-dot-warning-text: var(--text-muted);
+  --ui-status-dot-danger-text: var(--text-muted);
+  --ui-badge-neutral-solid-bg: var(--text);
+  --ui-badge-neutral-solid-text: var(--bg);
+  --ui-badge-info-solid-bg: var(--accent);
+  --ui-badge-info-solid-text: var(--bg);
+  --ui-badge-success-solid-bg: var(--success);
+  --ui-badge-success-solid-text: var(--bg);
+  --ui-badge-warning-solid-bg: var(--warning);
+  --ui-badge-warning-solid-text: var(--bg);
+  --ui-badge-danger-solid-bg: var(--danger);
+  --ui-badge-danger-solid-text: var(--bg);
+  --ui-badge-violet-solid-bg: var(--violet);
+  --ui-badge-violet-solid-text: var(--bg);
+  --ui-code-field-box-border: var(--ui-input-border-color);
+  --ui-code-field-box-failed-border: var(--ui-code-field-box-border);
+  --ui-field-hint-color: var(--text-muted);
 }
 
 /* Light, following the system unless a choice forces dark. */
@@ -141,6 +195,35 @@ html[data-theme="dark"] {
     --ui-segmented-thumb-bg: var(--ui-tabs-segmented-active-bg);
     --ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
     --ui-bottom-bar-border: var(--border-strong);
+    --ui-list-marker-color: var(--text-muted);
+    --ui-card-accent-title: var(--text);
+    --ui-card-success-title: var(--text);
+    --ui-card-warning-title: var(--text);
+    --ui-card-danger-title: var(--text);
+    --ui-card-violet-title: var(--text);
+    --ui-notice-neutral-bg: var(--bg-surface);
+    --ui-notice-neutral-border: var(--border);
+    --ui-notice-neutral-title: var(--text);
+    --ui-notice-neutral-text: var(--text-muted);
+    --ui-disclosure-marker-end-color: var(--text-muted);
+    --ui-status-dot-offline-text: var(--text-muted);
+    --ui-status-dot-warning-text: var(--text-muted);
+    --ui-status-dot-danger-text: var(--text-muted);
+    --ui-badge-neutral-solid-bg: var(--text);
+    --ui-badge-neutral-solid-text: var(--bg);
+    --ui-badge-info-solid-bg: var(--accent);
+    --ui-badge-info-solid-text: var(--bg);
+    --ui-badge-success-solid-bg: var(--success);
+    --ui-badge-success-solid-text: var(--bg);
+    --ui-badge-warning-solid-bg: var(--warning);
+    --ui-badge-warning-solid-text: var(--bg);
+    --ui-badge-danger-solid-bg: var(--danger);
+    --ui-badge-danger-solid-text: var(--bg);
+    --ui-badge-violet-solid-bg: var(--violet);
+    --ui-badge-violet-solid-text: var(--bg);
+    --ui-code-field-box-border: var(--ui-input-border-color);
+    --ui-code-field-box-failed-border: var(--ui-code-field-box-border);
+    --ui-field-hint-color: var(--text-muted);
   }
 }
 
@@ -177,4 +260,33 @@ html[data-theme="light"] {
   --ui-segmented-thumb-bg: var(--ui-tabs-segmented-active-bg);
   --ui-bottom-bar-bg: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
   --ui-bottom-bar-border: var(--border-strong);
+  --ui-list-marker-color: var(--text-muted);
+  --ui-card-accent-title: var(--text);
+  --ui-card-success-title: var(--text);
+  --ui-card-warning-title: var(--text);
+  --ui-card-danger-title: var(--text);
+  --ui-card-violet-title: var(--text);
+  --ui-notice-neutral-bg: var(--bg-surface);
+  --ui-notice-neutral-border: var(--border);
+  --ui-notice-neutral-title: var(--text);
+  --ui-notice-neutral-text: var(--text-muted);
+  --ui-disclosure-marker-end-color: var(--text-muted);
+  --ui-status-dot-offline-text: var(--text-muted);
+  --ui-status-dot-warning-text: var(--text-muted);
+  --ui-status-dot-danger-text: var(--text-muted);
+  --ui-badge-neutral-solid-bg: var(--text);
+  --ui-badge-neutral-solid-text: var(--bg);
+  --ui-badge-info-solid-bg: var(--accent);
+  --ui-badge-info-solid-text: var(--bg);
+  --ui-badge-success-solid-bg: var(--success);
+  --ui-badge-success-solid-text: var(--bg);
+  --ui-badge-warning-solid-bg: var(--warning);
+  --ui-badge-warning-solid-text: var(--bg);
+  --ui-badge-danger-solid-bg: var(--danger);
+  --ui-badge-danger-solid-text: var(--bg);
+  --ui-badge-violet-solid-bg: var(--violet);
+  --ui-badge-violet-solid-text: var(--bg);
+  --ui-code-field-box-border: var(--ui-input-border-color);
+  --ui-code-field-box-failed-border: var(--ui-code-field-box-border);
+  --ui-field-hint-color: var(--text-muted);
 }

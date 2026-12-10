@@ -104,11 +104,30 @@ export function Text(props: {
     )
 }
 
+/**
+ * Inline emphasis (`<strong>`) inside `Text`, `ListItem` or other inline
+ * content. Reads `--ui-text-strong-weight`.
+ */
+export function Strong(props: {
+    readonly testId?: string
+    readonly children: SolidElement
+}): SolidElement {
+    return (
+        <strong class="ui-strong" data-testid={props.testId}>
+            {props.children}
+        </strong>
+    )
+}
+
 /** A `Badge`'s tones: the shared `Tone`s plus `strong`, a solid pill. */
 export type BadgeTone = Tone | 'strong'
 
+/** A `Badge`'s emphasis: `soft` (the default tinted pill) or `solid` (filled in the tone's colour). */
+export type BadgeVariant = 'soft' | 'solid'
+
 export function Badge(props: {
     readonly tone?: BadgeTone
+    readonly variant?: BadgeVariant
     readonly testId?: string
     readonly children: SolidElement
 }): SolidElement {
@@ -126,6 +145,7 @@ export function Badge(props: {
                     'ui-badge--danger': props.tone === 'danger',
                     'ui-badge--violet': props.tone === 'violet',
                     'ui-badge--strong': props.tone === 'strong',
+                    'ui-badge--solid': props.variant === 'solid',
                 },
             ]}
         >

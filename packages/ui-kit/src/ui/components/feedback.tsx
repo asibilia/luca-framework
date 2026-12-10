@@ -29,7 +29,7 @@ export function Spinner(props: { readonly label?: string }): SolidElement {
  * ```
  */
 export function Notice(props: {
-    readonly tone?: 'info' | 'success' | 'warning' | 'danger'
+    readonly tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger'
     readonly title: string
     readonly description?: string
     readonly action?: SolidElement
@@ -53,6 +53,7 @@ export function Notice(props: {
             class={[
                 'ui-notice',
                 {
+                    'ui-notice--neutral': props.tone === 'neutral',
                     'ui-notice--info': !props.tone || props.tone === 'info',
                     'ui-notice--success': props.tone === 'success',
                     'ui-notice--warning': props.tone === 'warning',

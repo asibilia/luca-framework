@@ -7,6 +7,9 @@ import { Show, type Element as SolidElement } from 'solid-js'
  * attribute.
  */
 
+/** Where a `Disclosure` draws its toggle marker: `start` (the default) or `end` (right side of the row). */
+export type DisclosureMarker = 'start' | 'end'
+
 /**
  * A native `<details>`/`<summary>` disclosure. Its content stays in the
  * server HTML while it is closed.
@@ -14,11 +17,18 @@ import { Show, type Element as SolidElement } from 'solid-js'
 export function Disclosure(props: {
     readonly summary: string
     readonly children: SolidElement
+    /** Where the toggle marker sits: `start` (default) or `end`. */
+    readonly marker?: DisclosureMarker
     /** Names its `<summary>` for the `focus({ id })` Command. */
     readonly focusId?: string
 }): SolidElement {
     return (
-        <details class="ui-disclosure">
+        <details
+            class={[
+                'ui-disclosure',
+                { 'ui-disclosure--marker-end': props.marker === 'end' },
+            ]}
+        >
             <summary
                 class="ui-disclosure-summary"
                 data-focus-id={props.focusId}

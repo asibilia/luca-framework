@@ -124,6 +124,11 @@ export function isFormPending(status: FormStatus): boolean {
     return status._tag === 'Submitting'
 }
 
+/** Whether the form's last submission failed (`Failed` or `Rejected`). */
+export function isFormFailed(status: FormStatus): boolean {
+    return status._tag === 'Failed' || status._tag === 'Rejected'
+}
+
 /** A `FormData` as plain fields (string values only; files are dropped). */
 export function formFieldsOf(data: {
     forEach(cb: (value: unknown, key: string) => void): void

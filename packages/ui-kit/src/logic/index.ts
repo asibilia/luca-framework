@@ -172,6 +172,7 @@ export {
     formErrorTagOf,
     formStatusOf,
     formSubmitting,
+    isFormFailed,
     isFormPending,
     type FieldError,
     type FlashView,

@@ -4,7 +4,7 @@ import { For, untrack, type Element as SolidElement } from 'solid-js'
 
 import { useForm } from './form.tsx'
 
-import { fieldErrorOf } from '../logic/form-state.ts'
+import { fieldErrorOf, isFormFailed } from '../logic/form-state.ts'
 import {
     ChoiceTiles,
     Field,
@@ -19,13 +19,13 @@ import {
  * for its field error and a no-JS post's typed value, as `FormField` does.
  */
 
-/** This field's id, its error, and the value it renders with. */
+/** This field's id, its error, the value it renders with, and the form's status. */
 function bind(part: string, name: string, initial: () => string | undefined) {
     const form = useForm(part)
     const id = `${form.idPrefix}-${name}`
     const error = () => fieldErrorOf({ status: form.status(), field: name })
     const value = () => form.value(name) ?? initial()
-    return { id, error, value }
+    return { id, error, value, status: form.status }
 }
 
 /**
@@ -135,7 +135,12 @@ export function codeBoxes({
  *
  * The value is posted as typed, separators and all: the server normalises
  * it (strips dashes and spaces, upper-cases it) before checking it. There
- * is no paste handler (a DOM write outside a render is not allowed).
+ * is no paste handler (a DOM write outside a render is not allowed). When
+ * `required` is set, `minlength` is set to `length`, so a part-filled code
+ * leaves the enclosing `<form>` `:invalid` until all characters are entered.
+ * While the enclosing `<Form>`'s status is `Failed` or `Rejected` (JS or
+ * no-JS re-render), `.ui-code-field--failed` is added so the boxes read
+ * `--ui-code-field-box-failed-border`.
  *
  * @example
  * ```tsx
@@ -162,6 +167,7 @@ export function FormCodeField(props: {
     const field = bind('FormCodeField', props.name, () => undefined)
     const initial = untrack(() => field.value() ?? '')
     const code = () => codeBoxes({ length: props.length, groups: props.groups })
+    const failed = () => isFormFailed(field.status())
     return (
         <Field
             label={props.label}
@@ -171,7 +177,9 @@ export function FormCodeField(props: {
             hideLabel={props.hideLabel}
             optional={props.optional}
         >
-            <div class="ui-code-field">
+            <div
+                class={['ui-code-field', { 'ui-code-field--failed': failed() }]}
+            >
                 <div class="ui-code-field-boxes" aria-hidden="true">
                     <For each={code().boxes} keyed={(box: CodeBox) => box.id}>
                         {(box) => (
@@ -193,6 +201,7 @@ export function FormCodeField(props: {
                     name={props.name}
                     type="text"
                     value={initial}
+                    minlength={props.required ? props.length : undefined}
                     maxlength={code().maxLength}
                     autocomplete="one-time-code"
                     autocapitalize="characters"

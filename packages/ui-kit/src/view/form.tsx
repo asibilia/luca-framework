@@ -17,6 +17,7 @@ import {
     formErrorTagOf,
     formFieldsOf,
     formMessageOf,
+    isFormFailed,
     isFormPending,
     type FlashView,
     type FormFields,
@@ -278,13 +279,17 @@ export function FormField(props: {
 
 /**
  * The enclosing `<Form>`'s submit button: disabled, with `pendingLabel`,
- * while it submits. It takes `SubmitButton`'s look and shape (`variant`,
- * `size`, `fullWidth`, `edge`), so a form's submit can be the page's 52 px
+ * while it submits; shows `failedLabel` (when given) while the form's
+ * status is `Failed` or `Rejected` (JS submit and refused no-JS re-render
+ * alike). It takes `SubmitButton`'s look and shape (`variant`, `size`,
+ * `fullWidth`, `edge`), so a form's submit can be the page's 52 px
  * full-width call to action.
  */
 export function FormSubmit(
     props: ButtonShape & {
         readonly pendingLabel: string
+        /** Shown instead of `children` while the enclosing `Form` is `Failed` or `Rejected`. */
+        readonly failedLabel?: string
         readonly variant?: ButtonVariant
         readonly testId?: string
         readonly children: SolidElement
@@ -292,6 +297,7 @@ export function FormSubmit(
 ): SolidElement {
     const form = useForm('FormSubmit')
     const pending = () => isFormPending(form.status())
+    const failed = () => isFormFailed(form.status())
     return (
         <SubmitButton
             variant={props.variant}
@@ -301,7 +307,11 @@ export function FormSubmit(
             disabled={pending()}
             testId={props.testId}
         >
-            {pending() ? props.pendingLabel : props.children}
+            {pending()
+                ? props.pendingLabel
+                : failed() && props.failedLabel !== undefined
+                  ? props.failedLabel
+                  : props.children}
         </SubmitButton>
     )
 }

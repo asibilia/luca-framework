@@ -16,6 +16,7 @@
 
 /* ---- Stack ---- */
 .ui-stack--gap-none { gap: 0; }
+.ui-stack--gap-2xs { gap: var(--ui-space-2xs); }
 .ui-stack--gap-xs { gap: var(--ui-space-xs); }
 .ui-stack--gap-sm { gap: var(--ui-space-sm); }
 .ui-stack--gap-md { gap: var(--ui-space-md); }

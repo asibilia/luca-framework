@@ -67,12 +67,13 @@ a.ui-navbar-title {
 }
 
 .ui-tabs--underline {
-  gap: 18px;
+  gap: var(--ui-tabs-underline-gap);
   padding-bottom: 0;
 }
 
 .ui-tabs--underline > .ui-tab {
-  padding: var(--ui-tabs-underline-padding-block) var(--ui-tabs-underline-padding-inline);
+  padding-block: var(--ui-tabs-underline-padding-block);
+  padding-inline: var(--ui-tabs-underline-padding-inline);
   font-size: var(--ui-tabs-underline-font-size);
   font-weight: var(--ui-tabs-underline-inactive-weight);
   border: 0;
@@ -112,6 +113,7 @@ a.ui-navbar-title {
   color: var(--text);
   background: var(--ui-tabs-segmented-active-bg);
   box-shadow: var(--ui-tabs-segmented-shadow);
+  font-weight: var(--ui-tabs-segmented-active-font-weight);
 }
 
 .ui-tabs--chips {
@@ -272,7 +274,7 @@ a.ui-navbar-title {
   text-decoration: none;
 }
 
-.ui-link-list-row:hover {
+a.ui-link-list-row:hover {
   background: var(--bg-muted);
 }
 
@@ -284,6 +286,18 @@ a.ui-navbar-title {
   inline-size: var(--ui-link-list-icon-size);
   block-size: var(--ui-link-list-icon-size);
   border-radius: var(--ui-link-list-icon-radius);
+  overflow: hidden;
+}
+
+.ui-link-list-row .ui-nav-icon > img,
+.ui-link-list-row .ui-nav-icon > .ui-image-frame {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ui-link-list-row .ui-nav-icon > .ui-image-frame > .ui-image {
+  object-fit: cover;
 }
 
 .ui-link-list-text {

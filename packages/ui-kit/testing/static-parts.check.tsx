@@ -1,6 +1,19 @@
 import type { ICON_NAMES } from './static-parts-view.tsx'
 
-import { Grid, Icon, Image, type IconName } from '../src/ui/index.ts'
+import {
+    Badge,
+    BarChart,
+    Disclosure,
+    Grid,
+    Icon,
+    Image,
+    LinkList,
+    List,
+    ListItem,
+    StickyBottomBar,
+    Strong,
+    type IconName,
+} from '../src/ui/index.ts'
 
 /**
  * Type probe for the kit's static parts: `tsc -p packages/ui-kit` must pass,
@@ -31,6 +44,40 @@ export const probes = [
     <Grid columns="planner" minColumn="sm">
         a
     </Grid>,
+    <Strong>bold</Strong>,
+    <List variant="numbered">
+        <ListItem>one</ListItem>
+    </List>,
+    <Disclosure summary="FAQ" marker="end">
+        answer
+    </Disclosure>,
+    <Badge tone="danger" variant="solid">
+        3
+    </Badge>,
+    <StickyBottomBar fill="full" center="Save" />,
+    <BarChart variant="stat" stackBelow="none" items={[]} />,
+    // @ts-expect-error stackBelow is only for variant="stat"
+    <BarChart items={[]} stackBelow="none" />,
+    // @ts-expect-error stackBelow is only for variant="stat"
+    <BarChart variant="bars" items={[]} stackBelow="xs" />,
+    <LinkList
+        label="Mixed"
+        items={[
+            { id: 'a', href: '/a', label: 'A' },
+            { id: 'b', label: 'B' },
+        ]}
+        onNavigate={(item) => {
+            const href: string = item.href
+            void href
+        }}
+    />,
+    <LinkList
+        label="Plain invalid trailing"
+        items={[
+            // @ts-expect-error trailing is only valid on linked rows
+            { id: 'b', label: 'B', trailing: 'chevron' },
+        ]}
+    />,
 ]
 
 /** `static-parts-view.tsx`'s `ICON_NAMES` lists every `IconName`, and only those. */

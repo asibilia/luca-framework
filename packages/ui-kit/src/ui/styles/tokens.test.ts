@@ -169,6 +169,35 @@ const LIGHT: Readonly<Record<string, string>> = {
         'color-mix(in srgb, var(--bg-elevated) 94%, transparent)',
     '--ui-bottom-bar-border': 'var(--border-strong)',
     '--ui-field-error-color': '#fca5a5',
+    '--ui-list-marker-color': 'var(--text-muted)',
+    '--ui-card-accent-title': 'var(--text)',
+    '--ui-card-success-title': 'var(--text)',
+    '--ui-card-warning-title': 'var(--text)',
+    '--ui-card-danger-title': 'var(--text)',
+    '--ui-card-violet-title': 'var(--text)',
+    '--ui-notice-neutral-bg': 'var(--bg-surface)',
+    '--ui-notice-neutral-border': 'var(--border)',
+    '--ui-notice-neutral-title': 'var(--text)',
+    '--ui-notice-neutral-text': 'var(--text-muted)',
+    '--ui-disclosure-marker-end-color': 'var(--text-muted)',
+    '--ui-status-dot-offline-text': 'var(--text-muted)',
+    '--ui-status-dot-warning-text': 'var(--text-muted)',
+    '--ui-status-dot-danger-text': 'var(--text-muted)',
+    '--ui-badge-neutral-solid-bg': 'var(--text)',
+    '--ui-badge-neutral-solid-text': 'var(--bg)',
+    '--ui-badge-info-solid-bg': 'var(--accent)',
+    '--ui-badge-info-solid-text': 'var(--bg)',
+    '--ui-badge-success-solid-bg': 'var(--success)',
+    '--ui-badge-success-solid-text': 'var(--bg)',
+    '--ui-badge-warning-solid-bg': 'var(--warning)',
+    '--ui-badge-warning-solid-text': 'var(--bg)',
+    '--ui-badge-danger-solid-bg': 'var(--danger)',
+    '--ui-badge-danger-solid-text': 'var(--bg)',
+    '--ui-badge-violet-solid-bg': 'var(--violet)',
+    '--ui-badge-violet-solid-text': 'var(--bg)',
+    '--ui-code-field-box-border': 'var(--ui-input-border-color)',
+    '--ui-code-field-box-failed-border': 'var(--ui-code-field-box-border)',
+    '--ui-field-hint-color': 'var(--text-muted)',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
 
@@ -185,6 +214,7 @@ const KINDS = [
     'content',
     'keyword',
     'shadow',
+    'opacity',
 ]
 
 /** The declarations of a block body, by property name. */

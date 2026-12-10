@@ -77,8 +77,8 @@
   --ui-card-radius: var(--radius-lg);
   --ui-card-edge-width: 1px;
   --ui-card-muted-radius: var(--ui-card-radius);
-  --ui-card-muted-title-size: 0.98rem;
-  --ui-card-muted-title-weight: 650;
+  --ui-card-muted-title-size: var(--ui-card-title-size);
+  --ui-card-muted-title-weight: var(--ui-card-title-weight);
   /* Popover: an icon trigger. */
   --ui-popover-trigger-size: 1.1rem;
   /* Navigation: NavBar, Tabs looks, TabBar, LinkList. */
@@ -130,6 +130,7 @@
   --ui-page-padding-inline: 24px;
   --ui-section-gap: 14px;
   /* Layout: spacing steps, StackItem bases, Grid. */
+  --ui-space-2xs: 2px;
   --ui-space-xs: 6px;
   --ui-space-sm: 10px;
   --ui-space-md: 16px;

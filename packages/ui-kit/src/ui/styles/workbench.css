@@ -220,6 +220,23 @@
   gap: 8px;
 }
 
+.ui-bottom-bar-group--center {
+  margin-inline: auto;
+}
+
+.ui-bottom-bar-group--right {
+  margin-inline-start: auto;
+}
+
+.ui-bottom-bar-group--center + .ui-bottom-bar-group--right {
+  margin-inline-start: 0;
+}
+
+.ui-bottom-bar--full > .ui-bottom-bar-group {
+  flex: 1 1 auto;
+  margin-inline: 0;
+}
+
 .ui-feedback-item--clickable {
   appearance: none;
   width: 100%;
@@ -444,8 +461,8 @@
 
 .ui-field-hint {
   margin: 0;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-size: var(--ui-field-hint-size);
+  color: var(--ui-field-hint-color);
 }
 
 .ui-field-error {

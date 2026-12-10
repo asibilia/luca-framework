@@ -122,7 +122,9 @@ describe('BarChart', () => {
         )
         expect(rule('.ui-bar-fill')).toContain('fill: var(--ui-bar-fill)')
         const narrow = css.slice(css.indexOf('@container (max-width: 22rem)'))
-        expect(narrow).toMatch(/\.ui-bar-list--stat \.ui-bar-row\s*\{/)
+        expect(narrow).toMatch(
+            /\.ui-bar-list--stat:not\(\.ui-bar-list--no-stack\) \.ui-bar-row\s*\{/
+        )
         const components = await Bun.file(
             new URL('../styles/components.css', import.meta.url)
         ).text()
