@@ -10,8 +10,9 @@
  * letters by the same pitch, starting at the middle of the first box. A
  * group's gap is a short dash drawn in the space after its last box, so
  * the pitch never changes and every character lands in its box. The input
- * is wider than the boxes (no sideways scroll at the last character) and
- * the frame clips it.
+ * is wider than the boxes by a fixed 12ch, so neither the last character
+ * nor a pasted code's separators ("ABCD-EFGH", or "ABCD - EFGH") scroll it
+ * sideways and shift every box; the frame clips it.
  */
 .ui-code-field {
   position: relative;
@@ -60,7 +61,7 @@
 .ui-code-field-input {
   position: absolute;
   inset: 0 auto 0 0;
-  width: calc(100% + 3.4ch);
+  width: calc(100% + 12ch);
   margin: 0;
   padding: 0 0 0 0.8ch;
   border: 0;

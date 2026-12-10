@@ -132,6 +132,49 @@ describe('LinkButton and the success variant: server markup', () => {
     })
 })
 
+describe('the dashed variant', () => {
+    const page = renderHtml({ view: ButtonShapesView, state: null, send: noop })
+    const classes = (testId: string) =>
+        (
+            /class="([^"]*)"/.exec(
+                new RegExp(
+                    `<(?:a|button)\\b[^>]*data-testid="${testId}"[^>]*>`
+                ).exec(page.html)?.[0] ?? ''
+            )?.[1] ?? ''
+        ).split(/\s+/)
+
+    test('is ui-button--dashed on Button, SubmitButton and LinkButton, with its shape', () => {
+        expect(classes('dashed')).toEqual([
+            'ui-button',
+            'ui-button--dashed',
+            'ui-button--sm',
+        ])
+        expect(classes('submit-dashed')).toEqual([
+            'ui-button',
+            'ui-button--dashed',
+        ])
+        expect(classes('link-dashed')).toEqual(
+            expect.arrayContaining(['ui-button--dashed', 'ui-button--full'])
+        )
+    })
+
+    test('edge does nothing on it: its dashes go all round', () => {
+        expect(classes('link-dashed')).not.toContain('ui-button--edge')
+    })
+
+    test('draws its dashes, label and fill from its tokens', () => {
+        const dashed = rule('.ui-button--dashed')
+        expect(dashed).toContain('border-style: dashed')
+        expect(dashed).toContain(
+            'border-width: var(--ui-button-dashed-border-width)'
+        )
+        expect(dashed).toContain('border-color: var(--ui-button-dashed-border)')
+        expect(dashed).toContain('color: var(--ui-button-dashed-text)')
+        expect(dashed).toContain('background: var(--ui-button-dashed-bg)')
+        expect(TOKENS['--ui-button-dashed-border-width']).toBe('2px')
+    })
+})
+
 describe('Button shapes: styles', () => {
     test('each size reads its height and radius tokens, lg its weight', () => {
         expect(rule('.ui-button')).toContain(
@@ -204,5 +247,55 @@ describe('Button shapes: styles', () => {
                 '.ui-button--danger.ui-button--edge,\n.ui-button--danger.ui-button--edge:hover:not(:disabled)'
             )
         ).toContain('border-bottom-color: var(--danger)')
+    })
+})
+
+describe('the filled variants: label colour tokens', () => {
+    const tokensCss = readFileSync(
+        join(import.meta.dir, 'styles', 'tokens.css'),
+        'utf8'
+    )
+    const labels: Record<string, string> = {
+        primary: 'var(--bg)',
+        success: 'var(--bg)',
+        danger: 'var(--danger)',
+    }
+
+    test('primary, success and danger read their label from a token', () => {
+        for (const variant of Object.keys(labels))
+            expect(rule(`.ui-button--${variant}`)).toContain(
+                `color: var(--ui-button-${variant}-text)`
+            )
+    })
+
+    test("each is set in all three scheme blocks, defaulting to today's label", () => {
+        for (const [variant, value] of Object.entries(labels)) {
+            const lines = tokensCss.match(
+                new RegExp(`--ui-button-${variant}-text: ([^;]+);`, 'g')
+            )
+            expect(lines).toEqual([
+                `--ui-button-${variant}-text: ${value};`,
+                `--ui-button-${variant}-text: ${value};`,
+                `--ui-button-${variant}-text: ${value};`,
+            ])
+        }
+    })
+})
+
+describe('the default variant: tokens', () => {
+    test('its fill, label and border read tokens that default to today', () => {
+        const base = rule('.ui-button')
+        expect(base).toContain('background: var(--ui-button-default-bg)')
+        expect(base).toContain('color: var(--ui-button-default-text)')
+        expect(base).toContain(
+            'border: 1px solid var(--ui-button-default-border)'
+        )
+        const tokens = readFileSync(
+            join(import.meta.dir, 'styles', 'tokens.css'),
+            'utf8'
+        )
+        expect(
+            tokens.match(/--ui-button-default-bg: var\(--bg-surface\);/g)
+        ).toHaveLength(3)
     })
 })

@@ -89,35 +89,47 @@ interface CodeBox {
     readonly groupEnd: boolean
 }
 
-/** The `length` boxes of a code field, the last of each group in `groups` marked. */
+/** Spare characters a code field takes beyond its separators: a space either side of a dash, or a separator where no group is drawn. */
+const CODE_SLACK = 2
+
+/**
+ * The `length` boxes of a code field, the last of each group in `groups`
+ * marked, and its `maxLength`: `length`, plus one per gap between groups,
+ * plus two spare, so a code pasted with its separators fits whole
+ * ("ABCD-EFGH", "ABCD - EFGH", or "123 456" with no groups drawn).
+ */
 export function codeBoxes({
     length,
     groups,
 }: {
     readonly length: number
     readonly groups?: readonly number[]
-}): readonly CodeBox[] {
+}): { readonly boxes: readonly CodeBox[]; readonly maxLength: number } {
     const ends = new Set<number>()
     let at = 0
     for (const size of groups ?? []) {
         at += size
         if (at < length) ends.add(at - 1)
     }
-    return Array.from({ length }, (_, i) => ({
+    const boxes = Array.from({ length }, (_, i) => ({
         id: String(i),
         groupEnd: ends.has(i),
     }))
+    return { boxes, maxLength: length + ends.size + CODE_SLACK }
 }
 
 /**
  * A one-time code field of the enclosing `<Form>` ("K4F7-9QXM"), drawn as
  * one box per character over one real `<input>`, so typing, pasting and
- * autofill (`autocomplete="one-time-code"`) all work with JS off. It takes
- * exactly `length` characters (`maxlength`); the boxes are decoration
+ * autofill (`autocomplete="one-time-code"`) all work with JS off. Its
+ * `maxlength` is `length` plus one per gap between groups plus two spare,
+ * so a code pasted with its separators ("ABCD-EFGH", "123 456") is not cut
+ * short; the boxes are decoration
  * (`aria-hidden`), with a gap after each group in `groups` (`[4, 4]`).
  *
- * The value is posted as typed: the server normalises it (strips dashes
- * and spaces, upper-cases it) before checking it.
+ * The value is posted as typed, separators and all: the server normalises
+ * it (strips dashes and spaces, upper-cases it) before checking it. There
+ * is no paste handler (a DOM write outside a render is not allowed).
  *
  * @example
  * ```tsx
@@ -139,8 +151,7 @@ export function FormCodeField(props: {
 }): SolidElement {
     const field = bind('FormCodeField', props.name, () => undefined)
     const initial = untrack(() => field.value() ?? '')
-    const boxes = () =>
-        codeBoxes({ length: props.length, groups: props.groups })
+    const code = () => codeBoxes({ length: props.length, groups: props.groups })
     return (
         <Field
             label={props.label}
@@ -150,7 +161,7 @@ export function FormCodeField(props: {
         >
             <div class="ui-code-field">
                 <div class="ui-code-field-boxes" aria-hidden="true">
-                    <For each={boxes()} keyed={(box: CodeBox) => box.id}>
+                    <For each={code().boxes} keyed={(box: CodeBox) => box.id}>
                         {(box) => (
                             <span
                                 class={[
@@ -170,7 +181,7 @@ export function FormCodeField(props: {
                     name={props.name}
                     type="text"
                     value={initial}
-                    maxlength={props.length}
+                    maxlength={code().maxLength}
                     autocomplete="one-time-code"
                     autocapitalize="characters"
                     spellcheck="false"

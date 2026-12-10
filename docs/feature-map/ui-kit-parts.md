@@ -4,18 +4,18 @@ The UI kit's view parts (`@alecsibilia/ui-kit/ui` and `/ui/chart`, with the form
 
 ## Layout: Stack, StackItem, Grid and container queries
 
-`Stack` is the kit's one flex part: `direction`, `gap` (`none` to `xl`, the `--ui-space-*` steps), `align` (`start`, `center`, `end`, `baseline`, `stretch`), `justify` (`start`, `center`, `between`, `around`, `end`), `wrap`, and `stackBelow` (a row that becomes a column in a container narrower than `xs`, `sm`, `md` or `lg`). `StackItem` sizes one child (`grow`, `shrink`, `basis`). `Grid` with `2`, `3` or `4` drops columns by its own width (`--ui-grid-min-column`), `auto` fits as many as there is room for, and `planner` and `arch` go to one column by container query. Kit CSS has no width `@media` query; every `@container` condition uses a named breakpoint, and visual parts take token-driven variants (the theme guide's "Variants and breakpoints"; the owner decision of 2026-12-09 in `ui-kit-rules.md`). The styles are `src/ui/styles/layout.css`.
+`Stack` is the kit's one flex part: `direction`, `gap` (`none` to `xl`, the `--ui-space-*` steps), `align` (`start`, `center`, `end`, `baseline`, `stretch`), `justify` (`start`, `center`, `between`, `around`, `end`), `wrap`, and `stackBelow` (a row that becomes a column in a container narrower than `xs`, `sm`, `md` or `lg`). `StackItem` sizes one child (`grow`, `shrink`, `basis`). `Grid` with `2`, `3` or `4` drops columns by its own width (`--ui-grid-min-column`), `auto` fits as many as there is room for (with `2`, `3`, `4` or `auto`, `minColumn` `sm` or `lg` gives one grid the narrower or wider `--ui-grid-min-column-sm` / `-lg`, through a private `--ui-grid-min` set in `base.css`), and `planner` and `arch` go to one column by container query. Kit CSS has no width `@media` query; every `@container` condition uses a named breakpoint, and visual parts take token-driven variants (the theme guide's "Variants and breakpoints"; the owner decision of 2026-12-09 in `ui-kit-rules.md`), and another look is a token the app sets, not a new prop ("Expose a token, don't add a part", 2026-12-09). `Page` is an inline-size container with `inline-size: 100%`, so it fills a flex parent rather than shrinking to its padding, and its side padding is `--ui-page-padding-inline` (24px). The styles are `src/ui/styles/layout.css`.
 
 Reached by: `@alecsibilia/ui-kit/ui` (`Stack`, `StackItem`, `Grid`).
 
 Tests:
 
-- `packages/ui-kit/src/ui/components/layout-parts.test.ts` (today's `Stack` markup pinned; the new props; `Grid`'s reflow)
+- `packages/ui-kit/src/ui/components/layout-parts.test.ts` (today's `Stack` markup pinned; the new props; `Grid`'s reflow and `minColumn`; `Page` filling its parent and its padding token; `Card`'s tones and their tokens)
 - `packages/ui-kit/src/ui/styles/container-queries.test.ts` (no width `@media` in kit CSS; only named breakpoints in `@container`)
 
 ## Buttons
 
-`Button`, `SubmitButton`, `LinkButton` (a real `<a href>` drawn as a button, `onNavigate` for a plain click) and the kit `Form`'s `FormSubmit` share one `ButtonVariant` (`default`, `primary`, `danger`, `ghost`, `success`) and one `ButtonShape` (`size`, `fullWidth`, `edge`). Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; a success edge reads `--success-edge`.
+`Button`, `SubmitButton`, `LinkButton` (a real `<a href>` drawn as a button, `onNavigate` for a plain click) and the kit `Form`'s `FormSubmit` share one `ButtonVariant` (`default`, `primary`, `danger`, `ghost`, `success`, `dashed`) and one `ButtonShape` (`size`, `fullWidth`, `edge`). Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; a `default` button reads `--ui-button-default-bg`, `-text` and `-border`; a success edge reads `--success-edge`; the `primary`, `success` and `danger` labels read `--ui-button-primary-text`, `--ui-button-success-text` and `--ui-button-danger-text`, set in all three scheme blocks (defaults `var(--bg)`, `var(--bg)`, `var(--danger)`). `dashed` (an "Add a BLOCK" row) is a dashed outline drawn from `--ui-button-dashed-border`, `-border-width`, `-text` and `-bg`; `edge` adds no class on it. `Card`'s `tone` (`accent`, `success`, `warning`, `danger`, `violet`) reads `--ui-card-<tone>-border` and `-bg`. Body text: `Text` reads `--ui-body-size` and the page's line height is `--ui-body-leading`.
 
 Reached by: `@alecsibilia/ui-kit/ui` (`Button`, `SubmitButton`, `LinkButton`) and `@alecsibilia/ui-kit/view` (`FormSubmit`).
 
@@ -26,40 +26,40 @@ Tests:
 
 ## Form fields for phone designs
 
-The kit `Form`'s fields beyond a text input, each reading the form's field error and a no-JS post's value: `FormTextArea`, `FormCodeField` (one real input, `length` decorative boxes with a gap after each group), `FormChoiceTiles` and `FormSegmentedControl` (`/view`); and the island controls they wrap, `ChoiceTiles` (radios drawn as picture tiles, `media` a render prop) and `SegmentedControl`'s `asideOptions` (`/ui`). Field shapes read the input shape tokens; the styles are `src/ui/styles/fields.css`.
+The kit `Form`'s fields beyond a text input, each reading the form's field error and a no-JS post's value: `FormTextArea`, `FormCodeField` (one real input, `length` decorative boxes with a gap after each group; its `maxlength` is `length` plus one per gap plus two spare, so a code pasted with its separators ("ABCD-EFGH", or "123 456" with no groups) is not cut short, and the server normalises it; no paste handler), `FormChoiceTiles` and `FormSegmentedControl` (`/view`); and the island controls they wrap, `ChoiceTiles` (radios drawn as picture tiles, `media` a render prop) and `SegmentedControl`'s `asideOptions` (`/ui`). Field shapes read the input shape tokens; the styles are `src/ui/styles/fields.css`.
 
 Reached by: `@alecsibilia/ui-kit/view` (`FormTextArea`, `FormCodeField`, `FormChoiceTiles`, `FormSegmentedControl`) and `@alecsibilia/ui-kit/ui` (`ChoiceTiles`, `SegmentedControl`).
 
 Tests:
 
-- `packages/ui-kit/src/view/form-fields.test.ts` (server markup, field errors, and a no-JS round trip through `formActionHandler` and the flash cookie)
+- `packages/ui-kit/src/view/form-fields.test.ts` (server markup, field errors, `codeBoxes`' `maxLength`, and no-JS round trips through `formActionHandler` and the flash cookie, one posting "ABCD-EFGH" and an ungrouped "123 456")
 - `packages/ui-kit/src/ui/form-controls.test.ts` (`ChoiceTiles` and an aside option: markup, and their change Messages in the controls view probe)
 - `packages/ui-kit/scripts/theme-guides.test.ts` (`fields.css` reads only tokens)
 
-## Page head, Avatar, StatusDot, strong Badge
+## Page head, Avatar, StatusDot, strong Badge, stat bars
 
-`Header`'s looks and display parts: `variant` `card` (today's panel) or `plain` (on the page), `size="display"` (the `--ui-header-display-*` tokens), an `eyebrow` and a `back` link (`chevron-left`, `onBack` for a plain click), the title still the page's `<h1>` and `subtitle` its lede; `Avatar` (an initial in a `circle` or `square`, `sm` to `xl`, named by `label`, a link with `href`); `StatusDot` (`online`, `offline`, `warning`, `danger`, an `aria-hidden` dot before the words); and `Badge tone="strong"`. Each look reads a `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*` or `--ui-badge-strong-*` token; the styles are `src/ui/styles/display.css`.
+`Header`'s looks and display parts: `variant` `card` (today's panel) or `plain` (on the page), `size="display"` (the `--ui-header-display-*` tokens), an `eyebrow` and a `back` link (`chevron-left`, `onBack` for a plain click), the title still the page's `<h1>` and `subtitle` its lede; `Avatar` (an initial in a `circle` or `square`, `sm` to `xl`, named by `label`, a link with `href`; its letters' font is the `--ui-avatar-font` token, not a prop); `StatusDot` (`online`, `offline`, `warning`, `danger`, an `aria-hidden` dot before the words; with `label` and no words, the dot alone, an image named by `label`); `Badge tone="strong"`; and `BarChart`'s `variant` `bars` (the default) or `stat` (a labelled stat row, the value an item's `valueText` the app formats, such as "45 / 255"; the list is an inline-size container, and a stat row puts its label and value above the bar below `xs`). Each look reads a `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*`, `--ui-badge-strong-*` or `--ui-bar-*` token; the styles are `src/ui/styles/display.css`.
 
-Reached by: `@alecsibilia/ui-kit/ui` (`Header`, `Avatar`, `StatusDot`, `Badge`).
+Reached by: `@alecsibilia/ui-kit/ui` (`Header`, `Avatar`, `StatusDot`, `Badge`, `BarChart`).
 
 Tests:
 
 - `packages/ui-kit/src/ui/components/layout.test.ts` (today's `Header` markup pinned; the plain display head's order)
-- `packages/ui-kit/src/ui/components/display-parts.test.ts`
+- `packages/ui-kit/src/ui/components/display-parts.test.ts` (`Avatar` `font`; `BarChart`'s markup pinned, its `stat` variant and its CSS)
 
 ## Navigation for phone designs
 
-Real links that work with JS off, keyed by `id`, the active one `aria-current="page"`, with `onSelect` / `onNavigate` for a plain click: `TabBar` (a bottom bar of icon-over-label links, fixed above the safe-area inset with an in-flow spacer of the same height, `variant` `plain` or `pill`, its own `view-transition-name: ui-tab-bar`, one per page); `LinkList` (link rows with an icon, a label, a hint beside it in a wide container, and a chevron; `variant` `inset` or `plain`); `NavBar`'s `logo`, `brandHref` and `variant` (`panel` or `bar`); `Tabs`' `variant` (`pill`, `underline`, `segmented`, `chips`, the filter links), `overflow` (`wrap` or `scroll`, one row that scrolls sideways) and `TabItem.count`; `FilterBar`'s `label`; and eleven more `Icon` names (`home`, `book`, `users`, `swap`, `calendar`, `user`, `menu`, `settings`, `help`, `gift`, `download`). An icon slot (`NavIcon`) takes an `IconName` or an element. Each look reads `--ui-navbar-*`, `--ui-tabs-*`, `--ui-tab-bar-*` or `--ui-link-list-*` tokens; the styles are `src/ui/styles/navigation.css`.
+Real links that work with JS off, keyed by `id`, the active one `aria-current="page"`, with `onSelect` / `onNavigate` for a plain click: `TabBar` (a bottom bar of icon-over-label links, fixed above the safe-area inset with an in-flow spacer of the same height, `variant` `plain` or `pill`, its own `view-transition-name: ui-tab-bar`, one per page); `LinkList` (link rows with an icon, a label, a hint beside it in a wide container, and a chevron; `variant` `inset` or `plain`; the inset box's border width is `--ui-link-list-inset-border-width`, and a row's icon becomes a tile through `--ui-link-list-icon-size`, `-bg`, `-color` and `-radius`, off by default); `NavBar`'s `logo`, `brandHref` and `variant` (`panel` or `bar`), its brand text read from `--ui-navbar-brand-size`, `-weight` and `-tracking`; `Tabs`' `variant` (`pill`, `underline`, `segmented`, `chips`, the filter links, coloured by `--ui-tabs-chips-bg`, `-text`, `-border` and their `-active-` forms), `overflow` (`wrap` or `scroll`, one row that scrolls sideways), `TabItem.count`, and an optional `TabItem.href` (with none, an unlinked tab: `<a role="link" aria-disabled="true">` with no `href` or `tabindex`, `.ui-tab--unlinked`, skipped by `onSelect` and `focusId`, never current); `FilterBar`'s `label`; `Link`'s `variant` (`default`, or `plain`: a block that wraps a whole row, inheriting its colour with no underline, its hover fill, focus ring and radius read from `--ui-link-plain-*`); and eleven more `Icon` names (`home`, `book`, `users`, `swap`, `calendar`, `user`, `menu`, `settings`, `help`, `gift`, `download`). An icon slot (`NavIcon`) takes an `IconName` or an element. Each look reads `--ui-navbar-*`, `--ui-tabs-*`, `--ui-tab-bar-*` or `--ui-link-list-*` tokens; the styles are `src/ui/styles/navigation.css`.
 
 Reached by: `@alecsibilia/ui-kit/ui` (`TabBar`, `LinkList`, `NavBar`, `Tabs`, `FilterBar`, `Icon`).
 
 Tests:
 
-- `packages/ui-kit/src/ui/navigation.test.ts` (today's `NavBar` and `Tabs` markup pinned; each new part and prop; the tab bar's transition name and shared height)
+- `packages/ui-kit/src/ui/navigation.test.ts` (today's `NavBar` and `Tabs` markup pinned; each new part and prop; an unlinked tab; the chip and brand tokens; the tab bar's transition name and shared height)
 
 ## Kit static parts
 
-The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt; with a `fallback` label a missing picture draws as a panel of its size, never a broken-image icon: CSS alone with JS off in Chromium and Firefox, and the island client's `watchImageFallbacks`, started before anything else, marks a failed frame in every engine; with no `src` the panel is a sized `<svg>`) and `Icon` (twenty-three bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
+The kit's static UI parts, which work at zero JS: `Disclosure` (native `<details>`), `Progress` (native `<progress>`), `Image` (required width, height and alt; with a `fallback` label a missing picture draws as a panel of its size, never a broken-image icon: CSS alone with JS off in Chromium and Firefox, and the island client's `watchImageFallbacks`, started before anything else, marks a failed frame in every engine; with no `src` the panel is a sized `<svg>`) and `Icon` (twenty-three bundled inline SVGs). `ui-kit check` fails an `Image` whose `src` literal is on a host outside the app's `img` hosts. The type probe `testing/static-parts.check.tsx` (a missing `width`, `height` or `alt` on `Image`, or an unknown `Icon` name, or `minColumn` on a `planner` or `arch` `Grid`, is a type error, and the probe's icon list must name every `IconName`) is checked by the types gate, `tsc -p packages/ui-kit`, which includes `testing/`.
 
 Reached by: `@alecsibilia/ui-kit/ui` and `ui-kit check`.
 
@@ -82,7 +82,7 @@ Tests:
 
 ## Popover and Tooltip
 
-`Popover` and `Tooltip` on the native `popover` attribute: a trigger linked by `popovertarget` or `aria-describedby`, showing only the app's own content. Their open state stays native (a documented exception to "the model holds all state"). The tooltip's hover, focus and Escape checks run in a view probe, `testing/view-probe/tooltip.view.probe.tsx`.
+`Popover` and `Tooltip` on the native `popover` attribute: a trigger linked by `popovertarget` or `aria-describedby`, showing only the app's own content. `Popover`'s `trigger={{ icon }}` draws the trigger as a kit `IconName` alone, with `label` only its accessible name (`aria-label`, "Options for Lyra"). Their open state stays native (a documented exception to "the model holds all state"). The tooltip's hover, focus and Escape checks run in a view probe, `testing/view-probe/tooltip.view.probe.tsx`.
 
 Reached by: `@alecsibilia/ui-kit/ui` (`Popover`, `Tooltip`).
 

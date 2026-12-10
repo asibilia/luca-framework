@@ -4,7 +4,7 @@ The rules every app built on the UI kit (`packages/ui-kit`, `@alecsibilia/ui-kit
 
 **Scope.** The kit is a framework for future apps, not features for one app. Decisions are kit capabilities and hooks; app policy (who may edit a room, what a user is) stays in apps. The demo (`packages/ui-kit/examples/demo`) exists only to prove the kit.
 
-**Where it comes from.** The armory planner moved to the CAFE stack (Cloudflare, Alchemy, Foldkit, Effect 4). The kit swaps Foldkit for Solid 2 but keeps its structure. It was built in a private spike repo and moved here.
+**Where it comes from.** The armory planner's CAFE stack (Cloudflare, Alchemy, Foldkit, Effect 4), Solid 2 for Foldkit; built in a private spike repo.
 
 Guides: [architecture](ui-kit-architecture.md), [server](ui-kit-server.md), [structure](ui-kit-structure.md), [live rooms](ui-kit-live-rooms.md), [page transitions](ui-kit-page-transitions.md). Package docs: [kit README](../README.md), [lint plugin README](../../oxlint-plugin-ui-kit/README.md).
 
@@ -38,7 +38,7 @@ Custom domains: on `prod`, an app-owned `Alchemy.Stack` calls `uiKitWorker` with
 - `update(model, msg)` is pure: it returns the model, or `[model, commands]`. Commands are data; the kit runs them.
 - Every action is a Message. No raw callbacks like `retry()`.
 - State uses tagged unions or `as const` enums, not booleans or nullables (`ui-kit/no-boolean-in-model`, `ui-kit/no-nullable-in-model`).
-- `models/` files import no Solid, no DOM, no Effect values (`ui-kit/model-imports-pure`, and `ui-kit check` over the whole import graph). They are tested with `story()` under `bun test` in milliseconds.
+- `models/` files import no Solid, no DOM, no Effect values (`ui-kit/model-imports-pure`, and `ui-kit check` over the whole import graph).
 - Decisions (which view, label or error state) live in models, as state or selectors.
 - Times and numbers are formatted with a fixed locale and time zone in model selectors, so server and browser print the same thing. Servers send times as epoch ms.
 
@@ -103,7 +103,8 @@ Dated spike decisions, each with its why.
 - **Final structure calls** (2026-12-05): the kit owns only the `sessions` table (apps own users and pass `lookupUser`) (2026-12-08: with `sessions.schema: 'app'` the app owns it; the kit checks it has every column of `0001-sessions.sql`); the formatter is oxfmt with luca's options and its import sorting; the cross-feature import check (`ui-kit/feature-name`) is a warning until the armory moves.
 - **App components** (2026-12-07): an app keeps its own styled view parts, app components, in `src/components/<name>.component.tsx`, on the kit's second JSX source, `/ui/html` (plain HTML and SVG tags, no `style`). Pages, islands and views stay on the closed kit, so a part the kit lacks (a gear slot, character art) has a sanctioned home without opening every layer. `feature-name` skips `components/`, as it skips `lib/`.
 - **Native open state** (2026-12-07): a `<details>` element (the kit's disclosure) and an element with the `popover` attribute (the kit's `Popover` and `Tooltip`) keep their open state in the browser, not in the model: a documented exception to "the model holds all state". The browser opens, closes and handles Escape for them, and they show only the app's own content. `Popover` works with JS off (`popovertarget`); `Tooltip` opens on hover and focus, so it is island code (`ui-kit/interactive-only-in-islands`).
-- **Variants and container queries** (2026-12-09): a visual part picks its look with `variant` (or `size`, `tone`) from a closed union, and each look reads `--ui-<part>-*` tokens in the [theme](ui-kit-theme.md) table, so an app retunes it in `src/theme.css`. Parts lay out by their container (`@container` at the named breakpoints), never a width `@media` query. `Stack` is the one flex part.
+- **Variants and container queries** (2026-12-09): a visual part picks its look with `variant` (or `size`, `tone`) from a closed union, and each look reads `--ui-<part>-*` tokens in the [theme](ui-kit-theme.md) table. Parts lay out by their container (`@container` at the named breakpoints), never a width `@media` query. `Stack` is the one flex part.
+- **Expose a token, don't add a part** (2026-12-09): another look is a `--ui-*` token the app sets in `src/theme.css`. Parts or props only for missing markup or behaviour; variants only for two looks on a page.
 - **Failed-image mark** (2026-12-09): the island client sets `data-ui-image="failed"` on a failed `Image` `fallback` frame (cleared on `load`): the kit's one DOM write outside a render, as the CSP forbids `onerror`.
 
 ## Testing

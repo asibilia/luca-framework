@@ -45,6 +45,8 @@ export {
     type HeaderBack,
     type Breakpoint,
     type Space,
+    type CardTone,
+    type GridMinColumn,
 } from './components/layout.tsx'
 export {
     DataTable,
@@ -54,6 +56,7 @@ export {
     StepStrip,
     type DataTableColumn,
     type BarChartItem,
+    type BarChartVariant,
     type FeedbackListItem,
     type StepStripItem,
 } from './components/lists.tsx'

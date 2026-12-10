@@ -5,19 +5,53 @@
  */
 :root {
     --app-brand: #f59e0b;
+    /* A larger, heavier brand in the nav bar. */
+    --ui-navbar-brand-size: 1.05rem;
+    --ui-navbar-brand-weight: 800;
+    /* A little less side padding on every page. */
+    --ui-page-padding-inline: 20px;
+    /* The More pages list: each row's icon in a 40px tile. */
+    --ui-link-list-icon-size: 40px;
+    --ui-link-list-icon-radius: var(--radius-md);
 }
 
 :root,
 html[data-theme="dark"] {
     --accent: #2dd4bf;
+    /* A deep teal label on the bright teal primary button, not the page's black. */
+    --ui-button-primary-text: #042f2e;
+    /* The icon tiles, and a lighter default button. */
+    --ui-link-list-icon-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+    --ui-link-list-icon-color: var(--accent);
+    --ui-button-default-bg: var(--bg-elevated);
+    /* The active chip: text-coloured, with the page's colour for its label. */
+    --ui-tabs-chips-active-bg: var(--text);
+    --ui-tabs-chips-active-text: var(--bg);
+    --ui-tabs-chips-active-border: var(--text);
 }
 
 @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
         --accent: #0f766e;
+        /* The icon tiles and default button, as in the dark block. */
+        --ui-link-list-icon-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+        --ui-link-list-icon-color: var(--accent);
+        --ui-button-default-bg: var(--bg-elevated);
+        /* The active chip, as in the dark block. */
+        --ui-tabs-chips-active-bg: var(--text);
+        --ui-tabs-chips-active-text: var(--bg);
+        --ui-tabs-chips-active-border: var(--text);
     }
 }
 
 html[data-theme="light"] {
     --accent: #0f766e;
+    /* The icon tiles and default button, as in the dark block. */
+    --ui-link-list-icon-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+    --ui-link-list-icon-color: var(--accent);
+    --ui-button-default-bg: var(--bg-elevated);
+    /* The active chip, as in the dark block. */
+    --ui-tabs-chips-active-bg: var(--text);
+    --ui-tabs-chips-active-text: var(--bg);
+    --ui-tabs-chips-active-border: var(--text);
 }

@@ -49,6 +49,42 @@ describe('Grid', () => {
         )
     })
 
+    test('minColumn adds its class, and the default grid has none', () => {
+        const html = bare(
+            renderHtml({ view: LayoutPartsView, state: null }).html
+        )
+        expect(html).toContain(
+            '<div class="ui-grid ui-grid--cols-2 ui-grid--min-sm"><span>small</span></div>'
+        )
+        expect(html).toContain(
+            '<div class="ui-grid ui-grid--cols-auto ui-grid--min-lg"><span>large</span></div>'
+        )
+    })
+
+    test('minColumn reflows 2, 3, 4 and auto by its own token, through one private variable', async () => {
+        const read = (name: string) =>
+            Bun.file(new URL(`../styles/${name}`, import.meta.url)).text()
+        const [layout, base, tokens] = await Promise.all([
+            read('layout.css'),
+            read('base.css'),
+            read('tokens.css'),
+        ])
+        for (const cols of ['2', '3', '4', 'auto'])
+            expect(layout).toMatch(
+                new RegExp(
+                    `\\.ui-grid--cols-${cols} \\{[^}]*var\\(--ui-grid-min, var\\(--ui-grid-min-column\\)\\)`
+                )
+            )
+        // A nested grid does not inherit its parent's choice.
+        expect(base).toMatch(/\.ui-grid \{\s*--ui-grid-min: initial;\s*\}/)
+        for (const size of ['sm', 'lg'])
+            expect(base).toContain(
+                `.ui-grid--min-${size} { --ui-grid-min: var(--ui-grid-min-column-${size}); }`
+            )
+        expect(tokens).toContain('--ui-grid-min-column-sm: 9rem;')
+        expect(tokens).toContain('--ui-grid-min-column-lg: 20rem;')
+    })
+
     test('2, 3 and 4 drop columns by their own width, with no query', async () => {
         const css = await Bun.file(
             new URL('../styles/layout.css', import.meta.url)
@@ -59,5 +95,76 @@ describe('Grid', () => {
                     `\\.ui-grid--cols-${n} \\{\\s*grid-template-columns: repeat\\(\\s*auto-fill,[^;]*var\\(--ui-grid-min-column\\)[^;]*/ ${n}\\)`
                 )
             )
+    })
+})
+
+describe('Page', () => {
+    const read = (name: string) =>
+        Bun.file(new URL(`../styles/${name}`, import.meta.url))
+            .text()
+            .then((css) => css.replace(/\/\*[^]*?\*\//g, ''))
+
+    test('fills its parent: an inline-size container in a flex parent would shrink to its padding', async () => {
+        const rules = [
+            ...(await read('layout.css')).matchAll(/\.ui-page \{([^}]*)\}/g),
+        ].map((match) => match[1])
+        const container = rules.find((body) =>
+            body?.includes('container-type: inline-size')
+        )
+        expect(container).toContain('inline-size: 100%')
+    })
+
+    test('its side padding is a token, 24px by default', async () => {
+        const page =
+            /\.ui-page \{([^}]*)\}/.exec(await read('components.css'))?.[1] ??
+            ''
+        expect(page).toContain(
+            'padding: 28px var(--ui-page-padding-inline) 96px'
+        )
+        expect(await read('tokens.css')).toContain(
+            '--ui-page-padding-inline: 24px;'
+        )
+    })
+})
+
+describe('Card', () => {
+    const html = bare(renderHtml({ view: LayoutPartsView, state: null }).html)
+
+    test('tone="warning" adds its class', () => {
+        expect(html).toMatch(
+            /<article data-testid="warning" class="ui-card ui-card--warning">/
+        )
+    })
+
+    test("each tone reads its border and fill tokens, which default to today's look", async () => {
+        const read = (name: string) =>
+            Bun.file(new URL(`../styles/${name}`, import.meta.url)).text()
+        const [css, tokens] = await Promise.all([
+            read('components.css'),
+            read('tokens.css'),
+        ])
+        const mix: Record<string, string> = {
+            accent: '35%',
+            success: '35%',
+            warning: '40%',
+            danger: '40%',
+            violet: '40%',
+        }
+        for (const [tone, percent] of Object.entries(mix)) {
+            const rule =
+                new RegExp(`\\.ui-card--${tone} \\{([^}]*)\\}`).exec(
+                    css
+                )?.[1] ?? ''
+            expect(rule).toContain(
+                `border-color: var(--ui-card-${tone}-border)`
+            )
+            expect(rule).toContain(`background: var(--ui-card-${tone}-bg)`)
+            expect(tokens).toContain(
+                `--ui-card-${tone}-border: color-mix(in srgb, var(--${tone}) ${percent}, transparent);`
+            )
+            expect(tokens).toContain(
+                `--ui-card-${tone}-bg: var(--bg-elevated);`
+            )
+        }
     })
 })

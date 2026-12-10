@@ -72,14 +72,47 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-tab-bar-active` | color | `var(--accent)` | `var(--accent)` | The active `TabBar` item |
 | `--ui-tab-bar-pill-bg` | color | `var(--accent-soft)` | `var(--accent-soft)` | The active icon's fill in a `pill` `TabBar` |
 | `--ui-link-list-inset-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | An `inset` `LinkList`'s fill |
+| `--ui-link-list-icon-bg` | color | `transparent` | `transparent` | A `LinkList` row icon's tile |
+| `--ui-link-list-icon-color` | color | `var(--text-muted)` | `var(--text-muted)` | A `LinkList` row's icon |
 | `--ui-image-fallback-bg` | color | `var(--bg-muted)` | `var(--bg-muted)` | A missing picture's panel; an app may set it on its own class to tint one picture's panel |
 | `--ui-image-fallback-text` | color | `var(--text-subtle)` | `var(--text-subtle)` | That panel's label |
+| `--ui-tabs-chips-bg` | color | `var(--bg-surface)` | `var(--bg-surface)` | A `chips` tab's fill |
+| `--ui-tabs-chips-text` | color | `var(--text-muted)` | `var(--text-muted)` | A `chips` tab's label |
+| `--ui-tabs-chips-border` | color | `var(--border)` | `var(--border)` | A `chips` tab's border |
+| `--ui-tabs-chips-active-bg` | color | `var(--accent-soft)` | `var(--accent-soft)` | The active `chips` tab's fill |
+| `--ui-tabs-chips-active-text` | color | `var(--accent)` | `var(--accent)` | The active `chips` tab's label |
+| `--ui-tabs-chips-active-border` | color | `color-mix(in srgb, var(--accent) 45%, transparent)` | `color-mix(in srgb, var(--accent) 45%, transparent)` | The active `chips` tab's border |
+| `--ui-card-accent-border` | color | `color-mix(in srgb, var(--accent) 35%, transparent)` | `color-mix(in srgb, var(--accent) 35%, transparent)` | A `accent` `Card`'s border |
+| `--ui-card-accent-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | Its fill |
+| `--ui-card-success-border` | color | `color-mix(in srgb, var(--success) 35%, transparent)` | `color-mix(in srgb, var(--success) 35%, transparent)` | A `success` `Card`'s border |
+| `--ui-card-success-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | Its fill |
+| `--ui-card-warning-border` | color | `color-mix(in srgb, var(--warning) 40%, transparent)` | `color-mix(in srgb, var(--warning) 40%, transparent)` | A `warning` `Card`'s border |
+| `--ui-card-warning-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | Its fill |
+| `--ui-card-danger-border` | color | `color-mix(in srgb, var(--danger) 40%, transparent)` | `color-mix(in srgb, var(--danger) 40%, transparent)` | A `danger` `Card`'s border |
+| `--ui-card-danger-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | Its fill |
+| `--ui-card-violet-border` | color | `color-mix(in srgb, var(--violet) 40%, transparent)` | `color-mix(in srgb, var(--violet) 40%, transparent)` | A `violet` `Card`'s border |
+| `--ui-card-violet-bg` | color | `var(--bg-elevated)` | `var(--bg-elevated)` | Its fill |
+| `--ui-button-dashed-border` | color | `var(--border-strong)` | `var(--border-strong)` | A `dashed` button's dashes |
+| `--ui-button-dashed-text` | color | `var(--text-muted)` | `var(--text-muted)` | A `dashed` button's label |
+| `--ui-button-dashed-bg` | color | `transparent` | `transparent` | A `dashed` button's fill |
+| `--ui-button-default-bg` | color | `var(--bg-surface)` | `var(--bg-surface)` | A `default` button's fill |
+| `--ui-button-default-text` | color | `var(--text)` | `var(--text)` | Its label |
+| `--ui-button-default-border` | color | `var(--border-strong)` | `var(--border-strong)` | Its border |
+| `--ui-button-primary-text` | color | `var(--bg)` | `var(--bg)` | A `primary` button's label |
+| `--ui-button-success-text` | color | `var(--bg)` | `var(--bg)` | A `success` button's label |
+| `--ui-button-danger-text` | color | `var(--danger)` | `var(--danger)` | A `danger` button's label |
+| `--ui-bar-fill` | color | `var(--accent)` | `var(--accent)` | A `BarChart` bar |
+| `--ui-bar-track` | color | `var(--bg-muted)` | `var(--bg-muted)` | A `BarChart` bar's track |
+| `--ui-link-plain-hover-bg` | color | `var(--bg-muted)` | `var(--bg-muted)` | A `plain` `Link`'s fill on hover |
+| `--ui-link-plain-focus-ring` | color | `var(--accent)` | `var(--accent)` | A `plain` `Link`'s focus ring |
 | `--radius-sm` | radius | `6px` | `6px` | Small corners (badges, inputs) |
 | `--radius-md` | radius | `10px` | `10px` | Buttons and cards |
 | `--radius-lg` | radius | `14px` | `14px` | Large panels and dialogs |
 | `--font-sans` | font | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Body text |
 | `--font-mono` | font | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` | Code and numbers |
 | `--font-display` | font | `var(--font-sans)` | `var(--font-sans)` | Headings and display text |
+| `--ui-body-size` | size | `0.9rem` | `0.9rem` | Body text size (`Text`) |
+| `--ui-body-leading` | line-height | `1.5` | `1.5` | The page's line height, which body text inherits |
 | `--ui-button-height-sm` | size | `auto` | `auto` | Minimum height of a `sm` button |
 | `--ui-button-height-md` | size | `auto` | `auto` | Minimum height of a `md` (default) button |
 | `--ui-button-height-lg` | size | `52px` | `52px` | Minimum height of a `lg` button |
@@ -87,6 +120,7 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-button-radius-md` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `md` button |
 | `--ui-button-radius-lg` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `lg` button |
 | `--ui-button-font-weight-lg` | weight | `700` | `700` | Label weight of a `lg` button |
+| `--ui-button-dashed-border-width` | border-width | `2px` | `2px` | A `dashed` button's dashes |
 | `--ui-input-height` | size | `auto` | `auto` | Minimum height of a text input, `Select` and `NumberField` (not a text area) |
 | `--ui-input-border-width` | border-width | `1px` | `1px` | Border of text inputs and text areas |
 | `--ui-input-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of text inputs and text areas |
@@ -111,6 +145,9 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-avatar-square-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | Corners of a `square` `Avatar` |
 | `--ui-status-dot-size` | size | `7px` | `7px` | A `StatusDot`'s dot |
 | `--ui-navbar-panel-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of a `panel` (default) `NavBar` |
+| `--ui-navbar-brand-size` | size | `0.94rem` | `0.94rem` | A `NavBar` brand's size |
+| `--ui-navbar-brand-weight` | weight | `700` | `700` | A `NavBar` brand's weight |
+| `--ui-navbar-brand-tracking` | letter-spacing | `-0.01em` | `-0.01em` | A `NavBar` brand's tracking |
 | `--ui-tabs-pill-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a `pill` (default) tab |
 | `--ui-tabs-underline-width` | border-width | `3px` | `3px` | The active `underline` tab's line |
 | `--ui-tabs-underline-weight` | weight | `700` | `700` | The active `underline` tab's label weight |
@@ -121,11 +158,16 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-tab-bar-icon-size` | size | `1.4rem` | `1.4rem` | A `TabBar` icon's size |
 | `--ui-link-list-row-height` | size | `52px` | `52px` | Minimum height of a `LinkList` row |
 | `--ui-link-list-inset-radius` | radius | `var(--radius-lg)` | `var(--radius-lg)` | Corners of an `inset` (default) `LinkList` |
+| `--ui-link-list-inset-border-width` | border-width | `1px` | `1px` | Its outer border (`0` for none) |
+| `--ui-link-list-icon-size` | size | `auto` | `auto` | A row icon's tile, both sides |
+| `--ui-link-list-icon-radius` | radius | `var(--radius-md)` | `var(--radius-md)` | The tile's corners |
+| `--ui-link-plain-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | A `plain` `Link`'s corners |
 | `--ui-image-fallback-radius` | radius | `var(--radius-sm)` | `var(--radius-sm)` | Corners of a missing picture's panel (`Image` `fallback`) |
 | `--ui-image-fallback-font-size` | size | `0.75rem` | `0.75rem` | Its label's size |
 | `--ui-space-xs` | size | `6px` | `6px` | Spacing step `xs` (`Stack` `gap`) |
 | `--ui-space-sm` | size | `10px` | `10px` | Spacing step `sm` (the default `Stack` gap) |
 | `--ui-space-md` | size | `16px` | `16px` | Spacing step `md` |
+| `--ui-page-padding-inline` | size | `24px` | `24px` | A `Page`'s side padding |
 | `--ui-space-lg` | size | `24px` | `24px` | Spacing step `lg` |
 | `--ui-space-xl` | size | `32px` | `32px` | Spacing step `xl` |
 | `--ui-stack-basis-sm` | size | `12rem` | `12rem` | A `StackItem` with `basis="sm"` |
@@ -133,83 +175,32 @@ A token's `Kind` is `color`, `radius`, `font`, `size` (a length or `auto`), `wei
 | `--ui-stack-basis-lg` | size | `24rem` | `24rem` | A `StackItem` with `basis="lg"` |
 | `--ui-grid-gap` | size | `var(--ui-space-md)` | `var(--ui-space-md)` | A `Grid`'s gap |
 | `--ui-grid-min-column` | size | `14rem` | `14rem` | The narrowest a `Grid` column gets before the grid drops a column |
+| `--ui-grid-min-column-sm` | size | `9rem` | `9rem` | A `minColumn="sm"` `Grid`'s narrowest column |
+| `--ui-grid-min-column-lg` | size | `20rem` | `20rem` | A `minColumn="lg"` `Grid`'s narrowest column |
+| `--ui-bar-height` | size | `12px` | `12px` | A `BarChart` bar's height |
+| `--ui-bar-label-width` | size | `140px` | `140px` | A `BarChart` label's width |
 
 A test (`src/ui/styles/tokens.test.ts`) fails if this table and `tokens.css` differ.
 
 ## Variants and breakpoints
 
-**Variants.** A visual part picks its look with `variant` (or `size`, `tone`) from a closed union, and each look reads its own tokens, named `--ui-<part>-<variant>-*` (or shared ones such as `--ui-space-*`), all in the table above. So an app retunes a look in `src/theme.css`, not with its own CSS. The part sheets (`fields.css`, `display.css`, `navigation.css`, `layout.css`) hold no color literal and define no token.
+**Variants.** A part's looks read `--ui-<part>-*` tokens from the table above; an app sets those in `src/theme.css` rather than asking for a new prop ([looks](ui-kit-theme-app.md#per-part-looks)).
 
 **Breakpoints.** Parts lay out by their container's width, not the viewport's, so they fit a phone page, a side panel or a card. Kit CSS has no width `@media` query (only `prefers-*` and `print`), and every `@container` condition uses one of these widths (a test holds both). CSS can't read a token in a container condition, so the breakpoints are fixed names, not tokens:
 
 | Name | Width | Used by |
 | --- | --- | --- |
-| `xs` | `22rem` | `ChoiceTiles`, `FormCodeField`, `stackBelow` |
+| `xs` | `22rem` | `ChoiceTiles`, `FormCodeField`, `BarChart variant="stat"`, `stackBelow` |
 | `sm` | `36rem` | `LinkList` (hint beside the label above it), `stackBelow="sm"` |
 | `md` | `48rem` | `stackBelow="md"` |
 | `lg` | `60rem` | `Grid columns="planner"` (one column), `stackBelow="lg"` |
 | `arch` | `65rem` | `Grid columns="arch"` (one column) |
 
-`.ui-page` is a container, and so is a `stackBelow` stack's frame, a `ChoiceTiles` fieldset and a `LinkList`. `Grid` with `2`, `3` or `4` needs no query: it drops columns when they would be narrower than `--ui-grid-min-column`.
+`.ui-page` is a container, and so is a `stackBelow` stack's frame, a `ChoiceTiles` fieldset, a `LinkList` and a `BarChart`. `Grid` with `2`, `3` or `4` needs no query: it drops columns when they would be narrower than `--ui-grid-min-column` (or its `minColumn` token).
 
-## Button shapes
+## The app's theme and the visitor's choice
 
-`Button`, `SubmitButton` and `LinkButton` (from `/ui`) and `FormSubmit` (from `/view`) take one `variant` (`ButtonVariant`: `'default'`, `'primary'`, `'danger'`, `'ghost'` or `'success'`) and three shape props (`ButtonShape`), all optional and off by default:
-
-- `size`: `'sm'`, `'md'` (the default) or `'lg'`, a 52 px call to action (`.ui-button--lg`).
-- `fullWidth`: the button fills its container's width (`.ui-button--full`).
-- `edge`: a 3 px bottom border in a darker color, so the button looks pressable (`.ui-button--edge`). Its color is a token: `--accent-edge` on `primary`, `--success-edge` on `success`, `--border-strong` on `default`, `--danger` on `danger`. It stays on hover.
-
-An app gives its primary button its own edge by setting `--accent` and `--accent-edge` in `src/theme.css`, for example a red `--accent: #d7261e` with `--accent-edge: #a51d16`.
-
-Each size reads its own height, radius and (for `lg`) weight tokens, `--ui-button-height-*`, `--ui-button-radius-*` and `--ui-button-font-weight-lg`; their defaults are the kit's look. An app sets them in `src/theme.css` like any token, for example `--ui-button-height-md: 36px; --ui-button-radius-md: 8px; --ui-button-font-weight-lg: 800`. `LinkButton` is a real `<a href>` with the same classes, so a call to action that goes somewhere works with JS off.
-
-Text inputs (`.ui-input`, which `Select` and `NumberField` share) and text areas (`.ui-textarea`) read `--ui-input-border-width`, `--ui-input-radius` and `--ui-input-font-size`; only a text input reads `--ui-input-height` (a text area keeps its 84 px minimum). Their background stays `--bg-input`. The kit `Form`'s code boxes (`FormCodeField`) and choice tiles (`ChoiceTiles`) read the same border width and radius tokens (`src/ui/styles/fields.css`).
-
-`Header`, `Avatar`, `StatusDot` and the strong `Badge` read `--ui-header-*`, `--ui-avatar-*`, `--ui-status-dot-*` and `--ui-badge-strong-*` (`src/ui/styles/display.css`); for a large page title, `--ui-header-display-size: 2.25rem; --ui-header-display-weight: 900;`.
-
-## The app's theme: `src/theme.css`
-
-An app sets its token values in one file, `src/theme.css`. `src/document.tsx` imports it after its `@alecsibilia/ui-kit/ui` import, so it loads after the kit's `styles.css`; lint (`ui-kit/layer-imports`) fails if any other file imports it. App component classes don't go here.
-
-```css
-:root { --app-brand: #f59e0b; }
-:root, html[data-theme="dark"] { --accent: #2dd4bf; }
-@media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) { --accent: #0f766e; }
-}
-html[data-theme="light"] { --accent: #0f766e; }
-```
-
-`ui-kit check` fails if the file holds anything but (comments aside):
-
-- `:root`, `html[data-theme="light"]` and `html[data-theme="dark"]` blocks (or a comma list of them) of custom properties;
-- `@media (prefers-color-scheme: light)` or `(prefers-color-scheme: dark)` blocks of `:root`, `:root:not([data-theme="light"])` and `:root:not([data-theme="dark"])` blocks of custom properties, to set light and dark values as `tokens.css` does;
-- custom properties that are a token in the table above or start with `--app-`;
-- `@font-face`, each `src` `url()` relative, `data:`, or on a `font` host in `src/security.ts`;
-- `@import` of an `https://` URL on a `style` host in `src/security.ts`.
-
-## The visitor's choice
-
-`ThemeChoice` (from `/logic`) is exactly `'light' | 'dark' | 'auto'`. `auto` means follow the system's light or dark setting: no cookie and no `data-theme` on `html`, so `prefers-color-scheme` decides.
-
-- **The cookie.** The choice is the kit cookie `ui_theme`, `light` or `dark`; absent means `auto`. `themeOfCookieHeader(header)` from `/logic` parses a `Cookie` header to `'light'`, `'dark'` or `undefined` (any other value, a malformed header or no header).
-- **The page.** `DocumentShell` reads the current request's cookie and writes `data-theme="light"` or `data-theme="dark"` on `html`; with no choice it writes none. The app's `src/document.tsx` doesn't change.
-- **Saving it, JS off too.** `themeCookie({ url, theme })` from `/server` gives the `Set-Cookie` value for a mutation's `ResponseCookies`: `light` and `dark` set the cookie for a year (`Max-Age=31536000`), `auto` clears it (`Max-Age=0`). `url` (the request's URL) decides only `Secure`, as for the session cookie: a plain `http:` request to `localhost`, `127.0.0.1` or `[::1]` gets none. The cookie is never `HttpOnly`. With JS off, the kit `Form` post's redirect is a full load, which reads the new cookie.
-- **The open page, JS on.** After the mutation, `html[data-theme]` would stay stale until the next load, so the model returns the kit Command `applyTheme({ theme })` from `update` on the mutation's `Ok`. It sets `data-theme` to `light` or `dark`, or removes it for `auto`. It writes no cookie.
-- Where else the app keeps the choice (an account, say) is the app's.
-
-```ts
-// server program
-const setTheme = ({ theme }: { readonly theme: ThemeChoice }) =>
-    Effect.gen(function* () {
-        const cookies = yield* ResponseCookies
-        yield* cookies.set(themeCookie({ url: cookies.requestUrl, theme }))
-    })
-
-// model
-ThemeSaved: (msg) => [model, [applyTheme({ theme: msg.theme })]]
-```
+An app sets its token values in `src/theme.css`, imported only by `src/document.tsx`. The visitor's choice is `light`, `dark` or `auto` (follow the system: no `data-theme` on `html`). Each part's tokens, that file, and how the choice is kept (JS off too): [ui-kit-theme-app.md](ui-kit-theme-app.md).
 
 ## Prerendered pages
 

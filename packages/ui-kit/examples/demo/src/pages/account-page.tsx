@@ -1,19 +1,30 @@
 import {
+    Avatar,
+    BarChart,
+    Card,
     Grid,
     Header,
+    Link,
+    LinkButton,
     LinkList,
+    Popover,
+    StatusDot,
     Stack,
     StackItem,
     StatTile,
     TabBar,
     Tabs,
+    Text,
 } from '@alecsibilia/ui-kit/ui'
 import { Island, type PageProps } from '@alecsibilia/ui-kit/view'
 
 import { islands } from '../islands.ts'
 import {
+    accountHref,
     accountLinks,
+    demoChipTabs,
     demoSectionTabs,
+    demoStatBars,
     liveDemoHref,
     phoneTabItems,
     type AppPaths,
@@ -31,9 +42,12 @@ type AccountRoute = Extract<Route, { readonly _tag: 'Account' }>
  * client-navigation section with `/sign-in`: signing in swaps to this page
  * in place; links to the rest of the app are full loads. The page head is
  * a plain, display `Header`: a back link, an eyebrow, the title, a lede.
- * Below the island, a `LinkList` of more pages, one `Grid` at two
- * container widths, and a phone-style `TabBar`
- * (plain links, fixed to the bottom, with its own spacer).
+ * Below the island: count chips (one unlinked, its count 0), a `warning`
+ * `Card` with a `dashed` `LinkButton`, a `plain` `Link` row with an icon
+ * `Popover`, `stat` bars, a `LinkList` of more
+ * pages, one `Grid` at two container widths, a `Grid` with a small
+ * `minColumn`, and a phone-style `TabBar` (plain links, fixed to the
+ * bottom, with its own spacer).
  */
 export default function AccountPage(
     props: PageProps<AccountRoute, AppPaths, RouteMsg>
@@ -58,8 +72,50 @@ export default function AccountPage(
             <Tabs
                 label="Jump to"
                 variant="chips"
-                items={demoSectionTabs(props.paths)}
+                items={demoChipTabs(props.paths)}
             />
+            <Card tone="warning" title="Not on an account" testId="unclaimed">
+                <Stack gap="sm">
+                    <Text variant="muted">
+                        This device isn't linked to anyone yet.
+                    </Text>
+                    <LinkButton
+                        href={accountHref(props.paths)}
+                        variant="dashed"
+                        fullWidth
+                        testId="add-device"
+                    >
+                        Add a device
+                    </LinkButton>
+                </Stack>
+            </Card>
+            {/* A whole row as one plain link, and its options behind an icon. */}
+            <Stack direction="row" gap="sm" align="center">
+                <StackItem grow="grow">
+                    <Link
+                        href={accountHref(props.paths)}
+                        variant="plain"
+                        testId="trainer-row"
+                    >
+                        <Stack direction="row" gap="sm" align="center">
+                            <Avatar initial="L" label="Lyra" size="sm" />
+                            <StatusDot tone="online" label="Online now" />
+                            <Stack gap="none">
+                                <Text variant="strong">Lyra</Text>
+                                <Text variant="subtle">
+                                    3 badges, last seen today
+                                </Text>
+                            </Stack>
+                        </Stack>
+                    </Link>
+                </StackItem>
+                <Popover label="Options for Lyra" trigger={{ icon: 'menu' }}>
+                    <Text>Trade, or hide Lyra.</Text>
+                </Popover>
+            </Stack>
+            <Card title="Base stats">
+                <BarChart variant="stat" max={255} items={demoStatBars()} />
+            </Card>
             <LinkList label="More pages" items={accountLinks(props.paths)} />
             {/* One Grid at two container widths: a narrow side and a wide one (a column below `md`). */}
             <Stack direction="row" gap="lg" align="start" stackBelow="md">
@@ -92,6 +148,13 @@ export default function AccountPage(
                     </Grid>
                 </StackItem>
             </Stack>
+            {/* A denser grid: its columns may be as narrow as --ui-grid-min-column-sm. */}
+            <Grid columns={4} minColumn="sm">
+                <StatTile label="Gear" value="6" />
+                <StatTile label="Stats" value="2" />
+                <StatTile label="Trades" value="0" />
+                <StatTile label="Rooms" value="1" />
+            </Grid>
             <TabBar
                 label="Phone tabs"
                 variant="pill"

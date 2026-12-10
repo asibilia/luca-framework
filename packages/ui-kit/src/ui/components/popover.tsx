@@ -3,18 +3,27 @@
 import {
     createUniqueId,
     onSettled,
+    Show,
     type Element as SolidElement,
 } from 'solid-js'
+
+import { Icon, type IconName } from './static.tsx'
 
 /**
  * A button that opens the app's own content in a native popover
  * (`popover` + `popovertarget`). The browser keeps the open state, closes
  * it on Escape and on a click outside, and it works with JS off: a
  * documented exception to "the model holds all state".
+ *
+ * `trigger={{ icon: 'menu' }}` draws the trigger as that kit icon alone;
+ * `label` is then only its accessible name (`aria-label`, "Options for
+ * Lyra"), never shown.
  */
 export function Popover(props: {
-    /** The trigger button's text. */
+    /** The trigger button's text, or its accessible name with an icon `trigger`. */
     readonly label: string
+    /** Draw the trigger as a kit icon; `label` names it. */
+    readonly trigger?: { readonly icon: IconName }
     /** Names the trigger for the `focus({ id })` Command. */
     readonly focusId?: string
     readonly children: SolidElement
@@ -22,14 +31,31 @@ export function Popover(props: {
     const id = createUniqueId()
     return (
         <>
-            <button
-                type="button"
-                class="ui-button"
-                data-focus-id={props.focusId}
-                popovertarget={id}
+            <Show
+                when={props.trigger}
+                fallback={
+                    <button
+                        type="button"
+                        class="ui-button"
+                        data-focus-id={props.focusId}
+                        popovertarget={id}
+                    >
+                        {props.label}
+                    </button>
+                }
             >
-                {props.label}
-            </button>
+                {(trigger) => (
+                    <button
+                        type="button"
+                        class="ui-button ui-popover-trigger--icon"
+                        aria-label={props.label}
+                        data-focus-id={props.focusId}
+                        popovertarget={id}
+                    >
+                        <Icon name={trigger().icon} />
+                    </button>
+                )}
+            </Show>
             <div id={id} popover="auto" class="ui-popover">
                 {props.children}
             </div>

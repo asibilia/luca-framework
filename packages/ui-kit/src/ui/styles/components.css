@@ -2,7 +2,7 @@
 .ui-page {
   max-width: 1220px;
   margin: 0 auto;
-  padding: 28px 24px 96px;
+  padding: 28px var(--ui-page-padding-inline) 96px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -71,19 +71,28 @@
 }
 
 .ui-card--accent {
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-color: var(--ui-card-accent-border);
+  background: var(--ui-card-accent-bg);
 }
 
 .ui-card--success {
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  border-color: var(--ui-card-success-border);
+  background: var(--ui-card-success-bg);
+}
+
+.ui-card--warning {
+  border-color: var(--ui-card-warning-border);
+  background: var(--ui-card-warning-bg);
 }
 
 .ui-card--danger {
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  border-color: var(--ui-card-danger-border);
+  background: var(--ui-card-danger-bg);
 }
 
 .ui-card--violet {
-  border-color: color-mix(in srgb, var(--violet) 40%, transparent);
+  border-color: var(--ui-card-violet-border);
+  background: var(--ui-card-violet-bg);
 }
 
 .ui-card--pulse {
@@ -121,7 +130,7 @@
 
 .ui-text {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--ui-body-size);
   color: var(--text);
 }
 
@@ -181,9 +190,9 @@
 
 .ui-button {
   appearance: none;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface);
-  color: var(--text);
+  border: 1px solid var(--ui-button-default-border);
+  background: var(--ui-button-default-bg);
+  color: var(--ui-button-default-text);
   font-family: var(--font-sans);
   font-size: 0.84rem;
   font-weight: 550;
@@ -219,7 +228,7 @@ a.ui-button {
 .ui-button--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--bg);
+  color: var(--ui-button-primary-text);
   font-weight: 650;
 }
 
@@ -231,7 +240,7 @@ a.ui-button {
 .ui-button--danger {
   background: var(--danger-soft);
   border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-  color: var(--danger);
+  color: var(--ui-button-danger-text);
 }
 
 .ui-button--danger:hover:not(:disabled) {
@@ -242,7 +251,7 @@ a.ui-button {
 .ui-button--success {
   background: var(--success);
   border-color: var(--success);
-  color: var(--bg);
+  color: var(--ui-button-success-text);
   font-weight: 650;
 }
 
@@ -261,6 +270,21 @@ a.ui-button {
   background: var(--bg-muted);
   color: var(--text);
   border-color: var(--border);
+}
+
+/* Dashed: an outline of dashes (an "Add a BLOCK" row); `edge` is not drawn on it. */
+.ui-button--dashed {
+  border-style: dashed;
+  border-width: var(--ui-button-dashed-border-width);
+  border-color: var(--ui-button-dashed-border);
+  background: var(--ui-button-dashed-bg);
+  color: var(--ui-button-dashed-text);
+}
+
+.ui-button--dashed:hover:not(:disabled) {
+  background: var(--ui-button-dashed-bg);
+  border-color: var(--accent);
+  color: var(--text);
 }
 
 .ui-button--sm {
@@ -459,34 +483,6 @@ a.ui-button {
   color: var(--danger);
 }
 
-.ui-bar-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ui-bar-row {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) 74px;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.83rem;
-}
-
-.ui-bar-track {
-  display: block;
-  width: 100%;
-  height: 12px;
-  background: var(--bg-muted);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.ui-bar-fill {
-  fill: var(--accent);
-  transition: width 260ms ease;
-}
-
 /* ---- Charts (`/ui/chart`): sized by viewBox, colored by series ---- */
 .ui-chart { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .ui-chart-caption { font-size: 0.86rem; font-weight: 600; color: var(--text); }
@@ -500,12 +496,6 @@ a.ui-button {
 .ui-chart-handle:focus-visible { outline: none; stroke: var(--text); stroke-width: 3; }
 .ui-chart-data summary { cursor: pointer; font-size: 0.8rem; color: var(--text-muted); }
 /* The series slots `.ui-chart-s1` to `.ui-chart-s12` set `--ui-chart-series` in base.css. */
-
-.ui-bar-value {
-  text-align: right;
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-}
 
 .ui-codelog {
   background: var(--bg);
@@ -581,6 +571,14 @@ a.ui-button {
 }
 
 /* ---- Popover and Tooltip (native popover attribute) ---- */
+/* A `Popover` drawn as an icon alone: the icon centred, the label its accessible name. */
+.ui-popover-trigger--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
 .ui-popover {
   max-width: min(360px, calc(100vw - 32px));
   background: var(--bg-elevated);
@@ -627,13 +625,6 @@ a.ui-button {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.ui-navbar-title {
-  font-size: 0.94rem;
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: -0.01em;
 }
 
 .ui-navbar-links {

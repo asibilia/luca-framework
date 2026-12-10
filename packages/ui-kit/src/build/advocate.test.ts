@@ -69,6 +69,12 @@ describe('the shipped UI kit advocate', () => {
         expect(text).toContain('No questions.')
     })
 
+    it('flags a new part, prop or variant asked for only to change a look', () => {
+        expect(shipped()).toContain(
+            'a new part, prop or variant only to change a look'
+        )
+    })
+
     it('names every guide it reads by a file the package ships', () => {
         const docs = join(dirname(shippedAdvocate()), '..', 'docs')
         const guides = readdirSync(docs).filter((f) =>

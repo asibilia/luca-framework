@@ -68,8 +68,45 @@ const LIGHT: Readonly<Record<string, string>> = {
     '--ui-tab-bar-active': 'var(--accent)',
     '--ui-tab-bar-pill-bg': 'var(--accent-soft)',
     '--ui-link-list-inset-bg': 'var(--bg-elevated)',
+    '--ui-link-list-icon-bg': 'transparent',
+    '--ui-link-list-icon-color': 'var(--text-muted)',
     '--ui-image-fallback-bg': 'var(--bg-muted)',
     '--ui-image-fallback-text': 'var(--text-subtle)',
+    '--ui-tabs-chips-bg': 'var(--bg-surface)',
+    '--ui-tabs-chips-text': 'var(--text-muted)',
+    '--ui-tabs-chips-border': 'var(--border)',
+    '--ui-tabs-chips-active-bg': 'var(--accent-soft)',
+    '--ui-tabs-chips-active-text': 'var(--accent)',
+    '--ui-tabs-chips-active-border':
+        'color-mix(in srgb, var(--accent) 45%, transparent)',
+    '--ui-card-accent-border':
+        'color-mix(in srgb, var(--accent) 35%, transparent)',
+    '--ui-card-accent-bg': 'var(--bg-elevated)',
+    '--ui-card-success-border':
+        'color-mix(in srgb, var(--success) 35%, transparent)',
+    '--ui-card-success-bg': 'var(--bg-elevated)',
+    '--ui-card-warning-border':
+        'color-mix(in srgb, var(--warning) 40%, transparent)',
+    '--ui-card-warning-bg': 'var(--bg-elevated)',
+    '--ui-card-danger-border':
+        'color-mix(in srgb, var(--danger) 40%, transparent)',
+    '--ui-card-danger-bg': 'var(--bg-elevated)',
+    '--ui-card-violet-border':
+        'color-mix(in srgb, var(--violet) 40%, transparent)',
+    '--ui-card-violet-bg': 'var(--bg-elevated)',
+    '--ui-button-dashed-border': 'var(--border-strong)',
+    '--ui-button-dashed-text': 'var(--text-muted)',
+    '--ui-button-dashed-bg': 'transparent',
+    '--ui-button-default-bg': 'var(--bg-surface)',
+    '--ui-button-default-text': 'var(--text)',
+    '--ui-button-default-border': 'var(--border-strong)',
+    '--ui-button-primary-text': 'var(--bg)',
+    '--ui-button-success-text': 'var(--bg)',
+    '--ui-button-danger-text': 'var(--danger)',
+    '--ui-bar-fill': 'var(--accent)',
+    '--ui-bar-track': 'var(--bg-muted)',
+    '--ui-link-plain-hover-bg': 'var(--bg-muted)',
+    '--ui-link-plain-focus-ring': 'var(--accent)',
 }
 const COLOR_TOKENS = Object.keys(LIGHT)
 

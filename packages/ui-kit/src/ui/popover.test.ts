@@ -43,6 +43,27 @@ describe('Popover and Tooltip', () => {
         expect(page.html).toContain('Gear details')
     })
 
+    test("a text trigger's markup is today's: its label is its text", () => {
+        expect(page.html).toMatch(
+            /<button(?: _hk=[^ ]+)? type="button" class="ui-button" popovertarget="[^"]+">Details<\/button>/
+        )
+    })
+
+    test('an icon trigger shows the icon and is named by label alone', () => {
+        const button = page.getByRole('button', 'Options for Lyra')
+        expect(button.attributes['aria-label']).toBe('Options for Lyra')
+        const trigger =
+            /<button[^>]*aria-label="Options for Lyra"[^>]*>([^]*?)<\/button>/.exec(
+                page.html
+            )
+        expect(trigger?.[1]).toMatch(
+            /^<svg(?: _hk=[^ ]+)? class="ui-icon"[^>]*aria-hidden="true"/
+        )
+        expect(trigger?.[1]).not.toContain('Options for Lyra')
+        expect(trigger?.[0]).toContain('ui-popover-trigger--icon')
+        expect(page.html).toContain("Lyra's options")
+    })
+
     test('Tooltip renders its text in a role="tooltip" element that the trigger references with aria-describedby', () => {
         const trigger = tags(page.html).find((tag) =>
             hasBare(tag, 'aria-describedby')

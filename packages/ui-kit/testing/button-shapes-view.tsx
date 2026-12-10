@@ -2,8 +2,8 @@ import { Button, LinkButton, SubmitButton } from '../src/ui/index.ts'
 
 /**
  * A view of the button parts' looks and shapes for `button-shapes.test.ts`:
- * `Button` and `SubmitButton` plain and shaped, the success variant, and
- * `LinkButton` in each variant and shape.
+ * `Button` and `SubmitButton` plain and shaped, the success and dashed
+ * variants, and `LinkButton` in each variant and shape.
  */
 export function ButtonShapesView(_props: {
     readonly state: null
@@ -57,6 +57,21 @@ export function ButtonShapesView(_props: {
             <LinkButton testId="link-success" href="/s" variant="success" edge>
                 Approve
             </LinkButton>
+            <LinkButton
+                testId="link-dashed"
+                href="/blocks/new"
+                variant="dashed"
+                fullWidth
+                edge
+            >
+                Add a BLOCK
+            </LinkButton>
+            <Button testId="dashed" variant="dashed" size="sm">
+                Add
+            </Button>
+            <SubmitButton testId="submit-dashed" variant="dashed">
+                Add
+            </SubmitButton>
         </section>
     )
 }

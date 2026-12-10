@@ -11,7 +11,10 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-display: var(--font-sans);
-  /* Button shapes, per size (docs/ui-kit-theme.md, "Button shapes"). */
+  /* Body text: `Text`'s size and the page's line height. */
+  --ui-body-size: 0.9rem;
+  --ui-body-leading: 1.5;
+  /* Button shapes, per size (docs/ui-kit-theme-app.md, "Button shapes"). */
   --ui-button-height-sm: auto;
   --ui-button-height-md: auto;
   --ui-button-height-lg: 52px;
@@ -19,6 +22,7 @@
   --ui-button-radius-md: var(--radius-sm);
   --ui-button-radius-lg: var(--radius-md);
   --ui-button-font-weight-lg: 700;
+  --ui-button-dashed-border-width: 2px;
   /* Text field shapes: `.ui-input` (and `Select`, `NumberField`) and `.ui-textarea`. */
   --ui-input-height: auto;
   --ui-input-border-width: 1px;
@@ -47,6 +51,9 @@
   --ui-status-dot-size: 7px;
   /* Navigation: NavBar, Tabs looks, TabBar, LinkList. */
   --ui-navbar-panel-radius: var(--radius-lg);
+  --ui-navbar-brand-size: 0.94rem;
+  --ui-navbar-brand-weight: 700;
+  --ui-navbar-brand-tracking: -0.01em;
   --ui-tabs-pill-radius: var(--radius-sm);
   --ui-tabs-underline-width: 3px;
   --ui-tabs-underline-weight: 700;
@@ -57,9 +64,15 @@
   --ui-tab-bar-icon-size: 1.4rem;
   --ui-link-list-row-height: 52px;
   --ui-link-list-inset-radius: var(--radius-lg);
+  --ui-link-plain-radius: var(--radius-sm);
+  --ui-link-list-inset-border-width: 1px;
+  --ui-link-list-icon-size: auto;
+  --ui-link-list-icon-radius: var(--radius-md);
   /* Image: the panel a missing picture draws. */
   --ui-image-fallback-radius: var(--radius-sm);
   --ui-image-fallback-font-size: 0.75rem;
+  /* Page: its side padding. */
+  --ui-page-padding-inline: 24px;
   /* Layout: spacing steps, StackItem bases, Grid. */
   --ui-space-xs: 6px;
   --ui-space-sm: 10px;
@@ -71,6 +84,11 @@
   --ui-stack-basis-lg: 24rem;
   --ui-grid-gap: var(--ui-space-md);
   --ui-grid-min-column: 14rem;
+  --ui-grid-min-column-sm: 9rem;
+  --ui-grid-min-column-lg: 20rem;
+  /* BarChart: its bars and its label column. */
+  --ui-bar-height: 12px;
+  --ui-bar-label-width: 140px;
 }
 
 /* Dark: the default with no preference, and a forced choice. */
@@ -129,8 +147,39 @@ html[data-theme="dark"] {
   --ui-tab-bar-active: var(--accent);
   --ui-tab-bar-pill-bg: var(--accent-soft);
   --ui-link-list-inset-bg: var(--bg-elevated);
+  --ui-link-list-icon-bg: transparent;
+  --ui-link-list-icon-color: var(--text-muted);
   --ui-image-fallback-bg: var(--bg-muted);
   --ui-image-fallback-text: var(--text-subtle);
+  --ui-tabs-chips-bg: var(--bg-surface);
+  --ui-tabs-chips-text: var(--text-muted);
+  --ui-tabs-chips-border: var(--border);
+  --ui-tabs-chips-active-bg: var(--accent-soft);
+  --ui-tabs-chips-active-text: var(--accent);
+  --ui-tabs-chips-active-border: color-mix(in srgb, var(--accent) 45%, transparent);
+  --ui-card-accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --ui-card-accent-bg: var(--bg-elevated);
+  --ui-card-success-border: color-mix(in srgb, var(--success) 35%, transparent);
+  --ui-card-success-bg: var(--bg-elevated);
+  --ui-card-warning-border: color-mix(in srgb, var(--warning) 40%, transparent);
+  --ui-card-warning-bg: var(--bg-elevated);
+  --ui-card-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+  --ui-card-danger-bg: var(--bg-elevated);
+  --ui-card-violet-border: color-mix(in srgb, var(--violet) 40%, transparent);
+  --ui-card-violet-bg: var(--bg-elevated);
+  --ui-button-dashed-border: var(--border-strong);
+  --ui-button-dashed-text: var(--text-muted);
+  --ui-button-dashed-bg: transparent;
+  --ui-button-default-bg: var(--bg-surface);
+  --ui-button-default-text: var(--text);
+  --ui-button-default-border: var(--border-strong);
+  --ui-button-primary-text: var(--bg);
+  --ui-button-success-text: var(--bg);
+  --ui-button-danger-text: var(--danger);
+  --ui-bar-fill: var(--accent);
+  --ui-bar-track: var(--bg-muted);
+  --ui-link-plain-hover-bg: var(--bg-muted);
+  --ui-link-plain-focus-ring: var(--accent);
 }
 
 /* Light, following the system unless a choice forces dark. */
@@ -188,8 +237,39 @@ html[data-theme="dark"] {
     --ui-tab-bar-active: var(--accent);
     --ui-tab-bar-pill-bg: var(--accent-soft);
     --ui-link-list-inset-bg: var(--bg-elevated);
+    --ui-link-list-icon-bg: transparent;
+    --ui-link-list-icon-color: var(--text-muted);
     --ui-image-fallback-bg: var(--bg-muted);
     --ui-image-fallback-text: var(--text-subtle);
+    --ui-tabs-chips-bg: var(--bg-surface);
+    --ui-tabs-chips-text: var(--text-muted);
+    --ui-tabs-chips-border: var(--border);
+    --ui-tabs-chips-active-bg: var(--accent-soft);
+    --ui-tabs-chips-active-text: var(--accent);
+    --ui-tabs-chips-active-border: color-mix(in srgb, var(--accent) 45%, transparent);
+    --ui-card-accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+    --ui-card-accent-bg: var(--bg-elevated);
+    --ui-card-success-border: color-mix(in srgb, var(--success) 35%, transparent);
+    --ui-card-success-bg: var(--bg-elevated);
+    --ui-card-warning-border: color-mix(in srgb, var(--warning) 40%, transparent);
+    --ui-card-warning-bg: var(--bg-elevated);
+    --ui-card-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+    --ui-card-danger-bg: var(--bg-elevated);
+    --ui-card-violet-border: color-mix(in srgb, var(--violet) 40%, transparent);
+    --ui-card-violet-bg: var(--bg-elevated);
+    --ui-button-dashed-border: var(--border-strong);
+    --ui-button-dashed-text: var(--text-muted);
+    --ui-button-dashed-bg: transparent;
+    --ui-button-default-bg: var(--bg-surface);
+    --ui-button-default-text: var(--text);
+    --ui-button-default-border: var(--border-strong);
+    --ui-button-primary-text: var(--bg);
+    --ui-button-success-text: var(--bg);
+    --ui-button-danger-text: var(--danger);
+    --ui-bar-fill: var(--accent);
+    --ui-bar-track: var(--bg-muted);
+    --ui-link-plain-hover-bg: var(--bg-muted);
+    --ui-link-plain-focus-ring: var(--accent);
   }
 }
 
@@ -247,6 +327,37 @@ html[data-theme="light"] {
   --ui-tab-bar-active: var(--accent);
   --ui-tab-bar-pill-bg: var(--accent-soft);
   --ui-link-list-inset-bg: var(--bg-elevated);
+  --ui-link-list-icon-bg: transparent;
+  --ui-link-list-icon-color: var(--text-muted);
   --ui-image-fallback-bg: var(--bg-muted);
   --ui-image-fallback-text: var(--text-subtle);
+  --ui-tabs-chips-bg: var(--bg-surface);
+  --ui-tabs-chips-text: var(--text-muted);
+  --ui-tabs-chips-border: var(--border);
+  --ui-tabs-chips-active-bg: var(--accent-soft);
+  --ui-tabs-chips-active-text: var(--accent);
+  --ui-tabs-chips-active-border: color-mix(in srgb, var(--accent) 45%, transparent);
+  --ui-card-accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+  --ui-card-accent-bg: var(--bg-elevated);
+  --ui-card-success-border: color-mix(in srgb, var(--success) 35%, transparent);
+  --ui-card-success-bg: var(--bg-elevated);
+  --ui-card-warning-border: color-mix(in srgb, var(--warning) 40%, transparent);
+  --ui-card-warning-bg: var(--bg-elevated);
+  --ui-card-danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
+  --ui-card-danger-bg: var(--bg-elevated);
+  --ui-card-violet-border: color-mix(in srgb, var(--violet) 40%, transparent);
+  --ui-card-violet-bg: var(--bg-elevated);
+  --ui-button-dashed-border: var(--border-strong);
+  --ui-button-dashed-text: var(--text-muted);
+  --ui-button-dashed-bg: transparent;
+  --ui-button-default-bg: var(--bg-surface);
+  --ui-button-default-text: var(--text);
+  --ui-button-default-border: var(--border-strong);
+  --ui-button-primary-text: var(--bg);
+  --ui-button-success-text: var(--bg);
+  --ui-button-danger-text: var(--danger);
+  --ui-bar-fill: var(--accent);
+  --ui-bar-track: var(--bg-muted);
+  --ui-link-plain-hover-bg: var(--bg-muted);
+  --ui-link-plain-focus-ring: var(--accent);
 }

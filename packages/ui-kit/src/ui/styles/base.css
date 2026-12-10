@@ -12,7 +12,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: var(--ui-body-leading);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -54,3 +54,13 @@ body {
 .ui-chart-s10 { --ui-chart-series: var(--ui-chart-10); }
 .ui-chart-s11 { --ui-chart-series: var(--ui-chart-11); }
 .ui-chart-s12 { --ui-chart-series: var(--ui-chart-12); }
+
+/*
+ * Grid `minColumn`: `--ui-grid-min` is private, set only here, and
+ * layout.css reads it as `var(--ui-grid-min, var(--ui-grid-min-column))`
+ * (a fallback, never a cycle). Every grid resets it, so a nested grid
+ * never inherits its parent's choice.
+ */
+.ui-grid { --ui-grid-min: initial; }
+.ui-grid--min-sm { --ui-grid-min: var(--ui-grid-min-column-sm); }
+.ui-grid--min-lg { --ui-grid-min: var(--ui-grid-min-column-lg); }

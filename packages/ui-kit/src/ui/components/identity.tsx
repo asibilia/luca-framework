@@ -75,25 +75,44 @@ export type StatusDotTone = 'online' | 'offline' | 'warning' | 'danger'
 /**
  * Words with a small coloured dot before them ("Online now"). The dot is
  * `aria-hidden`: the words carry the meaning, so they are always shown.
+ *
+ * With `label` and no `children` it is the dot alone (a row whose text
+ * already says the state): an image named by `label`, so screen readers
+ * still hear "Online now". Which form a dot takes is fixed per use (it is
+ * read once, not tracked).
  */
-export function StatusDot(props: {
-    readonly tone: StatusDotTone
-    readonly testId?: string
-    readonly children: SolidElement
-}): SolidElement {
+export function StatusDot(
+    props: {
+        readonly tone: StatusDotTone
+        readonly testId?: string
+    } & (
+        | { readonly children: SolidElement; readonly label?: undefined }
+        | { readonly label: string; readonly children?: undefined }
+    )
+): SolidElement {
+    const classes = () => [
+        'ui-status-dot',
+        {
+            'ui-status-dot--online': props.tone === 'online',
+            'ui-status-dot--offline': props.tone === 'offline',
+            'ui-status-dot--warning': props.tone === 'warning',
+            'ui-status-dot--danger': props.tone === 'danger',
+        },
+    ]
+    // Words or a dot alone is fixed per use, so the form is chosen once.
+    if (props.label !== undefined)
+        return (
+            <span
+                data-testid={props.testId}
+                class={classes()}
+                role="img"
+                aria-label={props.label}
+            >
+                <span class="ui-status-dot-mark" aria-hidden="true" />
+            </span>
+        )
     return (
-        <span
-            data-testid={props.testId}
-            class={[
-                'ui-status-dot',
-                {
-                    'ui-status-dot--online': props.tone === 'online',
-                    'ui-status-dot--offline': props.tone === 'offline',
-                    'ui-status-dot--warning': props.tone === 'warning',
-                    'ui-status-dot--danger': props.tone === 'danger',
-                },
-            ]}
-        >
+        <span data-testid={props.testId} class={classes()}>
             <span class="ui-status-dot-mark" aria-hidden="true" />
             <span>{props.children}</span>
         </span>
