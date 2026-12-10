@@ -253,3 +253,21 @@ describe("the island client's image fallback watcher (#957)", () => {
         expect(body.length + 'removeEventListener'.length * 2).toBeLessThan(600)
     })
 })
+
+describe("the app's theme in the built CSS (#975)", () => {
+    it('ships src/theme.css in the client CSS, after the kit tokens it overrides', () => {
+        const sheets = readdirSync(assetsDir)
+            .filter((f) => f.endsWith('.css'))
+            .map((f) => readFileSync(join(assetsDir, f), 'utf8'))
+        // `--app-brand` and `--accent: #2dd4bf` are set only in src/theme.css.
+        const withTheme = sheets.filter((css) =>
+            /--app-brand:\s*#f59e0b/.test(css)
+        )
+        expect(withTheme.length).toBe(1)
+        const css = withTheme[0]!
+        const kitAccent = css.search(/--accent:\s*#38bdf8/)
+        const appAccent = css.search(/--accent:\s*#2dd4bf/)
+        expect(kitAccent).toBeGreaterThanOrEqual(0)
+        expect(appAccent).toBeGreaterThan(kitAccent)
+    })
+})

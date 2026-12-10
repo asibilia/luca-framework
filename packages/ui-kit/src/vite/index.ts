@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import solidPlugin from '@solidjs/vite-plugin'
 import type { Plugin, UserConfig } from 'vite'
 
+import { appTheme } from './app-theme.ts'
 import { devObjects, devObjectsProxy, devProxyLogger } from './dev-objects.ts'
 import { devSeoFiles } from './dev-seo-files.ts'
 import { writeLocalConfig, type LocalConfig } from './local-config.ts'
@@ -237,6 +238,7 @@ export function uiKit(options: UiKitOptions): Plugin[] {
             },
             css: { devInline: { include: /ui-kit/ } },
         }),
+        appTheme(),
         workerServerBuild(options.worker ?? DEFAULTS.worker),
         serverStubs(options.prerenderOnly),
         ...(hasObjects
