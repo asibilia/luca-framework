@@ -1,5 +1,9 @@
 # @alecsibilia/oxlint-plugin-ui-kit
 
+## 0.1.0-alpha.19
+
+No changes in this release.
+
 ## 0.1.0-alpha.18
 
 No changes in this release.
