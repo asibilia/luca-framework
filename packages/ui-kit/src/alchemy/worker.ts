@@ -21,6 +21,51 @@ import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 export type UsedResource = Cloudflare.D1.Database | Cloudflare.R2.Bucket
 
 /**
+ * Worker placement option on `uiKitWorker` / `uiKitApp`: a Cloudflare
+ * placement object (passed through as-is), or `'none'` to omit `placement`
+ * even when the Worker binds a D1 database.
+ */
+export type WorkerPlacementOption = Cloudflare.WorkerPlacement | 'none'
+
+function isD1Resource(value: UsedResource | undefined): boolean {
+    if (value === undefined || typeof value !== 'object') return false
+    const record = value as {
+        readonly Type?: unknown
+        readonly lookupType?: unknown
+    }
+    const kind =
+        typeof record.Type === 'string'
+            ? record.Type
+            : typeof record.lookupType === 'string'
+              ? record.lookupType
+              : undefined
+    return kind !== undefined && /D1/i.test(kind)
+}
+
+/**
+ * Effective Worker placement: `'none'` omits `placement`, an explicit
+ * placement object passes through as-is, and omitting `placement` defaults
+ * to Smart Placement (`{ mode: 'smart' }`) whenever the Worker binds any D1
+ * database (declared in `resources.d1` or passed in `use`).
+ */
+function resolvePlacement({
+    placement,
+    resources,
+    use,
+}: {
+    readonly placement: WorkerPlacementOption | undefined
+    readonly resources: ResourcesDecl
+    readonly use: Readonly<Record<string, UsedResource>>
+}): Cloudflare.WorkerPlacement | undefined {
+    if (placement === 'none') return undefined
+    if (placement !== undefined) return placement
+    const hasD1 =
+        Object.keys(resources.d1 ?? {}).length > 0 ||
+        Object.values(use).some(isD1Resource)
+    return hasD1 ? { mode: 'smart' } : undefined
+}
+
+/**
  * The sessions database's merged migrations folder: the kit's `sessions`
  * migration, then the app's. Give it to an app-made sessions database
  * (`Cloudflare.D1.Database(..., { migrations: uiKitMigrations(...) })`)
@@ -133,7 +178,10 @@ function optionProblem({
  * Durable Objects, rate limits, live rooms, email senders (`send_email`,
  * on `prod` only), crons (with the sessions cleanup) and Workers Cache, then the Worker with all of them in its `env`
  * plus the app's `env`. `workersDev` defaults to off on `prod` and on for
- * PR previews. Returns the Worker and every resource it made, by binding.
+ * PR previews. `placement` defaults to Smart Placement (`{ mode: 'smart' }`)
+ * whenever the Worker binds any D1 database (pass `'none'` to opt out, or an
+ * explicit placement object to override). Returns the Worker and every
+ * resource it made, by binding.
  *
  * @example
  * ```ts
@@ -160,6 +208,7 @@ export function uiKitWorker({
     use = {},
     domain,
     workersDev,
+    placement,
     env = {},
 }: {
     readonly resources: ResourcesDecl
@@ -172,6 +221,12 @@ export function uiKitWorker({
     readonly domain?: Cloudflare.WorkerProps['domain']
     /** Serve on `workers.dev`. Defaults to `false` on `prod`, `true` elsewhere. */
     readonly workersDev?: boolean
+    /**
+     * Cloudflare Worker placement. Defaults to `{ mode: 'smart' }` when the
+     * Worker binds any D1 database; pass `'none'` to omit `placement`, or a
+     * `Cloudflare.WorkerPlacement` object to override.
+     */
+    readonly placement?: WorkerPlacementOption
     /** Extra bindings, merged with the kit's. A name clash fails. */
     readonly env?: Cloudflare.WorkerBindingProps
 }) {
@@ -228,6 +283,11 @@ export function uiKitWorker({
                 forceDestroy: !production,
             }).pipe(Alchemy.RemovalPolicy.protect(production))
         }
+        const resolvedPlacement = resolvePlacement({
+            placement,
+            resources,
+            use,
+        })
         const worker = yield* Cloudflare.Worker('Worker', {
             name: names.worker,
             main,
@@ -238,6 +298,9 @@ export function uiKitWorker({
             },
             workersDev: reachable,
             ...(domain === undefined ? {} : { domain }),
+            ...(resolvedPlacement === undefined
+                ? {}
+                : { placement: resolvedPlacement }),
             ...(resources.readCache ? { cache: { enabled: true } } : {}),
             crons: cronsOf(resources),
             env: { ...env, ...kit, ...use, ...made },

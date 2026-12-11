@@ -31,7 +31,7 @@ The guides ship at `node_modules/@alecsibilia/ui-kit/docs/`.
 
 ## Install
 
-Published to npm as alphas; until a stable version ships, `latest` is the newest alpha (this repo's apps use `workspace:*`):
+Published to npm as alphas (`latest` is the newest alpha; this repo's apps use `workspace:*`):
 
 ```bash
 bun add @alecsibilia/ui-kit solid-js@2.0.4 @solidjs/web@2.0.4 effect@4.2.0
@@ -231,7 +231,7 @@ export default Alchemy.Stack('my-app', { providers, state }, Effect.gen(function
 }))
 ```
 
-Set `domain` on `prod` only (`workers.dev` is off there). `uiKitWorker` also takes `use` (the app's own D1/R2; a sessions database there needs `migrations: uiKitMigrations({ appDir, resources })`) and `env`, and returns the Worker and every resource it made. `uiKitApp({ resources, appDir })` is for PR previews only.
+Set `domain` on `prod` only (`workers.dev` is off there). `uiKitWorker` also takes `use` (app D1/R2; a sessions D1 needs `migrations: uiKitMigrations({ appDir, resources })`), `placement` (defaults to `{ mode: 'smart' }` when binding D1; `'none'` opts out) and `env`, returning the Worker and made resources. `uiKitApp({ resources, appDir })` is for PR previews only.
 
 Another Worker's D1 is a `prod`-only lookup the kit never migrates; other stages get a stage D1:
 
@@ -292,4 +292,4 @@ Apps extend the plugin's preset, which scopes each rule by layer folder: see [`@
 
 ## Develop
 
-From the repo root: `bun test packages/ui-kit`, `bunx --bun tsc --noEmit -p packages/ui-kit`, `bun run lint`. `bun run build` builds `dist/`; `prepack` points `exports` at it.
+From the repo root: `bun test packages/ui-kit`, `bunx --bun tsc --noEmit -p packages/ui-kit`, `bun run lint`. `bun run build` emits `dist/`.

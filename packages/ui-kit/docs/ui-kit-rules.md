@@ -1,6 +1,6 @@
 # UI kit rules
 
-The rules every app built on the UI kit (`packages/ui-kit`, `@alecsibilia/ui-kit`) follows, and the rules the kit itself keeps. A review finding is judged against this page: when a finding conflicts with a rule, the rule wins, unless the finding shows the rule breaks rule 1 of the priority order.
+The rules every app on `@alecsibilia/ui-kit` (`packages/ui-kit`) and the kit itself keep. Review findings are judged against this page: a rule wins unless it breaks rule 1 of the priority order.
 
 **Scope.** The kit is a framework for future apps, not features for one app. Decisions are kit capabilities and hooks; app policy (who may edit a room, what a user is) stays in apps. The demo (`packages/ui-kit/examples/demo`) exists only to prove the kit.
 
@@ -24,7 +24,7 @@ Every decision must work on Cloudflare Workers, not only on Bun.
 | Delivery | Strict CSP and `Referrer-Policy: no-referrer`; Cloudflare Web Analytics is the only third party | A new third-party host needs the owner, and goes in the app's security table, `src/security.ts` (`defineSecurity({ cspHosts })`, exact `https://` origins only). |
 | Visitors | Pages make sense with JS off (agents, fetchers) | Server HTML is the real content; islands always have semantic fallbacks. |
 
-Custom domains: on `prod`, an app-owned `Alchemy.Stack` calls `uiKitWorker` with `domain: { name, aliases, redirects }`. `aliases` are more hostnames the Worker serves; `redirects` answer 301 to `name` before the Worker runs, keeping the path and query. `workersDev` is off on `prod` (on for `pr-<n>` previews), so a `prod` Worker needs a `domain`. `uiKitApp` takes no `domain`: it is for PR previews only. The app's `site.ts` origin must be `https://` followed by `domain.name`.
+Custom domains and placement: on `prod`, an app-owned `Alchemy.Stack` calls `uiKitWorker` with `domain: { name, aliases, redirects }`. `aliases` are more hostnames the Worker serves; `redirects` answer 301 to `name` before the Worker runs, keeping the path and query. `workersDev` is off on `prod` (on for `pr-<n>` previews), so a `prod` Worker needs a `domain`. `uiKitApp` takes no `domain`: it is for PR previews only. The app's `site.ts` origin must be `https://` followed by `domain.name`. When a Worker binds D1, `uiKitWorker` defaults `placement` to Smart Placement (`{ mode: 'smart' }`); pass `placement: 'none'` to opt out or any `WorkerPlacement` object to override.
 
 ## Priority order
 
@@ -112,7 +112,7 @@ Dated spike decisions, each with its why.
 
 - Logic is tested without rendering JSX (`story()`). Kit runtime behavior (reactivity, hydration ids, identity) is tested with probes: a `<name>.probe.ts` run by its test under `bun --conditions=browser` (plain `bun test` resolves Solid to its server build).
 - Every change passes the repo's checks: `bun test`, the type checks (one per package), `bun run lint`. Build checks and workerd runs are `*.e2e.test.ts` (luca's `slow_test`).
-- Kit changes that touch rendering get a browser pass on the demo (`bun run dev`, then `bun run preview`), and CPU per request measured on local workerd (`ui-kit measure-cpu`).
+- Rendering changes get a demo browser pass (`bun run dev`, `bun run preview`) and local CPU measurement (`ui-kit measure-cpu`).
 
 ## Enforcement
 
@@ -124,4 +124,4 @@ Every rule a machine can check is checked by lint, not review: `packages/oxlint-
 - **Skip:** the suggestion breaks a rule above (say which).
 - **Ask the owner:** a real design trade-off these rules don't settle.
 
-Each review round also asks whether the kit stays sane: one way to read, write and share state; predictable rendering; known Workers costs; familiar patterns (Elm/Foldkit, Remix, SolidStart, Astro, LiveView); and clear escape hatches ([architecture](ui-kit-architecture.md)).
+Each review also checks: one way to read/write/share state, predictable rendering, known Workers costs, familiar patterns (Elm/Foldkit, Remix, SolidStart, Astro, LiveView) and clear escape hatches ([architecture](ui-kit-architecture.md)).
