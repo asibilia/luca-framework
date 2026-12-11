@@ -1,7 +1,7 @@
 {
     "name": "@alecsibilia/oxlint-plugin-ui-kit",
     "description": "oxlint rules for apps built on @alecsibilia/ui-kit: dumb views, pure models, layer-first folders and their imports, snake_case schemas",
-    "version": "0.1.0-alpha.18",
+    "version": "0.1.0-alpha.19",
     "license": "Apache-2.0",
     "author": "Alec Sibilia <sibilia.alec@gmail.com>",
     "homepage": "https://github.com/asibilia/luca-framework/tree/main/packages/oxlint-plugin-ui-kit#readme",
