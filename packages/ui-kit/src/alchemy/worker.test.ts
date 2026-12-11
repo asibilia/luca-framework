@@ -205,7 +205,7 @@ describe('uiKitWorker and uiKitMigrations', () => {
         // Cloudflare's providers and state store, which need an HttpClient,
         // credentials and the network. So its wiring is read from its source.
         const app = readFileSync(join(import.meta.dirname, 'app.ts'), 'utf8')
-        expect(app).toMatch(/uiKitWorker\(\{[^}]*resources/s)
+        expect(app).toMatch(/uiKitWorker\(\{[^}]*resources[^}]*placement/s)
         expect(app).not.toContain('Cloudflare.Worker(')
     })
 
@@ -293,5 +293,75 @@ describe('uiKitWorker and uiKitMigrations', () => {
             'utf8'
         )
         expect(guide).not.toContain('on every stage today')
+    })
+
+    it('defaults placement to Smart Placement when the app declares a D1 database', async () => {
+        const pr = await runOn('pr-1', {})
+        expect(workerOf(pr).placement).toEqual({ mode: 'smart' })
+        const prod = await runOn('prod', { domain: 'app.example.com' })
+        expect(workerOf(prod).placement).toEqual({ mode: 'smart' })
+    })
+
+    it('defaults placement to Smart Placement when a looked-up D1 database is passed in use', async () => {
+        const appOwned = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            d1: { DB: { migrations: 'migrations' } },
+            sessions: { database: 'DB', schema: 'app' },
+        })
+        const appDir = fixtureAppDir()
+        writeFileSync(
+            join(appDir, 'migrations/0000-sessions.sql'),
+            'CREATE TABLE sessions (session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);'
+        )
+        const lookup = Cloudflare.D1.Database.lookup({ name: 'shared-db' })
+        const run = await runOn('prod', {
+            resources: appOwned,
+            appDir,
+            domain: 'app.example.com',
+            use: { DB: lookup } as unknown as Options['use'],
+        })
+        expect(workerOf(run).placement).toEqual({ mode: 'smart' })
+    })
+
+    it('omits placement when the app has no D1 database', async () => {
+        const r2Only = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+            r2: { FILES: {} },
+        })
+        const noStorage = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+        })
+        expect(
+            workerOf(await runOn('pr-1', { resources: r2Only }))
+        ).not.toHaveProperty('placement')
+        expect(
+            workerOf(await runOn('pr-1', { resources: noStorage }))
+        ).not.toHaveProperty('placement')
+    })
+
+    it("omits placement when placement is 'none', even with D1", async () => {
+        const run = await runOn('pr-1', { placement: 'none' })
+        expect(workerOf(run)).not.toHaveProperty('placement')
+    })
+
+    it('forwards an explicit placement object directly', async () => {
+        const targeted: Cloudflare.WorkerPlacement = {
+            mode: 'targeted',
+            region: 'aws:us-east-1',
+        }
+        const withD1 = await runOn('pr-1', { placement: targeted })
+        expect(workerOf(withD1).placement).toEqual(targeted)
+        const noD1 = defineResources({
+            name: 'fixture-app',
+            compatibility: { date: '2026-11-01', flags: [] },
+        })
+        const withoutD1 = await runOn('pr-1', {
+            resources: noD1,
+            placement: { mode: 'smart' },
+        })
+        expect(workerOf(withoutD1).placement).toEqual({ mode: 'smart' })
     })
 })

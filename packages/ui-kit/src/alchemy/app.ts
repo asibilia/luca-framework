@@ -5,7 +5,7 @@ import * as Effect from 'effect/Effect'
 
 import { sessionsSchemaProblems } from './migrations.ts'
 import { PRODUCTION_STAGE } from './stage.ts'
-import { uiKitWorker } from './worker.ts'
+import { uiKitWorker, type WorkerPlacementOption } from './worker.ts'
 
 import { resourceProblems, type ResourcesDecl } from '../logic/resources.ts'
 
@@ -40,12 +40,15 @@ export function uiKitApp({
     appDir,
     main,
     assets,
+    placement,
 }: {
     readonly resources: ResourcesDecl
     /** The app's folder (where its migrations are; `import.meta.dirname` in `alchemy.run.ts`). */
     readonly appDir: string
     readonly main?: string
     readonly assets?: string
+    /** Worker placement passed through to `uiKitWorker`. */
+    readonly placement?: WorkerPlacementOption
 }) {
     const problems = resourceProblems(resources)
     if (problems.length === 0) {
@@ -68,6 +71,7 @@ export function uiKitApp({
                 appDir,
                 main,
                 assets,
+                placement,
             })
             return { url: worker.url }
         })
