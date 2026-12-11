@@ -16,7 +16,8 @@
 
 - Bun is required. The repo uses `bun.lock` and `bunfig.toml`. If Bun is missing, install it with `curl -fsSL https://bun.sh/install | bash`.
 - Use Bun instead of Node.js, npm, yarn, or pnpm: `bun <file>`, `bun install`, `bun run <script>`. Bun loads `.env` by itself, so don't use dotenv.
-- No `.env` is needed.
+- No `.env` is needed. The repo's checks, tests and scripts need no secrets.
+- The owner's dev secrets (MuninnDB and TypeSafe keys) live in a 1Password Environment, not in a plaintext `.env`. To run a command with them, use `bun run secrets <command>` (it runs `op run --environment=<id> -- <command>`; the ID is in the root `package.json`). It needs the 1Password CLI, `op`. Bun can't read 1Password's mounted `.env` files, so use `op run`, not a mount.
 
 | Action | Command |
 | ------ | ------- |
